@@ -1794,7 +1794,9 @@ input::-moz-selection,textarea::-moz-selection{background:var(--sel-bg);color:va
 .user-chip>span:last-child{font-size:10.5px;letter-spacing:-.1px;white-space:nowrap;max-width:min(170px,32vw);overflow:hidden;text-overflow:ellipsis}
 
 </style>
-</head>
+<style>/* hide the browser's own password reveal and clear icons so only the site's themed eye shows */
+input[type="password"]::-ms-reveal,input[type="password"]::-ms-clear{display:none}
+</style></head>
 <body>
 <div id="root"></div>
 <div class="toast" id="toast"></div>
