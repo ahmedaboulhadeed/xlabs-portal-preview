@@ -4216,5 +4216,24 @@ if(loggedIn && params.get("run")) runAuto(params.get("run"));
 })();
 </script>
 <style>/* verify: shards only, no gyroscope rings/dots/glow circles */.vfxo .fc,.vfxo .fa .halo{display:none!important}</style>
+<style>/* glow centred on the check/X circle (left half stage) instead of the whole card */
+.vfx-glass::after{transform-origin:25% calc(50% - 14px)}
+[dir="rtl"] .vfx-glass::after{transform-origin:75% calc(50% - 14px)}
+.vfx.ok .vfx-glass::after{background:radial-gradient(circle 108px at 25% calc(50% - 14px),rgba(52,211,153,.5),rgba(147,197,253,.2) 52%,transparent 100%)}
+.vfx.bad .vfx-glass::after{background:radial-gradient(circle 108px at 25% calc(50% - 14px),rgba(248,113,113,.42),rgba(248,113,113,.14) 52%,transparent 100%)}
+[data-theme="light"] .vfx.ok .vfx-glass::after{background:radial-gradient(circle 108px at 25% calc(50% - 14px),rgba(16,185,129,.3),rgba(147,197,253,.14) 52%,transparent 100%)}
+[data-theme="light"] .vfx.bad .vfx-glass::after{background:radial-gradient(circle 108px at 25% calc(50% - 14px),rgba(239,68,68,.26),rgba(239,68,68,.08) 52%,transparent 100%)}
+</style>
+<style>[dir="rtl"] .vfx.ok .vfx-glass::after{background:radial-gradient(circle 108px at 75% calc(50% - 14px),rgba(52,211,153,.5),rgba(147,197,253,.2) 52%,transparent 100%)}
+[dir="rtl"] .vfx.bad .vfx-glass::after{background:radial-gradient(circle 108px at 75% calc(50% - 14px),rgba(248,113,113,.42),rgba(248,113,113,.14) 52%,transparent 100%)}
+</style>
+<style>/* stronger centred glow */
+.vfx.ok .vfx-glass::after{background:radial-gradient(circle 150px at 25% calc(50% - 14px),rgba(52,211,153,.85),rgba(52,211,153,.38) 40%,rgba(147,197,253,.12) 68%,transparent 100%)}
+.vfx.bad .vfx-glass::after{background:radial-gradient(circle 150px at 25% calc(50% - 14px),rgba(248,113,113,.8),rgba(248,113,113,.34) 40%,rgba(248,113,113,.1) 68%,transparent 100%)}
+[data-theme="light"] .vfx.ok .vfx-glass::after{background:radial-gradient(circle 150px at 25% calc(50% - 14px),rgba(16,185,129,.6),rgba(16,185,129,.26) 40%,rgba(147,197,253,.1) 68%,transparent 100%)}
+[data-theme="light"] .vfx.bad .vfx-glass::after{background:radial-gradient(circle 150px at 25% calc(50% - 14px),rgba(239,68,68,.55),rgba(239,68,68,.22) 40%,rgba(239,68,68,.07) 68%,transparent 100%)}
+[dir="rtl"] .vfx.ok .vfx-glass::after{background:radial-gradient(circle 150px at 75% calc(50% - 14px),rgba(52,211,153,.85),rgba(52,211,153,.38) 40%,rgba(147,197,253,.12) 68%,transparent 100%)}
+[dir="rtl"] .vfx.bad .vfx-glass::after{background:radial-gradient(circle 150px at 75% calc(50% - 14px),rgba(248,113,113,.8),rgba(248,113,113,.34) 40%,rgba(248,113,113,.1) 68%,transparent 100%)}
+</style>
 </body>
 </html>
