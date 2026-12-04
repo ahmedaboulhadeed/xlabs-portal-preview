@@ -2680,7 +2680,7 @@ function bindLogin(){
         flashErr(t("loginDisabled"));
         return;
       }
-      if(acc){ currentUser = acc; enterApp(); return; }
+      if(acc){ currentUser = acc; runVerify(true).then(() => { enterApp(); }); return; }
       runVerify(false).then(() => {
         vfx.className = "vfx"; $("#authCard").classList.remove("vfying");
         btn.classList.remove("loading"); btn.disabled = false;
@@ -2692,7 +2692,7 @@ function bindLogin(){
         f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake");
       });
     };
-    setTimeout(go, SNAP ? 0 : 300);
+    setTimeout(go, SNAP ? 0 : 820);
   };
   const doSignup = () => {
     const n = $("#su-n").value.trim();
@@ -4215,5 +4215,6 @@ if(loggedIn && params.get("run")) runAuto(params.get("run"));
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot); else boot();
 })();
 </script>
+<style>/* verify: shards only, no gyroscope rings/dots/glow circles */.vfxo .fc,.vfxo .fa .halo{display:none!important}</style>
 </body>
 </html>
