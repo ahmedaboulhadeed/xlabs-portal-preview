@@ -1824,6 +1824,23 @@ html[data-theme="light"] #bootGate .g-parts i{background:rgba(37,99,235,.85);box
   #bootGate .bg-logo,#bootGate .g-glow,#bootGate .g-parts i,.gate-out .sidebar,.gate-out .main{animation:none!important}
   #bootGate::before{transition:none}
 }
+
+/* ===== ticket age and SLA ===== */
+.sla-strip{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.sla-chip{display:flex;align-items:baseline;gap:8px;padding:9px 13px;border-radius:12px;
+  background:color-mix(in srgb,var(--card) 78%,transparent);border:1px solid var(--border)}
+.sla-chip .k{font-size:10.5px;font-weight:800;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+.sla-chip b{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.sla-chip.warn{border-color:color-mix(in srgb,#f59e0b 55%,var(--border));background:color-mix(in srgb,#f59e0b 10%,transparent)}
+.sla-chip.warn b{color:#b45309}
+html[data-theme="dark"] .sla-chip.warn b{color:#fbbf24}
+.age{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:800;
+  font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted);
+  background:color-mix(in srgb,var(--border) 45%,transparent);border:1px solid var(--border)}
+.age.over{color:#b45309;background:color-mix(in srgb,#f59e0b 16%,transparent);
+  border-color:color-mix(in srgb,#f59e0b 55%,var(--border))}
+html[data-theme="dark"] .age.over{color:#fbbf24;background:color-mix(in srgb,#f59e0b 18%,transparent)}
+.age.over::before{content:"●";font-size:8px;margin-inline-end:5px;vertical-align:1px}
 </style>
 <div id="bootGate" aria-hidden="true"><div class="g-wrap"><span class="g-glow"></span><span class="g-parts"></span><img class="bg-logo" alt=""></div></div>
 <script>
@@ -2342,8 +2359,71 @@ if(upd.nid && CUSTOMERS[upd.nid]) upd.cust = CUSTOMERS[upd.nid];
 let tSearch = "", onlyMine = false, instOpen = true, freshView = true;
 const $ = s => document.querySelector(s);
 const t = k => I[lang][k] || k;
+/* ticket age / SLA strings */
+Object.assign(I.ar, {
+  slaOpen:"تذاكر مفتوحة", slaOver:"متأخرة", slaOldest:"أقدم تذكرة", slaAge:"العمر",
+  slaOverTag:"تأخرة", slaOnTime:"في الوقت", slaSla:"المدة المسموحة"
+});
+Object.assign(I.en, {
+  slaOpen:"Open tickets", slaOver:"Overdue", slaOldest:"Oldest open", slaAge:"Age",
+  slaOverTag:"Overdue", slaOnTime:"On time", slaSla:"SLA"
+});
 const nowStr = () => new Date().toLocaleString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true}).replace(",","").replace(/\b(am|pm)\b/, m => m.toUpperCase());
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* ---- ticket age and SLA ---- */
+const SLA_H = { reset:4, publish:8, missing_email:24, name_mismatch:24, charge:8, other:24 };
+const slaHours = tk => SLA_H[tk.type || tk.itype || "other"] || 24;
+const OPEN_ST = { pending:1, assigned:1 };
+const isOpen = tk => !!OPEN_ST[tk.status];
+const createdMs = tk => {
+  const iso = tk._created_at;
+  if(iso){ const v = Date.parse(iso); if(!isNaN(v)) return v; }
+  return null;
+};
+function ageOf(tk){
+  const t0 = createdMs(tk);
+  if(t0 === null) return { ms:null, txt:"—", over:false, h:0 };
+  const ms = Math.max(0, Date.now() - t0);
+  const h = ms / 3600000, d = Math.floor(h / 24), hr = Math.floor(h % 24), mn = Math.floor((ms % 3600000) / 60000);
+  const ar = lang === "ar";
+  let txt;
+  if(d > 0) txt = d + (ar ? " ي " : "d ") + hr + (ar ? " س" : "h");
+  else if(hr > 0) txt = hr + (ar ? " س " : "h ") + mn + (ar ? " د" : "m");
+  else txt = mn + (ar ? " د" : "m");
+  return { ms, txt, over: isOpen(tk) && h > slaHours(tk), h };
+}
+function slaSummary(){
+  const open = TICKETS.filter(isOpen);
+  let over = 0, oldest = null;
+  open.forEach(tk => { const a = ageOf(tk); if(a.over) over++; if(!oldest || (a.ms || 0) > (oldest.ms || 0)) oldest = { tk, ms:a.ms }; });
+  return { open: open.length, over, oldest };
+}
+function slaStrip(){
+  const s2 = slaSummary();
+  const oldest = s2.oldest ? (s2.oldest.tk.id + " · " + ageOf(s2.oldest.tk).txt) : "—";
+  return `<div class="sla-strip">
+    <div class="sla-chip"><span class="k">${t("slaOpen")}</span><b id="sla-open">${s2.open}</b></div>
+    <div class="sla-chip ${s2.over ? "warn" : ""}"><span class="k">${t("slaOver")}</span><b id="sla-over">${s2.over}</b></div>
+    <div class="sla-chip"><span class="k">${t("slaOldest")}</span><b id="sla-oldest" style="font-size:13px">${oldest}</b></div>
+  </div>`;
+}
+/* keep the ages honest while the page is open: refresh them in place, no re-render */
+setInterval(() => {
+  if(view !== "tickets") return;
+  document.querySelectorAll("[data-age-id]").forEach(el => {
+    const tk = TICKETS.find(x => x.id === el.dataset.ageId);
+    if(!tk) return;
+    const a = ageOf(tk);
+    el.textContent = a.txt;
+    el.classList.toggle("over", a.over);
+    el.title = t("slaSla") + " " + slaHours(tk) + "h";
+  });
+  const s3 = slaSummary();
+  const o = document.getElementById("sla-open"), v = document.getElementById("sla-over"), w = document.getElementById("sla-oldest");
+  if(o) o.textContent = s3.open;
+  if(v){ v.textContent = s3.over; v.parentElement.classList.toggle("warn", !!s3.over); }
+  if(w) w.textContent = s3.oldest ? (s3.oldest.tk.id + " · " + ageOf(s3.oldest.tk).txt) : "—";
+}, 30000);
 
 /* ================= backend: Supabase (REST) ================= */
 const SB_URL = "https://eeoztqdkkgkavdwpookk.supabase.co";   /* one line to change if the project ref changes */
@@ -3028,7 +3108,7 @@ const custName = tk => lang === "ar" ? tk.cust : (tk.custEn || tk.cust);
 function ticketsTable(rows){
   if(!rows.length) return `<div class="empty">${t("empty")}</div>`;
   return `<div class="table-scroll"><table><thead><tr>
-      <th>${t("thNum")}</th><th>${t("thId")}</th><th>${t("thType")}</th><th>${t("thDesc")}</th><th>${t("thStatus")}</th>
+      <th>${t("thNum")}</th><th>${t("thId")}</th><th>${t("thType")}</th><th>${t("thDesc")}</th><th>${t("thStatus")}</th><th>${t("slaAge")}</th>
       <th>${t("thResp")}</th><th>${t("thCreated")}</th><th>${t("thMeter")}</th><th>${t("thBy")}</th><th>${t("thAssignee")}</th><th>${t("thResolved")}</th><th>${t("thDur")}</th>
     </tr></thead><tbody>${rows.map((r,i) => `<tr style="--i:${Math.min(i,12)}"${r.id===newTicketId?" class=\"row-new\"":""}>
       <td style="color:var(--muted);font-weight:700">${i+1}</td>
@@ -3037,6 +3117,7 @@ function ticketsTable(rows){
           <span class="nid-chip">National ID: ${r.nid}</span> ${r.itype && r.issue ? `<span class="badge b-name">${esc(t("i_"+r.issue))}</span>` : typeBadge(r.type)}</td>
       <td style="min-width:170px;max-width:240px">${esc(r.desc)}</td>
       <td>${stPill(r.status)}</td>
+      <td>${isOpen(r) ? `<span class="age${ageOf(r).over ? " over" : ""}" data-age-id="${r.id}" title="${t("slaSla")} ${slaHours(r)}h">${ageOf(r).txt}</span>` : `<span style="color:var(--muted);font-weight:600">—</span>`}</td>
       <td class="resp" style="color:var(--muted);font-weight:600">${esc(r.resp) || "—"}</td>
       <td style="direction:ltr;text-align:start;white-space:nowrap;color:var(--muted);font-weight:600">${r.created}</td>
       <td style="direction:ltr;text-align:start;color:var(--muted);font-weight:600">${r.meter || "—"}</td>
@@ -3607,6 +3688,7 @@ function vTickets(){
       <div class="spacer"></div>
       <div class="search" style="flex:0 1 320px">🔍 <input id="tk-q" placeholder="${t("searchTickets")}" value="${esc(tSearch)}"></div>
     </div>
+    ${slaStrip()}
     ${ticketsTable(filteredTickets())}
   </div>`;
 }
