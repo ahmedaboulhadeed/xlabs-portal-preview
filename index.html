@@ -1852,7 +1852,7 @@ html[data-theme="light"] #bootGate .g-parts i{background:rgba(37,99,235,.85);box
 <script>
 "use strict";
 /* ================= Fake data ================= */
-const CUSTOMERS = {
+let CUSTOMERS = {
   "28801011234567": { nid:"28801011234567", erp:"CUST-10482",
     nameAr:"أحمد محمود السيد", nameEn:"Ahmed Mahmoud Elsayed",
     mumsAr:"أحمد محمود السيد", mumsEn:"Ahmed Mahmoud Elsayed",
@@ -2345,6 +2345,201 @@ const t = k => I[lang][k] || k;
 const nowStr = () => new Date().toLocaleString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true}).replace(",","").replace(/\b(am|pm)\b/, m => m.toUpperCase());
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
+/* ================= backend: Supabase (REST) ================= */
+const SB_URL = "https://eeoztqdkkgkavdwpookk.supabase.co";   /* one line to change if the project ref changes */
+const SB_KEY = "sb_publishable_ScLUiwD27X3NSSsq3sNC-Q_PMf6UY-i";
+let dbOnline = false;
+
+const sbH = extra => Object.assign({
+  "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json"
+}, extra || {});
+
+async function sbGet(path){
+  const r = await fetch(SB_URL + "/rest/v1/" + path, { headers: sbH() });
+  if(!r.ok) throw new Error("GET " + path + " -> " + r.status);
+  return r.json();
+}
+async function sbSend(method, path, body, prefer){
+  const r = await fetch(SB_URL + "/rest/v1/" + path, {
+    method: method,
+    headers: sbH(prefer === null ? {} : { "Prefer": prefer || "return=representation" }),
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  if(!r.ok) throw new Error(method + " " + path + " -> " + r.status);
+  const txt = await r.text();
+  return txt ? JSON.parse(txt) : null;
+}
+const sbInsert = (t, rows) => sbSend("POST", t, rows);
+const sbPatch  = (t, filter, patch) => sbSend("PATCH", t + "?" + filter, patch);
+const sbDelete = (t, filter) => sbSend("DELETE", t + "?" + filter, undefined, "return=minimal");
+
+async function sha256hex(str){
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+/* row -> app object mappers (the page's own field names) */
+const fmtWhen = iso => {
+  if(!iso) return "—";
+  const d = new Date(iso);
+  if(isNaN(d)) return "—";
+  return d.toLocaleString("en-GB", {day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit", hour12:true}).replace(",", "");
+};
+const durOf = (a, b) => {
+  if(!a || !b) return "—";
+  const ms = new Date(b) - new Date(a);
+  if(!(ms > 0)) return "—";
+  const m = Math.floor(ms / 60000), sec = Math.floor((ms % 60000) / 1000);
+  return m ? (m + " m " + sec + "s") : (sec + "s");
+};
+const mapUser = r => ({
+  u: r.username, name: r.name, roleAr: r.role_ar || "", roleEn: r.role_en || "",
+  master: !!r.is_master, email: r.email || "", phone: r.phone || "",
+  disabled: !!r.disabled, p: r.password_hash, avatar: r.avatar_url || ""
+});
+const mapCust = r => ({
+  nid: r.nid, erp: r.erp || "", nameAr: r.name_ar || "", nameEn: r.name_en || "",
+  mumsAr: r.mums_ar || "", mumsEn: r.mums_en || "", email: r.email || "",
+  project: r.project || "", property: r.property || "", meters: []
+});
+const mapMeter = r => ({
+  serial: r.serial, meterId: r.meter_id || "", modem: r.modem || "",
+  mtype: r.mtype || "", brand: r.brand || "", ip: r.ip || "", sim: r.sim || ""
+});
+const mapTicket = r => ({
+  id: String(r.id), type: r.type, nid: r.nid || "",
+  cust: r.customer_name_ar || "", custEn: r.customer_name_en || "",
+  desc: r.description || "", resp: r.response || "", status: r.status,
+  created: fmtWhen(r.created_at), meter: r.meter_serial || "",
+  by: r.created_by || "", assignee: r.assignee || "—",
+  resolved: r.resolved_at ? fmtWhen(r.resolved_at) : "—",
+  dur: r.resolved_at ? durOf(r.created_at, r.resolved_at) : "—",
+  _created_at: r.created_at || null, _resolved_at: r.resolved_at || null
+});
+const mapLog = r => ({ time: fmtWhen(r.at), user: r.actor || "", action: r.action || "" });
+
+/* write one activity log row (server side of every change) */
+async function dbLog(actor, action, ticketId){
+  if(!dbOnline) return;
+  try { await sbInsert("activity_log", [{ actor: actor || "system", action: action, ticket_id: ticketId || null }]); }
+  catch(e){ console.warn("log failed", e); }
+}
+
+/* load everything once at boot; if the backend is unreachable the page keeps its demo data */
+async function bootFromDb(){
+  try{
+    const [u, c, m, tk, lg, au] = await Promise.all([
+      sbGet("users?select=*&order=username.asc"),
+      sbGet("customers?select=*&order=nid.asc"),
+      sbGet("meters?select=*&order=serial.asc"),
+      sbGet("tickets?select=*&order=created_at.desc"),
+      sbGet("activity_log?select=*&order=at.desc&limit=300"),
+      sbGet("automation?select=*&id=eq.1")
+    ]);
+    const metersByNid = {};
+    m.forEach(r => { (metersByNid[r.nid] = metersByNid[r.nid] || []).push(mapMeter(r)); });
+    const custMap = {};
+    c.forEach(r => { const o = mapCust(r); o.meters = metersByNid[o.nid] || []; custMap[o.nid] = o; });
+    CUSTOMERS = custMap;
+    ACCOUNTS = u.map(mapUser);
+    TICKETS = tk.map(mapTicket);
+    LOGS = lg.map(mapLog);
+    if(au.length){
+      const a = au[0];
+      AUTO = {
+        retry: {on: !!a.retry_on, stat: a.retry_stat},
+        sync:  {on: !!a.sync_on,  stat: a.sync_stat},
+        assign:{on: !!a.assign_on, stat: a.assign_stat},
+        history: Array.isArray(a.history) ? a.history : []
+      };
+    }
+    dbOnline = true;
+    return true;
+  }catch(e){
+    dbOnline = false;
+    console.warn("backend unavailable, running on local demo data:", e && e.message);
+    return false;
+  }
+}
+
+/* ---- write-through helpers: every change goes to the database ---- */
+async function dbSaveUser(a, opts){
+  if(!dbOnline || !a) return;
+  const patch = {
+    name: a.name, role_ar: a.roleAr || null, role_en: a.roleEn || null,
+    is_master: !!a.master, email: a.email || null, phone: a.phone || null,
+    disabled: !!a.disabled
+  };
+  if(opts && opts.password){ patch.password_hash = await sha256hex(opts.password); a.p = patch.password_hash; }
+  if(opts && opts.avatar !== undefined) patch.avatar_url = opts.avatar || null;
+  try { await sbPatch("users", "username=eq." + encodeURIComponent(a.u), patch); }
+  catch(e){ console.warn("user save failed", e); }
+}
+async function dbSaveCustomer(c){
+  if(!dbOnline || !c || !c.nid) return;
+  try {
+    await sbPatch("customers", "nid=eq." + encodeURIComponent(c.nid), {
+      erp: c.erp || null, name_ar: c.nameAr || null, name_en: c.nameEn || null,
+      mums_ar: c.mumsAr || null, mums_en: c.mumsEn || null, email: c.email || null,
+      project: c.project || null, property: c.property || null,
+      updated_at: new Date().toISOString()
+    });
+  } catch(e){ console.warn("customer save failed", e); }
+}
+async function dbCreateTicket(tk, actor){
+  if(!dbOnline || !tk) return;
+  try {
+    const rows = await sbInsert("tickets", [{
+      type: tk.type || tk.itype || "publish",
+      nid: tk.nid || null,
+      customer_name_ar: tk.cust || null,
+      customer_name_en: tk.custEn || null,
+      description: tk.desc || null,
+      response: tk.resp || null,
+      status: tk.status || "pending",
+      meter_serial: tk.meter || null,
+      created_by: tk.by || actor || null,
+      assignee: (tk.assignee && tk.assignee !== "—") ? tk.assignee : null
+    }]);
+    if(rows && rows[0]){ tk.id = String(rows[0].id); tk._created_at = rows[0].created_at; }
+    await dbLog(actor || tk.by || "agent", "Ticket #" + tk.id + " created", rows && rows[0] ? rows[0].id : null);
+  } catch(e){ console.warn("ticket create failed", e); }
+}
+async function dbPersistAuto(kind){
+  if(!dbOnline) return;
+  try {
+    await sbPatch("automation", "id=eq.1", {
+      retry_on: AUTO.retry.on, retry_stat: AUTO.retry.stat,
+      sync_on: AUTO.sync.on, sync_stat: AUTO.sync.stat,
+      assign_on: AUTO.assign.on, assign_stat: AUTO.assign.stat,
+      history: AUTO.history, updated_at: new Date().toISOString()
+    });
+    if(kind === "sync" && TICKETS[0] && !TICKETS[0]._saved){
+      TICKETS[0]._saved = true;
+      await dbCreateTicket(TICKETS[0], "automation");
+    }
+    if(kind === "assign"){
+      for(const tk of TICKETS.filter(x => x.status === "assigned" && !x._assignedSaved)){
+        tk._assignedSaved = true;
+        await sbPatch("tickets", "id=eq." + tk.id, { assignee: tk.assignee, status: tk.status });
+      }
+    }
+    await dbLog("automation", (LOGS[0] && LOGS[0].action) || "", null);
+  } catch(e){ console.warn("automation save failed", e); }
+}
+async function dbSaveAutoSettings(){
+  if(!dbOnline) return;
+  try {
+    await sbPatch("automation", "id=eq.1", {
+      retry_on: AUTO.retry.on, sync_on: AUTO.sync.on, assign_on: AUTO.assign.on,
+      updated_at: new Date().toISOString()
+    });
+  } catch(e){ console.warn("automation settings save failed", e); }
+}
+/* ----------------------------------------------------------------- */
+/* ================================================================= */
+
+
 let __logoSeq = 0;
 const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 12S6.1 5.6 12 5.6 21.4 12 21.4 12 17.9 18.4 12 18.4 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="3.1"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 12S6.1 5.6 12 5.6 21.4 12 21.4 12 17.9 18.4 12 18.4 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="3.1"/><path d="M4 20 20 4"/></svg>';
@@ -2418,7 +2613,7 @@ function runAuto(kind){
     }
     AUTO.history = [{time:now, text:msg}, ...AUTO.history].slice(0, 8);
     LOGS = [{time:now, user:"automation", action:msg}, ...LOGS];
-    saveAuto(); AUTO._running = false;
+    saveAuto(); AUTO._running = false; dbPersistAuto(kind);
     render(); toast(msg);
   };
   if(SNAP){ finish(); return; }
@@ -2426,7 +2621,7 @@ function runAuto(kind){
 }
 function bindAutomation(){
   document.querySelectorAll(".sw").forEach(sw => sw.onclick = () => {
-    AUTO[sw.dataset.k].on = !AUTO[sw.dataset.k].on; saveAuto(); render();
+    AUTO[sw.dataset.k].on = !AUTO[sw.dataset.k].on; saveAuto(); dbSaveAutoSettings(); render();
   });
   document.querySelectorAll("[data-run]").forEach(b => b.onclick = () => runAuto(b.dataset.run));
 }
@@ -2473,23 +2668,23 @@ function bindAccounts(){
   document.querySelectorAll(".acc-tog").forEach(b => b.onclick = () => {
     const a = ACCOUNTS[+b.dataset.i];
     if(a.u === currentUser.u) return;
-    a.disabled = !a.disabled; saveAccounts(); render();
+    a.disabled = !a.disabled; saveAccounts(); dbSaveUser(a); render();
     toast((a.disabled ? t("accOff") : t("accOn")) + " — " + a.u);
   });
   document.querySelectorAll(".acc-pw").forEach(b => b.onclick = () => {
     const a = ACCOUNTS[+b.dataset.i];
-    a.p = "Xlabs@2026"; saveAccounts();
+    a.p = "Xlabs@2026"; saveAccounts(); dbSaveUser(a, {password:"Xlabs@2026"});
     toast(t("accPwReset") + " — " + a.u);
   });
   document.querySelectorAll(".acc-role").forEach(sel => sel.onchange = () => {
     const a = ACCOUNTS[+sel.dataset.i];
     const r = ROLES.find(x => x.en === sel.value) || ROLES[0];
-    a.roleEn = r.en; a.roleAr = r.ar; saveAccounts();
+    a.roleEn = r.en; a.roleAr = r.ar; saveAccounts(); dbSaveUser(a);
     toast(t("accRoleSet") + " — " + a.u);
   });
   document.querySelectorAll(".acc-name").forEach(inp => inp.onchange = () => {
     const a = ACCOUNTS[+inp.dataset.i];
-    a.name = inp.value.trim() || a.name; saveAccounts();
+    a.name = inp.value.trim() || a.name; saveAccounts(); dbSaveUser(a);
     toast(t("accSaved") + " — " + a.u);
     if(a.u === currentUser.u) render();
   });
@@ -2727,8 +2922,14 @@ function bindLogin(){
     }
     const btn = $("#lg-go");
     btn.classList.add("loading"); btn.disabled = true;
-    const go = () => {
-      const acc = ACCOUNTS.find(a => a.u === u && a.p === p);
+    const go = async () => {
+      let acc = null;
+      if(dbOnline){
+        const h = await sha256hex(p);
+        acc = ACCOUNTS.find(a => a.u === u && a.p === h);
+      } else {
+        acc = ACCOUNTS.find(a => a.u === u && a.p === p);
+      }
       if(acc && acc.disabled){
         btn.classList.remove("loading"); btn.disabled = false;
         flashErr(t("loginDisabled"));
@@ -3207,7 +3408,7 @@ function bindSettings(){
     bad |= setE("sp-new", nw.length >= 4 ? "" : t("setErrShort"));
     bad |= setE("sp-con", nw && con === nw ? "" : t("setErrMatch"));
     if(bad) return;
-    acc.p = nw; saveAccounts();
+    acc.p = nw; saveAccounts(); dbSaveUser(acc, {password: nw});
     $("#sp-cur").value = $("#sp-new").value = $("#sp-con").value = "";
     toast(t("setSaved"));
   };
@@ -3641,6 +3842,7 @@ function bindNew(){
       meter:form.meter || (form.cust && form.cust.meters[0] ? form.cust.meters[0].serial : ""),
       by:(currentUser && currentUser.u) || "agent", assignee:"—", resolved:"—", dur:"—"}].concat(TICKETS);
     LOGS = [{time:now, user:(currentUser && currentUser.u) || "agent", action:`Ticket #${id} created (${t("it_"+form.itype)})`}].concat(LOGS);
+    dbCreateTicket(TICKETS[0], (currentUser && currentUser.u) || "agent").then(() => { if(view === "tickets" || view === "dashboard") render(); });
     newTicketId = id;
     form = {type:"", itype:"", nid:"", publish:"", meter:"", cust:null, desc:"", issueKey:"", caseId:""};
     celebrate(id);
@@ -3795,6 +3997,7 @@ function bindUpdate(){
       if(upd.utype === "email") upd.cust.email = upd.val; else upd.cust.erp = upd.val;
       LOGS = [{time:nowStr(),
         user:"ahmed.gaber", action:`Customer ${upd.cust.erp} ${upd.utype === "email" ? "email" : "ERP code"} updated`}, ...LOGS];
+      dbSaveCustomer(upd.cust); dbLog((currentUser && currentUser.u) || "agent", `Customer ${upd.cust.erp} ${upd.utype === "email" ? "email" : "ERP code"} updated`, null);
       upd.val = ""; render(); toast(t("tSaved"));
     };
   }
@@ -4228,6 +4431,14 @@ function gateBoot(){
 }
 render();
 gateBoot();
+/* pull the real data once, then paint again */
+bootFromDb().then(ok => {
+  if(!ok) return;
+  if(currentUser){ const me = ACCOUNTS.find(a => a.u === currentUser.u); if(me) currentUser = me; }
+  if(form.nid && CUSTOMERS[form.nid]) form.cust = CUSTOMERS[form.nid];
+  if(upd.nid && CUSTOMERS[upd.nid]) upd.cust = CUSTOMERS[upd.nid];
+  render();
+});
 if(params.get("state")) showState(params.get("state"));
 window.addEventListener("offline", () => showState("offline"));
 window.addEventListener("online", () => { const e = document.getElementById("state-screen"); if(e && e.dataset.kind === "offline") hideState(); });
