@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* theme first: a dark session must never paint light before the theme lands */
+(function(){try{
+  var m=/[?&]theme=(dark|light)/.exec(location.search);
+  var th=m?m[1]:localStorage.getItem("xp-theme");
+  document.documentElement.dataset.theme=(th==="dark")?"dark":"light";
+}catch(e){}})();</script>
 <title>XLabs Support Portal</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjIwIDU2IDI2MCAzNDAiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0ibGlnaHRjaGV2IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9IjE0MS42IiB5MT0iMTQ3LjMiIHgyPSIyODAuOCIgeTI9IjI5Mi4zIj48c3RvcCBvZmZzZXQ9IjAuMDAwIiBzdG9wLWNvbG9yPSIjMDYyMjg4Ii8+PHN0b3Agb2Zmc2V0PSIwLjE0MyIgc3RvcC1jb2xvcj0iIzA2MjU4OSIvPjxzdG9wIG9mZnNldD0iMC4yODYiIHN0b3AtY29sb3I9IiMwNDMzOTYiLz48c3RvcCBvZmZzZXQ9IjAuNDI5IiBzdG9wLWNvbG9yPSIjMDI0NGE0Ii8+PHN0b3Agb2Zmc2V0PSIwLjU3MSIgc3RvcC1jb2xvcj0iIzAxNTViMiIvPjxzdG9wIG9mZnNldD0iMC43MTQiIHN0b3AtY29sb3I9IiMwMTY3YzMiLz48c3RvcCBvZmZzZXQ9IjAuODU3IiBzdG9wLWNvbG9yPSIjMDA3YWQwIi8+PHN0b3Agb2Zmc2V0PSIxLjAwMCIgc3RvcC1jb2xvcj0iIzAxOGJkZSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGZpbGw9InVybCgjbGlnaHRjaGV2KSIgZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNMzMuMjkgMjU2LjE3UTMzLjc4IDI1NC41MCAzNS45OCAyNTEuODRRMzguMTcgMjQ5LjE4IDUxLjY3IDIzMy4zNVE2NS4xNyAyMTcuNTMgNzIuMjcgMjA5LjY4UTc5LjM2IDIwMS44MyAxMjIuODAgMTQ2LjAwUTE2Ni4yNCA5MC4xNyAxNjguMTcgODguNjBRMTY2LjI0IDkwLjE3IDE2OC4xNyA4OC42MEwyNTYuNTAgODguNTNRMjU2LjUwIDg4LjUzIDI1Ny42MiA4OC44M0wyNTcuOTIgODkuNTBRMjU0Ljk2IDk0LjE3IDIzOC43NiAxMTUuNTBRMjIyLjU2IDEzNi44MyAxNjguNTAgMjA2LjkwUTIyMi41NiAxMzYuODMgMTY4LjUwIDIwNi45MFExNjUuODMgMjA3LjUwIDEyOS4zMyAyMDcuNDZROTIuODMgMjA3LjQzIDkwLjAwIDIwNy41NFE4Ny4xNyAyMDcuNjUgODYuNTAgMjA3Ljg4UTg3LjE3IDIwNy42NSA4Ni41MCAyMDcuODhMODYuMzMgMjA4LjUwUTg5LjQ5IDIxMi4xNyAxMzIuMDEgMjU1LjUwUTE3NC41MiAyOTguODMgMjA3LjUxIDMzMy4yNlEyNDAuNTAgMzY3LjY5IDI0NC4wMCAzNzEuMTRRMjQ3LjUwIDM3NC41OSAyNDguMjQgMzc1LjU0UTI0OC45OCAzNzYuNTAgMjQ5LjQ4IDM3Ny44M1EyNDguOTggMzc2LjUwIDI0OS40OCAzNzcuODNRMjQ4LjY0IDM3OC41MCAyNDcuMjQgMzc4LjY3UTI0NS44MyAzNzguODUgMTk3LjUwIDM3OC44MlExNDkuMTcgMzc4LjgwIDE0Ny44MyAzNzguNDZRMTQ2LjUwIDM3OC4xMiAxNDUuODMgMzc3LjYwUTE0NS4xNyAzNzcuMDggMTM0LjgwIDM2NS45NlExMjQuNDQgMzU0LjgzIDMzLjI5IDI1Ni4xN1ExMjQuNDQgMzU0LjgzIDMzLjI5IDI1Ni4xN1oiLz48L3N2Zz4=">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10,6 +16,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 :root{ --radius-card:18px; --radius-side:14px; --font:"Cairo",system-ui,-apple-system,"Segoe UI",sans-serif; }
+html{background:var(--page-a);color-scheme:light}
+[data-theme="dark"]{color-scheme:dark}
 [data-theme="light"]{
   --page-a:#f2f5fb; --page-b:#e9effc;
   --card:#ffffff; --card-soft:#f4f8ff;
@@ -1841,6 +1849,27 @@ html[data-theme="dark"] .sla-chip.warn b{color:#fbbf24}
   border-color:color-mix(in srgb,#f59e0b 55%,var(--border))}
 html[data-theme="dark"] .age.over{color:#fbbf24;background:color-mix(in srgb,#f59e0b 18%,transparent)}
 .age.over::before{content:"●";font-size:8px;margin-inline-end:5px;vertical-align:1px}
+
+/* ===== ticket workflow panel ===== */
+.tkm-ov{position:fixed;inset:0;z-index:99990;display:grid;place-items:center;padding:20px;
+  background:color-mix(in srgb,#000 55%,transparent);backdrop-filter:blur(3px)}
+.tkm{width:min(520px,100%);max-height:88vh;overflow:auto;border-radius:20px;padding:20px 22px;
+  background:var(--card);border:1px solid var(--border);box-shadow:0 30px 80px -30px rgba(0,0,0,.7);
+  animation:tkmIn .18s ease both}
+@keyframes tkmIn{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
+.tkm-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.tkm-head b{font-size:18px;letter-spacing:-.2px}
+.tkm-x{border:0;background:transparent;color:var(--muted);font-size:16px;cursor:pointer;padding:4px 8px;border-radius:8px}
+.tkm-x:hover{color:var(--ink)}
+.tkm-meta{font-size:12px;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.tkm-desc{font-size:13.5px;font-weight:600;padding:10px 12px;border-radius:12px;margin-bottom:14px;
+  background:color-mix(in srgb,var(--border) 30%,transparent)}
+.tkm-lbl{display:block;font-size:11px;font-weight:800;letter-spacing:.6px;color:var(--muted);text-transform:uppercase;margin-bottom:12px}
+.tkm-lbl select,.tkm-lbl textarea{display:block;width:100%;margin-top:6px;font:inherit;font-size:13px;font-weight:600;
+  color:var(--ink);background:color-mix(in srgb,var(--card) 70%,transparent);border:1px solid var(--border);
+  border-radius:10px;padding:9px 11px;resize:vertical}
+.tkm-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.tkm-actions .btn{padding:8px 14px;font-size:12.5px}
 </style>
 <div id="bootGate" aria-hidden="true"><div class="g-wrap"><span class="g-glow"></span><span class="g-parts"></span><img class="bg-logo" alt=""></div></div>
 <script>
@@ -1972,7 +2001,7 @@ const I = {
     themeToLight:"الوضع الفاتح", themeToDark:"الوضع الداكن",
     pickType:"اختر نوع المشكلة...", empty:"لا توجد نتائج",
     nidHint:"للتجربة: 28801011234567 · 29002020987654 · 30103034567891 · N000123456 (بدون عدادات)",
-    navInst:"التركيبات", navDeact:"إيقاف عداد", navBulk:"نشر جماعي", navSwitch:"تبديل عداد", navRetry:"إعادة الشحنات",
+    navInst:"التركيبات", navDeact:"إيقاف عداد", navBulk:"نشر جماعي", navRetry:"إعادة الشحنات",
     rejected:"مرفوضة", stRejected:"مرفوضة",
     mMeters:"عداد", mCustomers:"عميل", mProjects:"مشروع", mProperties:"عقار", mCharges:"شحنة",
     capMeters:"الأسطول المسجل", capCustomers:"الحسابات النشطة", capProjects:"مشاريع مفتوحة", capProperties:"المواقع والأصول", capCharges:"عمليات التحقق",
@@ -2049,7 +2078,7 @@ const I = {
     themeToLight:"Light mode", themeToDark:"Dark mode",
     pickType:"Choose an issue type...", empty:"No results",
     nidHint:"Try: 28801011234567 · 29002020987654 · 30103034567891 · N000123456 (no meters)",
-    navInst:"Installations", navDeact:"Deactivate Meter", navBulk:"Publish Bulk", navSwitch:"Switch Meter", navRetry:"Retry Charges",
+    navInst:"Installations", navDeact:"Deactivate Meter", navBulk:"Publish Bulk", navRetry:"Retry Charges",
     rejected:"REJECTED", stRejected:"Rejected",
     mMeters:"Meters", mCustomers:"Customers", mProjects:"Projects", mProperties:"Properties", mCharges:"Charges",
     capMeters:"Registered fleet", capCustomers:"Active accounts", capProjects:"Open rollouts", capProperties:"Sites & assets", capCharges:"Verification transactions",
@@ -2328,8 +2357,7 @@ const SESS_KEY = "xp-session";
 function saveSession(){
   try{
     if(loggedIn && currentUser){
-      const i = ACCOUNTS.findIndex(a => a.name === currentUser.name);
-      localStorage.setItem(SESS_KEY, JSON.stringify({i: i >= 0 ? i + 1 : 0, name: currentUser.name, roleAr: currentUser.roleAr || "", roleEn: currentUser.roleEn || ""}));
+      localStorage.setItem(SESS_KEY, JSON.stringify({u: currentUser.u || "", name: currentUser.name, roleAr: currentUser.roleAr || "", roleEn: currentUser.roleEn || ""}));
     } else localStorage.removeItem(SESS_KEY);
   }catch(e){}
 }
@@ -2337,8 +2365,9 @@ function clearSession(){ try{ localStorage.removeItem(SESS_KEY); }catch(e){} }
 function restoreSession(){
   try{
     const raw = localStorage.getItem(SESS_KEY); if(!raw) return false;
-    const o = JSON.parse(raw); if(!o || !o.name) return false;
-    currentUser = (o.i && ACCOUNTS[o.i - 1]) ? ACCOUNTS[o.i - 1] : {name:o.name, roleAr:o.roleAr || "", roleEn:o.roleEn || ""};
+    const o = JSON.parse(raw); if(!o || (!o.u && !o.name)) return false;
+    currentUser = ACCOUNTS.find(a => o.u && a.u === o.u) || ACCOUNTS.find(a => a.name === o.name)
+      || {u:o.u || "", name:o.name, roleAr:o.roleAr || "", roleEn:o.roleEn || ""};
     loggedIn = true; return true;
   }catch(e){ return false; }
 }
@@ -2368,8 +2397,169 @@ Object.assign(I.en, {
   slaOpen:"Open tickets", slaOver:"Overdue", slaOldest:"Oldest open", slaAge:"Age",
   slaOverTag:"Overdue", slaOnTime:"On time", slaSla:"SLA"
 });
+/* ticket workflow strings */
+Object.assign(I.ar, {
+  tkManage:"إدارة", tkClaim:"استلام", tkAssign:"إسناد", tkReply:"حفظ الرد", tkResolve:"حل", tkReject:"رفض",
+  tkClose:"إغلاق", tkAssignee:"المسؤول", tkReplyLbl:"رد الدعم", tkSaved:"تم الحفظ", tkFailed:"فشل الحفظ",
+  tkLogClaim:"تم استلام التذكرة #{id}", tkLogAssign:"تم إسناد التذكرة #{id} إلى {who}",
+  tkLogReply:"تم تحديث رد التذكرة #{id}", tkLogResolve:"تم حل التذكرة #{id}", tkLogReject:"تم رفض التذكرة #{id}",
+  tkNone:"بدون"
+});
+Object.assign(I.en, {
+  tkManage:"Manage", tkClaim:"Claim", tkAssign:"Assign", tkReply:"Save reply", tkResolve:"Resolve", tkReject:"Reject",
+  tkClose:"Close", tkAssignee:"Assignee", tkReplyLbl:"Support reply", tkSaved:"Saved", tkFailed:"Save failed",
+  tkLogClaim:"Ticket #{id} claimed", tkLogAssign:"Ticket #{id} assigned to {who}",
+  tkLogReply:"Ticket #{id} reply updated", tkLogResolve:"Ticket #{id} resolved", tkLogReject:"Ticket #{id} rejected",
+  tkNone:"Unassigned"
+});
+/* export + publish bulk strings */
+Object.assign(I.ar, {
+  exportXls:"تصدير Excel", bulkTitle:"النشر الجماعي", bulkSub:"العملاء الجاهزون للنشر على البورتال",
+  bulkSearch:"ابحث بالرقم القومي أو الاسم أو كود ERP", bulkStatus:"حالة النشر",
+  stReady:"جاهز", stBlocked:"محتاج إيميل", stPublished:"منشور", metersN:"عدد العدادات",
+  bulkNote:"التصدير بيطلع نفس الصفوف اللي على الشاشة، بكل الأعمدة، ويفتح في Excel على طول.",
+  nameArH:"الاسم بالعربي", nameEnH:"الاسم بالإنجليزي", mumsArH:"اسم MUMS (عربي)", mumsEnH:"اسم MUMS (إنجليزي)"
+});
+Object.assign(I.en, {
+  exportXls:"Export to Excel", bulkTitle:"Publish Bulk", bulkSub:"Customers ready to publish on the portal",
+  bulkSearch:"Search by national ID, name or ERP code", bulkStatus:"Publish status",
+  stReady:"Ready", stBlocked:"Needs an email", stPublished:"Published", metersN:"Meters",
+  bulkNote:"The export writes exactly the rows on this screen, all columns, and opens straight in Excel.",
+  nameArH:"Name (Arabic)", nameEnH:"Name (English)", mumsArH:"MUMS name (Arabic)", mumsEnH:"MUMS name (English)"
+});
 const nowStr = () => new Date().toLocaleString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true}).replace(",","").replace(/\b(am|pm)\b/, m => m.toUpperCase());
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* ---- Excel export: a real .xlsx built in the browser (no libraries) ----
+   Everything is written as text cells, so a 14-digit national ID stays exactly
+   as it is instead of turning into 2.79E+13, and Arabic is stored as UTF-8
+   inside the file, so Excel shows it correctly with no import dialog. */
+const crcTable = (() => {
+  const t = new Uint32Array(256);
+  for(let n = 0; n < 256; n++){
+    let c = n;
+    for(let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(bytes){
+  let c = 0xFFFFFFFF;
+  for(let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function zipStore(files){
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0;
+  files.forEach(f => {
+    const name = enc.encode(f.name), data = typeof f.data === "string" ? enc.encode(f.data) : f.data;
+    const crc = crc32(data);
+    const local = new Uint8Array(30 + name.length);
+    const dv = new DataView(local.buffer);
+    dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, 20, true); dv.setUint16(6, 0, true);
+    dv.setUint16(8, 0, true); dv.setUint16(10, 0, true); dv.setUint16(12, 0, true);
+    dv.setUint32(14, crc, true); dv.setUint32(18, data.length, true); dv.setUint32(22, data.length, true);
+    dv.setUint16(26, name.length, true); dv.setUint16(28, 0, true);
+    local.set(name, 30);
+    parts.push(local, data);
+    const cen = new Uint8Array(46 + name.length);
+    const cv = new DataView(cen.buffer);
+    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0, true); cv.setUint16(10, 0, true); cv.setUint16(12, 0, true); cv.setUint16(14, 0, true);
+    cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+    cv.setUint16(28, name.length, true); cv.setUint16(30, 0, true); cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true); cv.setUint16(36, 0, true); cv.setUint32(38, 0, true); cv.setUint32(42, offset, true);
+    cen.set(name, 46);
+    central.push(cen);
+    offset += local.length + data.length;
+  });
+  const cenSize = central.reduce((n, c) => n + c.length, 0);
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+  ev.setUint32(12, cenSize, true); ev.setUint32(16, offset, true);
+  const all = parts.concat(central, [eocd]);
+  const total = all.reduce((n, p) => n + p.length, 0);
+  const out = new Uint8Array(total);
+  let p2 = 0;
+  all.forEach(p => { out.set(p, p2); p2 += p.length; });
+  return out;
+}
+const xmlEsc = v => String(v === null || v === undefined ? "" : v)
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const colName = i => { let s2 = ""; i++; while(i > 0){ const m = (i - 1) % 26; s2 = String.fromCharCode(65 + m) + s2; i = Math.floor((i - 1) / 26); } return s2; };
+function downloadXlsx(name, rows){
+  const body = rows.map((r, ri) => {
+    const cells = r.map((v, ci) => `<c r="${colName(ci)}${ri + 1}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`).join("");
+    return `<row r="${ri + 1}">${cells}</row>`;
+  }).join("");
+  const width = Math.max.apply(null, rows.map(r => r.length).concat([1]));
+  const cols = Array.from({length: width}, (_, i) => `<col min="${i + 1}" max="${i + 1}" width="${i === 0 ? 18 : 22}" customWidth="1"/>`).join("");
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${cols}</cols><sheetData>${body}</sheetData></worksheet>`;
+  const files = [
+    {name: "[Content_Types].xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`},
+    {name: "_rels/.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name: "xl/workbook.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>`},
+    {name: "xl/_rels/workbook.xml.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`},
+    {name: "xl/worksheets/sheet1.xml", data: sheet}
+  ];
+  const blob = new Blob([zipStore(files)], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  const url = URL.createObjectURL(blob);
+  const a2 = document.createElement("a");
+  a2.href = url; a2.download = name; a2.style.display = "none";
+  document.body.appendChild(a2); a2.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a2.remove(); }, 2000);
+}
+const stamp = () => new Date().toISOString().slice(0, 10);
+function publishState(c){
+  const pub = TICKETS.some(tk => tk.type === "publish" && String(tk.nid) === String(c.nid) && tk.status === "resolved");
+  if(pub) return "stPublished";
+  if(!c.email) return "stBlocked";
+  return "stReady";
+}
+function bulkRows(){
+  const q = (bulkQ || "").trim().toLowerCase();
+  return Object.values(CUSTOMERS).filter(c => {
+    if(!q) return true;
+    return [c.nid, c.erp, c.nameAr, c.nameEn, c.email].join(" ").toLowerCase().indexOf(q) >= 0;
+  }).sort((a, b) => String(a.nid).localeCompare(String(b.nid)));
+}
+function exportPublishBulk(){
+  const rows = bulkRows();
+  const head = [t("kNid"), t("erpCode"), t("nameArH"), t("nameEnH"), t("emailLbl"), t("project"), t("kProperty"), t("metersN"), t("thMeter"), t("bulkStatus")];
+  const out = [head];
+  rows.forEach(c => out.push([
+    c.nid, c.erp, c.nameAr, c.nameEn, c.email || "",
+    c.project, c.property, String((c.meters || []).length),
+    (c.meters || []).map(m => m.serial).join(" | "),
+    t(publishState(c))
+  ]));
+  downloadXlsx("xlabs-publish-bulk-" + stamp() + ".xlsx", out);
+  toast(t("bulkNote"));
+}
+function exportCustomer(c){
+  if(!c) return;
+  const L = (k, v) => [t(k), v === null || v === undefined ? "" : String(v)];
+  const out = [
+    [t("updateTitle")],
+    L("kNid", c.nid), L("erpCode", c.erp),
+    L("nameArH", c.nameAr), L("nameEnH", c.nameEn),
+    L("mumsArH", c.mumsAr), L("mumsEnH", c.mumsEn),
+    L("emailLbl", c.email), L("project", c.project), L("kProperty", c.property),
+    L("bulkStatus", t(publishState(c))),
+    [],
+    [t("metersN")],
+    [t("thMeter"), "Meter ID", "Modem", "Type", "Brand", "IP", "SIM"]
+  ];
+  (c.meters || []).forEach(m => out.push([m.serial, m.meterId, m.modem, m.mtype, m.brand, m.ip, m.sim]));
+  downloadXlsx("xlabs-customer-" + c.nid + "-" + stamp() + ".xlsx", out);
+}
+/* ------------------------------------------------------------------------ */
 /* ---- ticket age and SLA ---- */
 const SLA_H = { reset:4, publish:8, missing_email:24, name_mismatch:24, charge:8, other:24 };
 const slaHours = tk => SLA_H[tk.type || tk.itype || "other"] || 24;
@@ -2407,6 +2597,111 @@ function slaStrip(){
     <div class="sla-chip"><span class="k">${t("slaOldest")}</span><b id="sla-oldest" style="font-size:13px">${oldest}</b></div>
   </div>`;
 }
+/* ---- ticket workflow: claim, assign, reply, resolve, reject ---- */
+const tkFind = id => TICKETS.find(x => String(x.id) === String(id));
+const tkSay = (key, id, who) => t(key).replace("{id}", id).replace("{who}", who || "");
+function applyPatch(tk, p){
+  if(p.status) tk.status = p.status;
+  if("assignee" in p) tk.assignee = p.assignee || "—";
+  if("response" in p) tk.resp = p.response || "";
+  if(p.resolved_at){
+    tk._resolved_at = p.resolved_at;
+    tk.resolved = fmtWhen(p.resolved_at);
+    tk.dur = durOf(tk._created_at, p.resolved_at);
+  }
+}
+async function tkWrite(tk, patch, logText){
+  const who = (currentUser && currentUser.u) || "agent";
+  applyPatch(tk, patch);
+  LOGS = [{time: nowStr(), user: who, action: logText}, ...LOGS];
+  render();
+  toast(logText);
+  if(!dbOnline) return;
+  try {
+    await sbPatch("tickets", "id=eq." + tk.id, patch);
+    await dbLog(who, logText, +tk.id);
+  } catch(e){
+    console.warn("ticket write failed", e);
+    toast(t("tkFailed"));
+  }
+}
+function tkClaim(id){
+  const tk = tkFind(id); if(!tk) return;
+  const me = (currentUser && currentUser.u) || "agent";
+  const p = {assignee: me};
+  if(tk.status === "pending") p.status = "assigned";
+  tkWrite(tk, p, tkSay("tkLogClaim", tk.id, me));
+  closeTicketPanel();
+}
+function tkAssign(id){
+  const tk = tkFind(id); if(!tk) return;
+  const sel = document.getElementById("tkm-asg");
+  const who = sel && sel.value;
+  if(!who) return;
+  const p = {assignee: who};
+  if(tk.status === "pending") p.status = "assigned";
+  tkWrite(tk, p, tkSay("tkLogAssign", tk.id, who));
+  closeTicketPanel();
+}
+function tkReply(id){
+  const tk = tkFind(id); if(!tk) return;
+  const box = document.getElementById("tkm-resp");
+  tkWrite(tk, {response: (box && box.value) || ""}, tkSay("tkLogReply", tk.id));
+}
+function tkFinish(id, status){
+  const tk = tkFind(id); if(!tk) return;
+  const box = document.getElementById("tkm-resp");
+  const p = {status: status, resolved_at: new Date().toISOString()};
+  if(box && box.value) p.response = box.value;
+  tkWrite(tk, p, tkSay(status === "resolved" ? "tkLogResolve" : "tkLogReject", tk.id));
+  closeTicketPanel();
+}
+function closeTicketPanel(){
+  const ov = document.getElementById("tkm-ov");
+  if(ov) ov.remove();
+}
+function openTicketPanel(id){
+  const tk = tkFind(id); if(!tk) return;
+  closeTicketPanel();
+  const agents = ACCOUNTS.filter(a => !a.disabled).map(a => a.u);
+  const a = ageOf(tk);
+  const ov = document.createElement("div");
+  ov.className = "tkm-ov"; ov.id = "tkm-ov";
+  ov.innerHTML = `<div class="tkm">
+    <div class="tkm-head">
+      <div><b>#${esc(tk.id)}</b> <span class="nid-chip">${esc(tk.custEn || tk.cust || "")}</span></div>
+      <button type="button" class="tkm-x" id="tkm-x" aria-label="${t("tkClose")}">✕</button>
+    </div>
+    <div class="tkm-meta">${esc(tkLabel(tk))} · ${esc(tk.nid)} · ${esc(tk.created)}${isOpen(tk) ? ` · <span class="age${a.over ? " over" : ""}">${a.txt}</span>` : ""}</div>
+    <div class="tkm-desc">${esc(tk.desc)}</div>
+    <label class="tkm-lbl">${t("tkAssignee")}
+      <select id="tkm-asg">${agents.map(u => `<option value="${esc(u)}" ${tk.assignee === u ? "selected" : ""}>${esc(u)}</option>`).join("")}</select>
+    </label>
+    <label class="tkm-lbl">${t("tkReplyLbl")}
+      <textarea id="tkm-resp" rows="3">${esc(tk.resp || "")}</textarea>
+    </label>
+    <div class="tkm-actions">
+      <button type="button" class="btn" id="tkm-claim">${t("tkClaim")}</button>
+      <button type="button" class="btn ghost" id="tkm-assign">${t("tkAssign")}</button>
+      <button type="button" class="btn ghost" id="tkm-reply">${t("tkReply")}</button>
+      <button type="button" class="btn ghost" id="tkm-resolve">${t("tkResolve")}</button>
+      <button type="button" class="btn ghost" id="tkm-reject">${t("tkReject")}</button>
+    </div>
+  </div>`;
+  document.body.appendChild(ov);
+  ov.onclick = e => { if(e.target === ov) closeTicketPanel(); };
+  document.getElementById("tkm-x").onclick = closeTicketPanel;
+  document.getElementById("tkm-claim").onclick = () => tkClaim(tk.id);
+  document.getElementById("tkm-assign").onclick = () => tkAssign(tk.id);
+  document.getElementById("tkm-reply").onclick = () => tkReply(tk.id);
+  document.getElementById("tkm-resolve").onclick = () => tkFinish(tk.id, "resolved");
+  document.getElementById("tkm-reject").onclick = () => tkFinish(tk.id, "rejected");
+}
+document.addEventListener("click", e => {
+  const b = e.target && e.target.closest ? e.target.closest("[data-tk]") : null;
+  if(b){ e.preventDefault(); openTicketPanel(b.dataset.tk); }
+});
+/* ---------------------------------------------------------------- */
 /* keep the ages honest while the page is open: refresh them in place, no re-render */
 setInterval(() => {
   if(view !== "tickets") return;
@@ -2426,9 +2721,97 @@ setInterval(() => {
 }, 30000);
 
 /* ================= backend: Supabase (REST) ================= */
+/* retry-charges screen strings */
+Object.assign(I.ar, {
+  retryTitle:"إعادة الشحنات الفاشلة", retrySub:"عمليات ADD_CHARGE اللي فشلت ولسه محتاجة إعادة إرسال.",
+  retryOpen:"شحنة فاشلة", retryBtn:"إعادة", retryNote:"كل إعادة بتتسجل في قاعدة البيانات وفي سجل النشاط.",
+  amtLbl:"المبلغ", currencyLbl:"العملة", attemptsLbl:"المحاولات", reasonLbl:"سبب الفشل", whenLbl:"وقت المحاولة",
+  chargeFailed:"فاشلة", chargeRetried:"تمت إعادة إرسال الشحنة", statusLbl:"الحالة",
+  logChargeRetry:"إعادة شحن للعداد {s} (شحنة #{id})", exportEmpty:"مفيش صفوف للتصدير"
+});
+Object.assign(I.en, {
+  retryTitle:"Failed charges", retrySub:"ADD_CHARGE operations that failed and still need resending.",
+  retryOpen:"failed charges", retryBtn:"Retry", retryNote:"Every retry is written to the database and to the activity log.",
+  amtLbl:"Amount", currencyLbl:"Currency", attemptsLbl:"Attempts", reasonLbl:"Failure reason", whenLbl:"Attempted",
+  chargeFailed:"Failed", chargeRetried:"Charge resent", statusLbl:"Status",
+  logChargeRetry:"Charge retry for meter {s} (charge #{id})", exportEmpty:"Nothing to export"
+});
+/* account status strings */
+Object.assign(I.ar, {
+  acctStatusRow:"حالة الحساب", acctActive:"نشط", acctInactive:"موقوف", pfOffTag:"موقوف",
+  acctStatusHint:"الحساب الموقوف بيطلع من قوائم الإسناد.",
+  logAcctOff:"تم إيقاف حساب {u}", logAcctOn:"تم تنشيط حساب {u}",
+  acctOffToast:"تم إيقاف الحساب", acctOnToast:"تم تنشيط الحساب"
+});
+Object.assign(I.en, {
+  acctStatusRow:"Account Status", acctActive:"Active", acctInactive:"Inactive", pfOffTag:"Disabled",
+  acctStatusHint:"A disabled account is left out of the assignment lists.",
+  logAcctOff:"Account {u} disabled", logAcctOn:"Account {u} enabled",
+  acctOffToast:"Account disabled", acctOnToast:"Account enabled"
+});
+/* source comparison: portal vs MUMS vs ERPNext */
+Object.assign(I.ar, {
+  srcTitle:"مقارنة المصادر", srcSub:"السجل اللي عندنا جنب اللي في MUMS وERPNext، والفرق واضح.",
+  srcPortal:"البوابة", srcMums:"MUMS", srcErpnext:"ERPNext", srcField:"الحقل", srcVerdict:"الحكم",
+  srcNotConnected:"غير متصل", srcConnected:"متصل", srcUnknown:"المصدر مش متصل", srcMatch:"مطابق", srcDiff:"مختلف", srcConflict:"المصادر مختلفة", srcNowhere:"مفيش في أي مكان",
+  srcEmpty:"ناقص في البوابة", srcEmptyShort:"ناقص", srcNotConnectedShort:"مش متصل", srcNotFoundShort:"مش موجود",
+  srcDemo:"بيانات تجريبية", srcDemoOn:"اعرض بيانات تجريبية", srcDemoOff:"اقفل البيانات التجريبية",
+  srcDemoNote:"دي بيانات تجريبية للشكل بس، مش جاية من MUMS ولا ERPNext. أي إصلاح بيحصل دلوقتي بيتكتب في قاعدة البيانات.",
+  pubReady:"السجل جاهز يترفع على الموقع", pubBlocked:"السجل مش هيتقبل على الموقع:",
+  pubBlockEmpty:"الإيميل ناقص", pubBlockEmail:"الإيميل اللي في البوابة مش إيميل العميل",
+  pubBlockErp:"كود ERP مختلف عن المصدر", pubMissing:"الرفع مش مضمون: مفيش سجل في {s}",
+  pubConfirm:"السجل محتاج تأكيد قبل الرفع:", pubConfirmEmail:"MUMS وERPNext مش متفقة على الإيميل، والبوابة ماشية على {s}", pubConfirmErp:"MUMS وERPNext مش متفقة على كود ERP، والبوابة ماشية على {s}", pubUnknown:"مش قادرين نتأكد من الرفع لحد ما المصادر تتوصل",
+  fixBtn:"صلّح الفروق", fixPreview:"ده اللي هيتغير", fixConfirm:"نفّذ الإصلاح", fixCancel:"إلغاء",
+  fixPick:"اختار القيمة", fixSource:"المصدر", fixAfter:"بعد الإصلاح", fixNone:"مفيش فروق محتاجة إصلاح",
+  syncHint:"الإصلاح بيتكتب في قاعدة البيانات، وبيتبعت لـ MUMS وERPNext أول ما الاتصال يتوفر.", srcBoth:"الاتنين متفقين", fixApplied:"تم تحديث السجل من المصادر",
+  fixLogSrc:"مقارنة المصادر {nid}: {f} من \"{b}\" إلى \"{a}\" (المصدر {s})",
+  srcLoad:"اقرأ من المصادر", srcLoading:"بيقرأ من المصادر…",
+  exTitle:"العميل موجود في كل مصدر؟", exFound:"السجل موجود", exMissing:"مفيش سجل بالرقم القومي ده",
+  exUnknown:"غير متصل، مش قادرين نتأكد", exMissingLine:"مفيش سجل للعميل ده في {s}. مفيش حاجة نقارن بيها.",
+  keyTitle:"الإيميل وكود ERP: موجودين ولا لا؟", presPresent:"موجود", presAbsent:"مفيش", presUnknown:"مش معروف", presNoRecord:"مفيش سجل",
+  presNoEmail:"مفيش إيميل في أي مكان: البوابة وMUMS وERPNext كلهم مفيش عندهم إيميل للعميل ده. السجل مش هيتقبل على الموقع لحد ما نجيب إيميل من العميل، والنظام مش هيخترع واحد.",
+  presNoErp:"مفيش كود ERP في أي مكان: لا في البوابة ولا MUMS ولا ERPNext. الكود لازم ييجي من ERPNext، والنظام مش هيخترع واحد.",
+  presPortalMissingEmail:"البوابة مفيهاش إيميل، و{s} عنده إيميل.", presPortalMissingErp:"البوابة مفيهاش كود ERP، و{s} عنده كود.",
+  presWait:"لازم المصدرين يتوصلوا قبل ما نقدر نقول الإيميل وكود ERP موجودين ولا لا.",
+  fieldErp:"كود ERP", fieldEmail:"الإيميل", fieldNameAr:"الاسم بالعربي", fieldNameEn:"الاسم بالإنجليزي",
+  fieldProject:"المشروع", fieldProperty:"الوحدة", idShort:"الرقم القومي لازم يكون 14 رقم عشان نقدر ندوّر عليه"
+});
+Object.assign(I.en, {
+  srcTitle:"Source comparison", srcSub:"The record we hold beside what MUMS and ERPNext have, with the differences called out.",
+  srcPortal:"Portal", srcMums:"MUMS", srcErpnext:"ERPNext", srcField:"Field", srcVerdict:"Verdict",
+  srcNotConnected:"Not connected", srcConnected:"Connected", srcUnknown:"Source not connected", srcMatch:"Matches", srcDiff:"Differs", srcConflict:"Sources disagree", srcNowhere:"No value anywhere",
+  srcEmpty:"Missing in portal", srcEmptyShort:"missing", srcNotConnectedShort:"not connected", srcNotFoundShort:"not found",
+  srcDemo:"Sample data", srcDemoOn:"Show sample data", srcDemoOff:"Hide sample data",
+  srcDemoNote:"Sample data for the shape only, not from MUMS or ERPNext. Any fix applied now is still written to the database.",
+  pubReady:"The record can publish to the site", pubBlocked:"The record will not upload:",
+  pubBlockEmpty:"Email is missing", pubBlockEmail:"The portal email is not the customer's own email",
+  pubBlockErp:"ERP code differs from the source", pubMissing:"Upload cannot be confirmed: no record in {s}",
+  pubConfirm:"The record needs a confirmation before it uploads:", pubConfirmEmail:"MUMS and ERPNext disagree on the email; the portal follows {s}", pubConfirmErp:"MUMS and ERPNext disagree on the ERP code; the portal follows {s}", pubUnknown:"Cannot confirm upload readiness until the sources are connected",
+  fixBtn:"Fix the differences", fixPreview:"This is what will change", fixConfirm:"Apply the fix", fixCancel:"Cancel",
+  fixPick:"Pick the value", fixSource:"Source", fixAfter:"After the fix", fixNone:"Nothing to fix",
+  syncHint:"The fix is written to the database and pushed to MUMS and ERPNext once the connection is live.", srcBoth:"Both agree", fixApplied:"Record updated from the sources",
+  fixLogSrc:"Source comparison {nid}: {f} from \"{b}\" to \"{a}\" (source {s})",
+  srcLoad:"Read from the sources", srcLoading:"Reading from the sources…",
+  exTitle:"Does this customer exist in each source?", exFound:"Record found", exMissing:"No record for this national ID",
+  exUnknown:"Not connected, cannot tell", exMissingLine:"No record for this customer in {s}. There is nothing to compare against.",
+  keyTitle:"Email and ERP code: do they exist?", presPresent:"present", presAbsent:"none", presUnknown:"unknown", presNoRecord:"no record",
+  presNoEmail:"No email anywhere: the portal, MUMS and ERPNext all have no email for this customer. The record cannot upload until the customer gives one, and the system will not make one up.",
+  presNoErp:"No ERP code anywhere: not on the portal, not in MUMS, not in ERPNext. It has to come from ERPNext; the system will not make one up.",
+  presPortalMissingEmail:"The portal has no email; {s} has one.", presPortalMissingErp:"The portal has no ERP code; {s} has one.",
+  presWait:"Both sources have to be connected before we can say whether an email and an ERP code exist.",
+  fieldErp:"ERP code", fieldEmail:"Email", fieldNameAr:"Arabic name", fieldNameEn:"English name",
+  fieldProject:"Project", fieldProperty:"Property", idShort:"The national ID must be 14 digits before it can be looked up"
+});
 const SB_URL = "https://eeoztqdkkgkavdwpookk.supabase.co";   /* one line to change if the project ref changes */
 const SB_KEY = "sb_publishable_ScLUiwD27X3NSSsq3sNC-Q_PMf6UY-i";
 let dbOnline = false;
+let CHARGES = [];
+const mapCharge = r => ({
+  id: String(r.id), nid: r.nid || "", cust: r.customer_name_ar || "", serial: r.meter_serial || "",
+  amount: Number(r.amount || 0), currency: r.currency || "EGP",
+  attempts: Number(r.attempts || 1), status: r.status || "failed", reason: r.reason || "",
+  created: fmtWhen(r.created_at), retried: r.retried_at ? fmtWhen(r.retried_at) : "—"
+});
 
 const sbH = extra => Object.assign({
   "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json"
@@ -2522,6 +2905,11 @@ async function bootFromDb(){
     c.forEach(r => { const o = mapCust(r); o.meters = metersByNid[o.nid] || []; custMap[o.nid] = o; });
     CUSTOMERS = custMap;
     ACCOUNTS = u.map(mapUser);
+    /* the session is keyed by username, so a reload keeps the same person signed in */
+    if(loggedIn && currentUser && currentUser.u){
+      const me2 = ACCOUNTS.find(a => a.u === currentUser.u);
+      if(me2) currentUser = me2;
+    }
     TICKETS = tk.map(mapTicket);
     LOGS = lg.map(mapLog);
     if(au.length){
@@ -2533,6 +2921,8 @@ async function bootFromDb(){
         history: Array.isArray(a.history) ? a.history : []
       };
     }
+    try { CHARGES = (await sbGet("charges?select=*&order=created_at.desc&limit=200")).map(mapCharge); }
+    catch(e){ CHARGES = []; console.warn("charges unavailable", e && e.message); }
     dbOnline = true;
     return true;
   }catch(e){
@@ -3010,7 +3400,7 @@ function bindLogin(){
       } else {
         acc = ACCOUNTS.find(a => a.u === u && a.p === p);
       }
-      if(acc && acc.disabled){
+      if(acc && acc.disabled && !acc.master){
         btn.classList.remove("loading"); btn.disabled = false;
         flashErr(t("loginDisabled"));
         return;
@@ -3109,7 +3499,7 @@ function ticketsTable(rows){
   if(!rows.length) return `<div class="empty">${t("empty")}</div>`;
   return `<div class="table-scroll"><table><thead><tr>
       <th>${t("thNum")}</th><th>${t("thId")}</th><th>${t("thType")}</th><th>${t("thDesc")}</th><th>${t("thStatus")}</th><th>${t("slaAge")}</th>
-      <th>${t("thResp")}</th><th>${t("thCreated")}</th><th>${t("thMeter")}</th><th>${t("thBy")}</th><th>${t("thAssignee")}</th><th>${t("thResolved")}</th><th>${t("thDur")}</th>
+      <th>${t("thResp")}</th><th>${t("thCreated")}</th><th>${t("thMeter")}</th><th>${t("thBy")}</th><th>${t("thAssignee")}</th><th>${t("thResolved")}</th><th>${t("thDur")}</th><th></th>
     </tr></thead><tbody>${rows.map((r,i) => `<tr style="--i:${Math.min(i,12)}"${r.id===newTicketId?" class=\"row-new\"":""}>
       <td style="color:var(--muted);font-weight:700">${i+1}</td>
       <td class="tid">${r.id}</td>
@@ -3125,6 +3515,7 @@ function ticketsTable(rows){
       <td style="font-weight:700">${esc(r.assignee)}</td>
       <td style="direction:ltr;text-align:start;white-space:nowrap;color:var(--muted);font-weight:600">${r.resolved}</td>
       <td style="direction:ltr;text-align:start;white-space:nowrap;color:var(--muted);font-weight:600">${r.dur || "—"}</td>
+      <td><button type="button" class="btn ghost tkm-open" data-tk="${r.id}" style="padding:5px 10px;font-size:12px">${t("tkManage")}</button></td>
     </tr>`).join("")}</tbody></table></div>`;
 }
 function filteredTickets(){
@@ -3375,7 +3766,8 @@ const PF_GLYPH = {
   key: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="8" cy="8" r="4.2"/><path d="M11 11l8.5 8.5M16.5 16.5l2-2M19 19l2-2"/></svg>`,
   cam: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 6.5v9M7.5 11h9"/></svg>`,
   pen: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.6 2.6 0 0 0-3.7-3.7L4.3 16.3 4 20z"/></svg>`,
-  check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`
+  check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
+  power: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 3.5v7"/><path d="M7.2 6.4a7.5 7.5 0 1 0 9.6 0"/></svg>`
 };
 let pfEditing = null;   // "email" | "phone" | null
 function saveContact(field){
@@ -3410,7 +3802,15 @@ function acctRows(){
       <span class="pf-v mono" dir="ltr">${esc(a[field] || "—")}</span>
       ${canEdit ? `<button type="button" class="pf-editbtn" id="pf-edit-${field}" title="${t("pfEdit")}">${PF_GLYPH.pen}<span>${t("pfEdit")}</span></button>` : ""}</div>`;
   };
-  return row(t("pfName"), a.name)
+  const meAcc = ACCOUNTS.find(x => currentUser && x.u === currentUser.u) || null;
+  const isOn = !(meAcc ? meAcc.disabled : !!a.disabled);
+  const statusRow = `<div class="pf-row pf-row-status"><span class="pf-k">${PF_GLYPH.power}<span>${t("acctStatusRow")}</span></span>
+    <span class="pf-status">
+      <button type="button" class="pf-switch" id="acct-switch" role="switch" aria-checked="${isOn}"${meAcc ? "" : " disabled"} aria-label="${t("acctStatusRow")}"><span class="pf-knob"></span></button>
+      <b class="${isOn ? "on" : "off"}">${isOn ? t("acctActive") : t("acctInactive")}</b>
+    </span></div>`;
+  return statusRow
+       + row(t("pfName"), a.name)
        + row(t("pfUser"), a.u, true)
        + editRow("email", t("pfEmail"))
        + editRow("phone", t("pfPhone"))
@@ -3443,7 +3843,7 @@ function vProfile(){
       </div>
       <div class="pf-id">
         <b>${esc(cuName())}${currentUser && currentUser.master ? ' <span class="pf-star">★</span>' : ""}</b>
-        <span class="pf-role">${esc(cuRole())}</span>
+        <span class="pf-role">${esc(cuRole())}</span>${currentUser && currentUser.disabled ? ` <span class="pf-offtag">${t("pfOffTag")}</span>` : ""}
         <span class="pf-user">@${esc((currentUser && currentUser.u) || "")}</span>
       </div>
       <div class="pf-actions">
@@ -3494,7 +3894,23 @@ function bindSettings(){
     toast(t("setSaved"));
   };
 }
+async function toggleAcctStatus(){
+  const acc = ACCOUNTS.find(x => currentUser && x.u === currentUser.u);
+  if(!acc) return;
+  const off = !acc.disabled;
+  acc.disabled = off;
+  if(currentUser && currentUser.u === acc.u) currentUser.disabled = off;
+  saveAccounts();
+  const line = (off ? t("logAcctOff") : t("logAcctOn")).replace("{u}", acc.u);
+  LOGS = [{time: nowStr(), user: acc.u, action: line}, ...LOGS];
+  render();
+  toast(off ? t("acctOffToast") : t("acctOnToast"));
+  await dbSaveUser(acc);
+  if(dbOnline) await dbLog(acc.u, line, null);
+}
 function bindProfile(){
+  const sw = $("#acct-switch");
+  if(sw) sw.onclick = toggleAcctStatus;
   ["email","phone"].forEach(f => {
     const eb = $("#pf-edit-" + f);
     if(eb) eb.onclick = () => { pfEditing = f; render(); setTimeout(() => { const i = $("#pf-in-" + f); if(i){ i.focus(); i.select(); } }, 40); };
@@ -3677,6 +4093,104 @@ function vSoon(icon, titleKey){
   <div class="card rise d1"><div class="soon">
     <div class="big">${icon}</div><h3>${t("soonT")}</h3><p>${t("soonD")}</p>
   </div></div>`;
+}
+
+let bulkQ = "";
+function vBulk(){
+  const rows = bulkRows();
+  const head = `<tr><th>${t("kNid")}</th><th>${t("erpCode")}</th><th>${t("nameArH")}</th><th>${t("nameEnH")}</th>
+    <th>${t("emailLbl")}</th><th>${t("project")}</th><th>${t("kProperty")}</th><th>${t("metersN")}</th><th>${t("bulkStatus")}</th></tr>`;
+  const body = rows.map(c => {
+    const st = publishState(c);
+    const cls = st === "stPublished" ? "resolved" : (st === "stBlocked" ? "rejected" : "assigned");
+    return `<tr>
+      <td class="tid">${esc(c.nid)}</td>
+      <td style="direction:ltr;text-align:start;font-weight:700">${esc(c.erp) || "—"}</td>
+      <td style="font-weight:700">${esc(c.nameAr)}</td>
+      <td style="font-weight:600">${esc(c.nameEn)}</td>
+      <td style="direction:ltr;text-align:start;color:var(--muted);font-weight:600">${esc(c.email) || "—"}</td>
+      <td style="font-weight:600">${esc(c.project)}</td>
+      <td style="direction:ltr;text-align:start;color:var(--muted);font-weight:600">${esc(c.property)}</td>
+      <td style="font-weight:800">${(c.meters || []).length}</td>
+      <td><span class="st ${cls}">${t(st)}</span></td>
+    </tr>`;
+  }).join("");
+  return `<div class="greet rise"><h1>${t("bulkTitle")}</h1><p>${t("bulkSub")}</p></div>
+  <div class="card">
+    <div class="toolbar">
+      <button class="btn" id="bulk-export" type="button">⬇ ${t("exportXls")}</button>
+      <div class="spacer"></div>
+      <div class="search" style="flex:0 1 320px">🔍 <input id="bulk-q" placeholder="${t("bulkSearch")}" value="${esc(bulkQ)}"></div>
+    </div>
+    <div class="table-scroll"><table><thead>${head}</thead><tbody>${body || `<tr><td colspan="9" style="color:var(--muted);font-weight:600">${t("empty")}</td></tr>`}</tbody></table></div>
+    <div class="hintline">${t("bulkNote")}</div>
+  </div>`;
+}
+function bindBulk(){
+  const ex = $("#bulk-export"); if(ex) ex.onclick = exportPublishBulk;
+  const q = $("#bulk-q");
+  if(q) q.oninput = () => { bulkQ = q.value; render(); const nq = $("#bulk-q"); if(nq){ nq.focus(); nq.setSelectionRange(nq.value.length, nq.value.length); } };
+}
+
+let retryNote = "";
+const retryRows = () => CHARGES.filter(c => c.status === "failed");
+function vRetry(){
+  const rows = retryRows();
+  const total = rows.reduce((n, c) => n + c.amount, 0);
+  const head = `<tr><th>${t("thMeter")}</th><th>${t("nameArH")}</th><th>${t("amtLbl")}</th>
+    <th>${t("attemptsLbl")}</th><th>${t("reasonLbl")}</th><th>${t("whenLbl")}</th><th>${t("statusLbl")}</th><th></th></tr>`;
+  const body = rows.map(c => `<tr>
+      <td class="tid">${esc(c.serial)}</td>
+      <td style="font-weight:700">${esc(c.cust)}</td>
+      <td style="font-weight:800;direction:ltr;text-align:start">${c.amount.toFixed(2)} ${esc(c.currency)}</td>
+      <td style="font-weight:800">${c.attempts}</td>
+      <td style="font-weight:600;color:var(--muted)">${esc(c.reason)}</td>
+      <td style="font-weight:600;color:var(--muted)">${esc(c.created)}</td>
+      <td><span class="st rejected">${t("chargeFailed")}</span></td>
+      <td><button class="btn ghost" data-retry="${esc(c.id)}" type="button">↻ ${t("retryBtn")}</button></td>
+    </tr>`).join("");
+  return `<div class="greet rise"><h1>${t("retryTitle")}</h1><p>${t("retrySub")}</p></div>
+  <div class="card">
+    <div class="toolbar">
+      <button class="btn" id="retry-export" type="button">⬇ ${t("exportXls")}</button>
+      <div class="spacer"></div>
+      <div style="font-weight:800;color:var(--muted)">${rows.length} ${t("retryOpen")} · ${total.toFixed(2)} EGP</div>
+    </div>
+    <div class="table-scroll"><table><thead>${head}</thead><tbody>${body || `<tr><td colspan="8" style="color:var(--muted);font-weight:600">${t("empty")}</td></tr>`}</tbody></table></div>
+    <div class="hintline">${t("retryNote")}</div>
+  </div>`;
+}
+function bindRetry(){
+  const ex = $("#retry-export"); if(ex) ex.onclick = exportRetryCharges;
+  document.querySelectorAll("[data-retry]").forEach(b => b.onclick = () => retryCharge(b.dataset.retry));
+}
+async function retryCharge(id){
+  const c = CHARGES.find(x => x.id === String(id)); if(!c) return;
+  const who = (currentUser && currentUser.u) || "agent";
+  const at = new Date().toISOString();
+  const line = t("logChargeRetry").replace("{s}", c.serial).replace("{id}", c.id);
+  c.status = "retried"; c.attempts += 1; c.retried = fmtWhen(at);
+  LOGS = [{time: nowStr(), user: who, action: line}, ...LOGS];
+  render();
+  toast(t("chargeRetried"));
+  if(!dbOnline) return;
+  try {
+    await sbPatch("charges", "id=eq." + c.id, {status:"retried", attempts: c.attempts, retried_at: at});
+    await dbLog(who, line, null);
+  } catch(e){ console.warn("charge retry failed", e); toast(t("tkFailed")); }
+}
+function exportRetryCharges(){
+  const rows = retryRows();
+  if(!rows.length){ toast(t("exportEmpty")); return; }
+  const head = [t("thMeter"), t("nameArH"), t("kNid"), t("amtLbl"), t("currencyLbl"),
+                t("attemptsLbl"), t("reasonLbl"), t("whenLbl"), t("statusLbl")];
+  const out = [head];
+  rows.forEach(c => out.push([
+    c.serial, c.cust, c.nid, c.amount.toFixed(2), c.currency, String(c.attempts),
+    c.reason, c.created, t("chargeFailed")
+  ]));
+  downloadXlsx("xlabs-retry-charges-" + stamp() + ".xlsx", out);
+  toast(t("bulkNote"));
 }
 
 function vTickets(){
@@ -4024,7 +4538,7 @@ function vUpdate(){
           <option value="erp" ${upd.utype==="erp"?"selected":""}>${t("updErp")}</option>
         </select></div>
     </div>
-    <div id="u-cust">${upd.cust ? updFields(upd.cust) : ""}</div>
+    <div id="u-cust">${upd.cust ? updFields(upd.cust) + intelPanel(upd.cust) : ""}</div>
   </div>`;
 }
 function updFields(c){
@@ -4045,10 +4559,12 @@ function updFields(c){
     </div>
     <div class="field"><label>${t("newVal")} ${dirty ? `<span class="chip">${t("changedChip")}</span>` : ""}</label>
       <input id="u-val" value="${esc(upd.val)}" style="direction:ltr;text-align:start" placeholder="${isEmail ? "name@example.com" : "CUST-00000"}"></div>
-    <div class="row" style="justify-content:flex-end">
+    <div class="row" style="justify-content:flex-end;gap:8px">
+      <button class="btn ghost" id="u-export" type="button">⬇ ${t("exportXls")}</button>
       <button class="btn" id="u-save" type="button" ${dirty ? "" : "disabled"}>${t("save")}</button></div>`;
 }
 function bindUpdate(){
+  bindIntel();
   const nidEl = $("#u-nid");
   nidEl.oninput = () => upd.nid = nidEl.value.trim();
   $("#u-type").onchange = e => { upd.utype = e.target.value; upd.val = ""; render(); };
@@ -4057,7 +4573,8 @@ function bindUpdate(){
     if(!upd.nid){ toast(t("errNid"), "err"); return; }
     upd.cust = CUSTOMERS[upd.nid] || null;
     if(!upd.cust) toast(t("errNotFound"));
-    upd.val = ""; render();
+    upd.val = ""; upd.plan = null; upd.pick = null; render();
+    if(upd.cust) loadSources(upd.cust.nid);
   };
   nidEl.onkeydown = e => { if(e.key === "Enter"){ e.preventDefault(); $("#u-fetch").click(); } };
   const v = $("#u-val");
@@ -4075,6 +4592,7 @@ function bindUpdate(){
       $("#u-save").disabled = !dirty;
     };
     v.onkeydown = e => { if(e.key === "Enter"){ e.preventDefault(); if(!$("#u-save").disabled) $("#u-save").click(); } };
+    const uex = $("#u-export"); if(uex) uex.onclick = () => exportCustomer(upd.cust);
     $("#u-save").onclick = () => {
       if(upd.utype === "email") upd.cust.email = upd.val; else upd.cust.erp = upd.val;
       LOGS = [{time:nowStr(),
@@ -4085,9 +4603,321 @@ function bindUpdate(){
   }
 }
 
+/* ================= source comparison: portal vs MUMS vs ERPNext =================
+   One adapter per system. When the access arrives only lookup() and push()
+   get a body; the comparison, the verdicts, the fix and the log do not change.
+   Normalised record shape each adapter must return:
+     { erp, email, nameAr, nameEn, project, property, meters: ["serial", ...] } */
+const SRC_SYSTEMS = [
+  { id:"mums", name:"MUMS",
+    connected: () => false,
+    async lookup(nid){
+      if(!this.connected()) return { ok:false, reason:"srcNotConnected" };
+      /* MUMS: the API is unknown until we see the instance. If it turns out to be
+         screen-only, this adapter cannot read it and the panel has to say so
+         plainly instead of guessing a value. */
+      return { ok:false, reason:"srcNotConnected" };
+    },
+    async push(record, changes){
+      if(!this.connected()) return { ok:false, reason:"srcNotConnected", count:0 };
+      return { ok:false, reason:"srcNotConnected", count:0 };
+    } },
+  { id:"erpnext", name:"ERPNext",
+    connected: () => false,
+    async lookup(nid){
+      if(!this.connected()) return { ok:false, reason:"srcNotConnected" };
+      /* ERPNext (Frappe) is expected to expose a REST API with token auth:
+         header `Authorization: token <api_key>:<api_secret>`, then
+         GET /api/resource/Customer/<id> and map the doc into the shape above.
+         A lead to check against the real instance, not a confirmed contract:
+         doctype, field names and lookup key all need verifying on arrival. */
+      return { ok:false, reason:"srcNotConnected" };
+    },
+    async push(record, changes){
+      if(!this.connected()) return { ok:false, reason:"srcNotConnected", count:0 };
+      /* same host: PUT /api/resource/Customer/<id> with the applied fields */
+      return { ok:false, reason:"srcNotConnected", count:0 };
+    } }
+];
+
+/* ---- sample payloads, only ever used when demo mode is switched on ---- */
+const SRC_FIXTURES = {
+  "28801011234567": {
+    mums: { erp:"CUST-10482", email:"ahmed.elsayed@example.com", nameAr:"أحمد محمود السيد", nameEn:"Ahmed Mahmoud Elsayed",
+            project:"النرجس", property:"سكني-NRG112-B04", meters:["00047449901","00047449902"] },
+    erpnext: { erp:"CUST-10482", email:"a.elsayed@narcisse-eg.com", nameAr:"أحمد محمود السيد", nameEn:"Ahmed Mahmoud Elsayed",
+            project:"النرجس", property:"سكني-NRG112-B04", meters:["00047449901","00047449902"] }
+  },
+  "30103034567891": {
+    /* both systems know him, neither holds an email: the no-email-anywhere case */
+    mums: { erp:"CUST-11230", email:"", nameAr:"خالد إبراهيم حسن", nameEn:"Khaled Ibrahim Hassan",
+            project:"الزهور", property:"سكني-ZHR303-A12", meters:["00047451277"] },
+    erpnext: { erp:"CUST-11230", email:"", nameAr:"خالد إبراهيم حسن", nameEn:"Khaled Ibrahim Hassan",
+            project:"الزهور", property:"سكني-ZHR303-A12", meters:["00047451277"] }
+  },
+  "29002020987654": {
+    /* MUMS knows him, ERPNext has no record at all: null means the source answered "no such customer" */
+    mums: { erp:"CUST-11098", email:"mona.abdelrahman@example.com", nameAr:"منى عبد الرحمن علي", nameEn:"Mona Abdelrahman Ali",
+            project:"النرجس", property:"سكني-NRG112-A03", meters:["00047450118"] },
+    erpnext: null
+  }
+};
+
+const SRC_FIELDS = [["erp","fieldErp"],["email","fieldEmail"],["nameAr","fieldNameAr"],["nameEn","fieldNameEn"],["project","fieldProject"],["property","fieldProperty"]];
+let srcDemo = false;
+let srcCache = {};
+let srcBusy = false;
+const normNid = v => String(v || "").replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
+  .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0)).replace(/[\s\-]/g, "");
+const nidShapeOk = v => /^\d{14}$/.test(normNid(v));
+
+async function loadSources(nid){
+  srcBusy = true; render();
+  const out = {};
+  for(const sys of SRC_SYSTEMS){
+    let r = await sys.lookup(nid);
+    if(!r.ok && srcDemo){
+      const fx = (SRC_FIXTURES[nid] || {})[sys.id];
+      if(fx === null) r = { ok:false, reason:"srcNotFound" };
+      else if(fx) r = { ok:true, record:fx };
+    }
+    out[sys.id] = r.ok ? { state:"ok", record:r.record }
+      : (r.reason === "srcNotFound" ? { state:"notFound", record:null } : { state:"notConnected", record:null });
+  }
+  srcCache[nid] = out;
+  srcBusy = false; render();
+}
+function srcOf(c){ return srcCache[c.nid] || {}; }
+/* per source: "ok" (record came back), "notFound" (the source has no such customer),
+   "notConnected" (no access yet, so nothing can be said) */
+function srcState(c, id){ const s = srcOf(c)[id]; return s ? s.state : "notConnected"; }
+function srcRec(c, id){ const s = srcOf(c)[id]; return s && s.state === "ok" ? s.record : null; }
+function cmpRows(c){
+  const ms = srcState(c, "mums"), ns = srcState(c, "erpnext");
+  const mr = srcRec(c, "mums"), nr = srcRec(c, "erpnext");
+  return SRC_FIELDS.map(([key, label]) => {
+    const pv = String(c[key] || "");
+    const mv = mr ? String(mr[key] || "") : null;
+    const nv = nr ? String(nr[key] || "") : null;
+    const known = [mv, nv].filter(v => v !== null);
+    let verdict = "srcUnknown";
+    if(known.length){
+      const disagree = mv !== null && nv !== null && mv && nv && mv !== nv;
+      if(disagree){
+        /* the two sources hold different values: the portal can only follow one */
+        if(pv && (pv === mv || pv === nv)) verdict = "srcConflict";
+        else verdict = pv ? "srcDiff" : "srcEmpty";
+      } else if(known.some(v => v && v !== pv)) verdict = pv ? "srcDiff" : "srcEmpty";
+      else if(known.some(v => v)) verdict = "srcMatch";
+      /* both sources answered and none of the three holds a value at all */
+      if(ms === "ok" && ns === "ok" && !pv && !mv && !nv) verdict = "srcNowhere";
+    }
+    /* only one source answered: the verdict says which one it was compared against */
+    const only = (ms === "ok" && ns !== "ok") ? "MUMS" : (ns === "ok" && ms !== "ok") ? "ERPNext" : "";
+    return { key, label, pv, mv, nv, ms, ns, verdict, only };
+  });
+}
+/* when the portal already follows one source, that is the default pick */
+const pickDefault = r => (r.pv && r.nv && r.pv === r.nv) ? "erpnext" : "mums";
+const pickOf = (r) => (upd.pick && upd.pick[r.key]) || pickDefault(r);
+function srcPlan(c){
+  const plan = [];
+  cmpRows(c).forEach(r => {
+    if(r.verdict === "srcMatch" || r.verdict === "srcUnknown") return;
+    const mv = r.mv || "", nv = r.nv || "";
+    if(!mv && !nv) return;
+    let after = "", source = "", conflict = false;
+    if(mv && nv && mv !== nv){
+      conflict = true;
+      const pick = pickOf(r);
+      after = pick === "erpnext" ? nv : mv; source = pick === "erpnext" ? "ERPNext" : "MUMS";
+    } else if(mv && nv){ after = mv; source = "both"; }
+    else if(mv){ after = mv; source = "MUMS"; }
+    else { after = nv; source = "ERPNext"; }
+    if(after && after !== r.pv) plan.push({ col:r.key, label:r.label, before:r.pv, after, source, mv, nv, conflict });
+  });
+  return plan;
+}
+function publishBlockers(c){
+  const rows = cmpRows(c);
+  const out = [];
+  const em = rows.find(r => r.key === "email");
+  const erp = rows.find(r => r.key === "erp");
+  if(!String(c.email || "").trim()) out.push("pubBlockEmpty");
+  else if(em && (em.verdict === "srcDiff" || em.verdict === "srcEmpty")) out.push("pubBlockEmail");
+  if(erp && (erp.verdict === "srcDiff" || erp.verdict === "srcEmpty")) out.push("pubBlockErp");
+  return out;
+}
+/* a customer missing from a source is not a field difference: nothing can be
+   compared against a record that is not there */
+function publishMissing(c){
+  return SRC_SYSTEMS.filter(sy => srcState(c, sy.id) === "notFound").map(sy => sy.name);
+}
+/* the sources disagree and the portal follows one of them: not a blocker,
+   but a person has to confirm which value the record should carry */
+function publishConfirms(c){
+  const rows = cmpRows(c);
+  const out = [];
+  rows.forEach(r => {
+    if(r.verdict !== "srcConflict") return;
+    if(r.key !== "email" && r.key !== "erp") return;
+    const src = r.pv === r.mv ? "MUMS" : "ERPNext";
+    out.push({ key: r.key === "email" ? "pubConfirmEmail" : "pubConfirmErp", src });
+  });
+  return out;
+}
+async function applySrcFixes(){
+  const c = upd.cust; if(!c) return;
+  const plan = (upd.plan && upd.plan.length) ? upd.plan : srcPlan(c);
+  if(!plan.length) return;
+  const who = (currentUser && currentUser.u) || "agent";
+  const DBCOL = { erp:"erp", email:"email", nameAr:"name_ar", nameEn:"name_en", project:"project", property:"property" };
+  const patch = { updated_at: new Date().toISOString() };
+  plan.forEach(p => { if(DBCOL[p.col]) patch[DBCOL[p.col]] = p.after; });
+  plan.forEach(p => {
+    if(p.col === "erp") c.erp = p.after;
+    if(p.col === "email") c.email = p.after;
+    if(p.col === "nameAr") c.nameAr = p.after;
+    if(p.col === "nameEn") c.nameEn = p.after;
+    if(p.col === "project") c.project = p.after;
+    if(p.col === "property") c.property = p.after;
+  });
+  const lineOf = p => t("fixLogSrc").replace("{nid}", c.nid).replace("{f}", t(p.label))
+    .replace("{b}", p.before || "—").replace("{a}", p.after)
+    .replace("{s}", p.source === "both" ? t("srcBoth") : p.source);
+  plan.forEach(p => { LOGS = [{ time: nowStr(), user: who, action: lineOf(p) }, ...LOGS]; });
+  upd.plan = null;
+  render();
+  toast(t("fixApplied"));
+  if(dbOnline){
+    try {
+      await sbPatch("customers", "nid=eq." + encodeURIComponent(c.nid), patch);
+      for(const p of plan) await dbLog(who, lineOf(p), null);
+    } catch(e){ console.warn("source fix failed", e); toast(t("tkFailed")); }
+  }
+  for(const sys of SRC_SYSTEMS) await sys.push(c, plan);
+  if(dbOnline) await bootFromDb();
+  upd.cust = CUSTOMERS[c.nid] || c;
+  render();
+}
+function intelPanel(c){
+  if(!c) return "";
+  const head = `<div class="pf-head"><span class="pf-hi">${PF_GLYPH.check}</span><h3>${t("srcTitle")}</h3>
+    <em class="pf-note">${t("srcSub")}</em></div>`;
+  if(!nidShapeOk(c.nid)) return `<div class="intel">${head}<div class="idwarn">${t("idShort")}</div></div>`;
+  const rows = cmpRows(c);
+  const chips = SRC_SYSTEMS.map(sy => `<span class="srcchip ${sy.connected() ? "on" : "off"}">${sy.name} · ${sy.connected() ? t("srcConnected") : t("srcNotConnected")}</span>`).join("");
+  const body = rows.map(r => {
+    const cls = r.verdict === "srcMatch" ? "ok" : (r.verdict === "srcUnknown" ? "unk" : (r.verdict === "srcConflict" ? "warn" : "bad"));
+    const cell = (v, st) => st === "notFound" ? `<i class="nf">${t("srcNotFoundShort")}</i>`
+      : st !== "ok" ? `<i class="nc">${t("srcNotConnectedShort")}</i>`
+      : (v ? esc(v) : `<span class="dash">—</span>`);
+    return `<tr class="${cls}"><td class="fld">${t(r.label)}</td>
+      <td class="v">${r.pv ? esc(r.pv) : `<i class="nc">${t("srcEmptyShort")}</i>`}</td>
+      <td class="v">${cell(r.mv, r.ms)}</td><td class="v">${cell(r.nv, r.ns)}</td>
+      <td class="vd"><span class="vtag ${cls}">${t(r.verdict)}${r.only ? " · " + r.only : ""}</span></td></tr>`;
+  }).join("");
+  const blockers = publishBlockers(c);
+  const confirms = publishConfirms(c);
+  const missing = publishMissing(c);
+  const known = SRC_SYSTEMS.some(sy => srcState(c, sy.id) === "ok");
+  const pubLine = !known ? `<div class="publine unk">${t("pubUnknown")}</div>`
+    : (missing.length ? `<div class="publine bad"><b>${t("pubMissing").replace("{s}", missing.join(" / "))}</b></div>`
+      : (blockers.length ? `<div class="publine bad"><b>${t("pubBlocked")}</b> ${blockers.map(k => t(k)).join(" · ")}</div>`
+        : (confirms.length ? `<div class="publine warn"><b>${t("pubConfirm")}</b> ${confirms.map(x => t(x.key).replace("{s}", x.src)).join(" · ")}</div>`
+                           : `<div class="publine ok">${t("pubReady")}</div>`)));
+
+  /* existence first: is the customer in each source at all? */
+  const exCard = sy => {
+    const st = srcState(c, sy.id);
+    const cls = st === "ok" ? "ok" : (st === "notFound" ? "bad" : "unk");
+    const txt = st === "ok" ? t("exFound") : (st === "notFound" ? t("exMissing") : t("exUnknown"));
+    return `<div class="excard ${cls}"><span class="exsys">${sy.name}</span><span class="exst">${txt}</span></div>`;
+  };
+  const missingNames = missing;
+  const exLine = missingNames.length ? `<div class="exline">${missingNames.map(n => t("exMissingLine").replace("{s}", n)).join(" ")}</div>` : "";
+
+  /* then: does the email / ERP code exist at all, and where */
+  const presRow = key => {
+    const r = rows.find(x => x.key === key);
+    const pillTxt = (state, v) => state === "notFound" ? t("presNoRecord")
+      : state !== "ok" ? t("presUnknown") : (v ? t("presPresent") : t("presAbsent"));
+    const pill = (name, state, v) => `<span class="pd ${state === "notFound" ? "no" : (state !== "ok" ? "unk" : (v ? "yes" : "no"))}">${name} · ${pillTxt(state, v)}</span>`;
+    const allKnown = r.ms === "ok" && r.ns === "ok";
+    const nowhere = allKnown && !r.pv && !r.mv && !r.nv;
+    const portalMissing = !r.pv && (r.mv || r.nv);
+    const srcHas = r.mv ? "MUMS" : (r.nv ? "ERPNext" : "");
+    let line = "";
+    if(nowhere) line = `<div class="keyline bad">${t(key === "email" ? "presNoEmail" : "presNoErp")}</div>`;
+    else if(portalMissing) line = `<div class="keyline warn">${t(key === "email" ? "presPortalMissingEmail" : "presPortalMissingErp").replace("{s}", srcHas)}</div>`;
+    return `<div class="keyrow"><span class="keylab">${t(r.label)}</span>
+      <div class="pds">${pill(t("srcPortal"), "ok", r.pv)}${pill("MUMS", r.ms, r.mv)}${pill("ERPNext", r.ns, r.nv)}</div></div>${line}`;
+  };
+  const plan = srcPlan(c);
+  const preview = (upd.plan && upd.plan.length) ? `
+    <div class="fixprev"><div class="fp-head">${t("fixPreview")}</div>
+      <table class="fpt"><thead><tr><th>${t("srcField")}</th><th>${t("srcPortal")}</th><th>${t("srcMums")}</th><th>${t("srcErpnext")}</th><th>${t("fixAfter")}</th><th>${t("fixSource")}</th></tr></thead>
+      <tbody>${upd.plan.map(p => `<tr><td>${t(p.label)}</td>
+        <td class="mono" dir="ltr">${esc(p.before || "—")}</td>
+        <td class="mono" dir="ltr">${esc(p.mv || "—")}</td>
+        <td class="mono" dir="ltr">${esc(p.nv || "—")}</td>
+        <td class="mono strong" dir="ltr">${p.conflict
+          ? `<select class="picksel" data-pick="${p.col}">
+               <option value="mums" ${pickOf(p) === "mums" ? "selected" : ""}>${esc(p.mv)}</option>
+               <option value="erpnext" ${pickOf(p) === "erpnext" ? "selected" : ""}>${esc(p.nv)}</option>
+             </select>`
+          : esc(p.after)}</td>
+        <td class="src">${p.source === "both" ? t("srcBoth") : p.source}</td></tr>`).join("")}</tbody></table>
+      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px">
+        <button class="btn ghost" id="fx-cancel" type="button">${t("fixCancel")}</button>
+        <button class="btn" id="fx-go" type="button">${t("fixConfirm")}</button></div>
+    </div>` : "";
+  return `<div class="intel">${head}
+    <div class="srcbar">${chips}
+      <button class="btn ghost srcdemo ${srcDemo ? "on" : ""}" id="src-demo" type="button">${srcDemo ? t("srcDemoOff") : t("srcDemoOn")}</button>
+      <button class="btn ghost" id="src-load" type="button" ${srcBusy ? "disabled" : ""}>${srcBusy ? t("srcLoading") : t("srcLoad")}</button>
+    </div>
+    ${srcDemo ? `<div class="demobanner">${t("srcDemo")} · ${t("srcDemoNote")}</div>` : ""}
+    <div class="exblock"><div class="exhead">${t("exTitle")}</div>
+      <div class="exgrid">${SRC_SYSTEMS.map(exCard).join("")}</div>${exLine}</div>
+    <div class="keyblock"><div class="exhead">${t("keyTitle")}</div>${presRow("email")}${presRow("erp")}
+      ${(srcState(c, "mums") === "notConnected" || srcState(c, "erpnext") === "notConnected") ? `<div class="keyline unk">${t("presWait")}</div>` : ""}</div>
+    <div class="table-scroll"><table class="cmpt"><thead><tr>
+      <th>${t("srcField")}</th><th>${t("srcPortal")}</th><th>${t("srcMums")}</th><th>${t("srcErpnext")}</th><th>${t("srcVerdict")}</th>
+    </tr></thead><tbody>${body}</tbody></table></div>
+    ${pubLine}
+    <div class="fixrow">
+      ${plan.length ? `<button class="btn" id="fx-plan" type="button">${t("fixBtn")} (${plan.length})</button>`
+                    : `<span class="fixnone">${t("fixNone")}</span>`}
+      <span class="fixhint">${t("syncHint")}</span>
+    </div>
+    ${preview}
+  </div>`;
+}
+function bindIntel(){
+  const b = $("#fx-plan");
+  if(b) b.onclick = () => { upd.plan = srcPlan(upd.cust); render(); };
+  const g = $("#fx-go");
+  if(g) g.onclick = () => applySrcFixes();
+  const x = $("#fx-cancel");
+  if(x) x.onclick = () => { upd.plan = null; render(); };
+  const d = $("#src-demo");
+  if(d) d.onclick = () => { srcDemo = !srcDemo; upd.plan = null; if(srcDemo && upd.cust) loadSources(upd.cust.nid); else { srcCache = {}; render(); } };
+  const l = $("#src-load");
+  if(l) l.onclick = () => { if(upd.cust) loadSources(upd.cust.nid); };
+  document.querySelectorAll("[data-pick]").forEach(sel => {
+    sel.onchange = () => {
+      upd.pick = upd.pick || {};
+      upd.pick[sel.dataset.pick] = sel.value;
+      upd.plan = srcPlan(upd.cust);
+      render();
+    };
+  });
+}
+
 /* ================= Shell + router ================= */
 function shell(content, fresh){
-  const childViews = ["deactivate","update","bulk","switch"];
+  const childViews = ["deactivate","update","bulk"];
   const item = (v,ic,l) => `<button type="button" class="${view===v?"active":""}" data-view="${v}"><span class="ic">${ic}</span>${l}</button>`;
   const navHtml = `
     ${item("dashboard",icon("grid"),t("navDash"))}
@@ -4096,7 +4926,6 @@ function shell(content, fresh){
       ${item("deactivate","⊘",t("navDeact"))}
       ${item("update","✎",t("navUpdate"))}
       ${item("bulk","⇪",t("navBulk"))}
-      ${item("switch","⇄",t("navSwitch"))}
     </div>` : ""}
     ${item("retry",icon("charge"),t("navRetry"))}
     ${item("tickets",icon("ticket"),t("navTickets"))}
@@ -4348,9 +5177,8 @@ function render(){
   else if(view === "profile") content = vProfile();
   else if(view === "settings") content = vSettings();
   else if(view === "deactivate") content = vSoon("⊘","navDeact");
-  else if(view === "bulk") content = vSoon("⇪","navBulk");
-  else if(view === "switch") content = vSoon("⇄","navSwitch");
-  else if(view === "retry") content = vSoon("↻","navRetry");
+  else if(view === "bulk") content = vBulk();
+  else if(view === "retry") content = vRetry();
   else if(view === "dashboard") content = vDashboard();
   else { view = "404"; content = vError(); }
   root.innerHTML = shell(content, fresh);
@@ -4370,6 +5198,8 @@ function render(){
   if(view === "new") bindNew();
   if(view === "lookup") bindLookup();
   if(view === "update") bindUpdate();
+  if(view === "bulk") bindBulk();
+  if(view === "retry") bindRetry();
   if(view === "accounts" && currentUser && currentUser.master) bindAccounts();
   mountEyes(root);
   if(!obShown){
@@ -4641,11 +5471,104 @@ if(loggedIn && params.get("run")) runAuto(params.get("run"));
 [data-theme="dark"] .auth .remember input:checked + .rm-box{border-color:#6b9bff;box-shadow:0 0 0 3px rgba(107,155,255,.18)}
 [data-theme="dark"] .auth .remember:hover .rm-tx{color:#8ab4ff}
 @media(max-width:520px){.auth .login-row{flex-wrap:wrap;gap:6px}}
-/* keep the card's own look when the browser autofills */
-.auth input:-webkit-autofill,
-.auth input:-webkit-autofill:hover,
-.auth input:-webkit-autofill:focus{-webkit-text-fill-color:#0f2744;caret-color:#0f2744;
-  box-shadow:0 0 0 40px #fff inset,0 0 0 3px rgba(29,78,216,.15);transition:background-color 99999s ease-out 0s}
+/* source comparison panel */
+.intel{margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+.idwarn{margin-top:10px;font-size:12.5px;font-weight:700;color:var(--pending-ink);background:var(--pending-bg);border-radius:10px;padding:9px 11px}
+.srcbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.srcchip{font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--rej-bg);color:var(--rej-ink)}
+.srcchip.on{background:var(--ok-bg);color:var(--ok)}
+.srcdemo{border-color:var(--accent)!important}
+.srcdemo.on{background:var(--assigned-bg);color:var(--assigned-ink)}
+.demobanner{margin:0 0 10px;padding:8px 11px;border-radius:10px;font-size:11.5px;font-weight:700;color:var(--pending-ink);background:var(--pending-bg);border:1px dashed var(--warn-border)}
+.exblock,.keyblock{margin:12px 0 0}
+.exhead{font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.03em;text-transform:uppercase;margin-bottom:8px}
+.exgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.excard{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:11px;font-size:12.5px;font-weight:800}
+.excard .exsys{font-size:11px;letter-spacing:.05em;font-weight:900}
+.excard.ok{background:var(--ok-bg);color:var(--ok)}
+.excard.bad{background:var(--rej-bg);color:var(--rej-ink)}
+.excard.unk{background:var(--pending-bg);color:var(--pending-ink)}
+.exline{margin-top:8px;font-size:12.5px;font-weight:800;padding:10px 12px;border-radius:10px;background:var(--rej-bg);color:var(--rej-ink)}
+.keyrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.keylab{font-size:12.5px;font-weight:800;min-width:96px}
+.pds{display:flex;gap:6px;flex-wrap:wrap}
+.pd{font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;background:color-mix(in srgb,var(--border) 55%,transparent);color:var(--muted)}
+.pd.yes{background:var(--ok-bg);color:var(--ok)}
+.pd.no{background:var(--rej-bg);color:var(--rej-ink)}
+.keyline{margin-top:6px;font-size:12px;font-weight:800;padding:9px 11px;border-radius:10px}
+.keyline.bad{background:var(--rej-bg);color:var(--rej-ink)}
+.keyline.warn{background:var(--pending-bg);color:var(--pending-ink)}
+.keyline.unk{background:color-mix(in srgb,var(--border) 40%,transparent);color:var(--muted)}
+.cmpt .nf{font-style:normal;font-weight:800;color:var(--rej-ink)}
+.cmpt{width:100%;border-collapse:collapse;min-width:620px}
+.cmpt th{font-size:10.5px;font-weight:800;color:var(--muted);text-align:start;padding:7px 9px;border-bottom:1px solid var(--border)}
+.cmpt td{font-size:12px;font-weight:700;padding:8px 9px;border-bottom:1px solid var(--border);color:var(--ink)}
+.cmpt td.fld{font-weight:800}
+.cmpt td.v{color:var(--muted);word-break:break-word}
+.cmpt tr.bad td.v{color:var(--rej-ink)}
+.cmpt td.vd{white-space:nowrap}
+.cmpt .nc{font-style:normal;opacity:.7;font-weight:600}
+.cmpt .dash{opacity:.5}
+.vtag{font-size:10px;font-weight:800;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--border) 55%,transparent);color:var(--muted)}
+.vtag.ok{color:var(--ok);background:var(--ok-bg)} .vtag.bad{color:var(--rej-ink);background:var(--rej-bg)} .vtag.unk{color:var(--muted)}
+.vtag.warn{color:var(--pending-ink);background:var(--pending-bg)}
+.cmpt tr.warn td.v{color:var(--pending-ink)}
+.publine{margin-top:10px;font-size:12px;font-weight:800;padding:9px 11px;border-radius:10px}
+.publine.ok{color:var(--ok);background:var(--ok-bg)}
+.publine.bad{color:var(--rej-ink);background:var(--rej-bg)}
+.publine.unk{color:var(--pending-ink);background:var(--pending-bg)}
+.publine.warn{color:var(--pending-ink);background:var(--pending-bg);border:1px dashed var(--warn-border)}
+.fixrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.fixhint{font-size:11.5px;font-weight:600;color:var(--muted)}
+.fixnone{font-size:12px;font-weight:700;color:var(--muted)}
+.fixprev{margin-top:12px;border:1px solid var(--border);border-radius:12px;padding:11px 12px;background:color-mix(in srgb,var(--card-soft) 45%,transparent)}
+.fp-head{font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:8px}
+.fpt{width:100%;border-collapse:collapse;min-width:560px}
+.fpt th,.fpt td{text-align:start;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--border)}
+.fpt th{font-size:10.5px;color:var(--muted);font-weight:800}
+.fpt td.mono{font-weight:700}
+.fpt td.strong{color:var(--ok);font-weight:800}
+.fpt td.src{font-size:11px;font-weight:800;color:var(--muted)}
+.picksel{font:inherit;font-size:11.5px;font-weight:700;padding:4px 6px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--ink);max-width:190px}
+/* account status row on the profile */
+.pf-row-status{align-items:center}
+.pf-row-status .pf-k{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;font-weight:800;color:var(--ink);letter-spacing:0}
+.pf-row-status .pf-k svg{width:16px;height:16px;color:var(--muted)}
+.pf-status{display:inline-flex;align-items:center;gap:11px}
+.pf-status b{font-size:12.5px;font-weight:800;letter-spacing:0}
+.pf-status b.on{color:var(--ok)}
+.pf-status b.off{color:var(--rej-ink)}
+.pf-switch{position:relative;width:48px;height:27px;border-radius:999px;border:0;padding:0;cursor:pointer;flex:none;
+  background:#c9d6ea;transition:background .22s ease;box-shadow:inset 0 1px 2px rgba(9,20,40,.18)}
+.pf-switch .pf-knob{position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 3px rgba(9,20,40,.35);transition:transform .22s cubic-bezier(.22,.8,.28,1);display:grid;place-items:center}
+.pf-switch[aria-checked="true"]{background:linear-gradient(135deg,#1d4ed8,#2563eb)}
+.pf-switch[aria-checked="true"] .pf-knob{transform:translateX(21px)}
+.pf-switch[aria-checked="true"] .pf-knob::after{content:"";width:9px;height:5px;border-left:2.2px solid #1d4ed8;border-bottom:2.2px solid #1d4ed8;
+  transform:rotate(-45deg) translate(1px,-1px)}
+[dir="rtl"] .pf-switch[aria-checked="true"] .pf-knob{transform:translateX(-21px)}
+.pf-switch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pf-switch[disabled]{opacity:.45;cursor:not-allowed}
+[data-theme="dark"] .pf-switch{background:#2b3750}
+[data-theme="dark"] .pf-switch[aria-checked="true"]{background:linear-gradient(135deg,#2563eb,#3b82f6)}
+.pf-offtag{display:inline-block;align-self:flex-start;margin-top:2px;margin-inline-start:6px;padding:2px 9px;border-radius:999px;font-size:10.5px;font-weight:800;
+  color:var(--rej-ink);background:var(--rej-bg)}
+/* autofill keeps the page's own colours. The browser paints its own light
+   background over the field; covering it with the field's real background
+   stops the white flash in dark mode, and the text stays the theme's ink. */
+:root{--afill:#fbfdff}
+[data-theme="dark"]{--afill:#0d1522}
+input:autofill,input:-webkit-autofill,textarea:autofill,textarea:-webkit-autofill,select:autofill,select:-webkit-autofill{
+  -webkit-text-fill-color:var(--ink);caret-color:var(--ink);
+  -webkit-box-shadow:0 0 0 100px var(--afill) inset;
+  box-shadow:0 0 0 100px var(--afill) inset;
+  transition:background-color 999999s ease-out 0s}
+input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-autofill:focus{
+  -webkit-box-shadow:0 0 0 100px var(--afill) inset,0 0 0 3px rgba(29,78,216,.15);
+  box-shadow:0 0 0 100px var(--afill) inset,0 0 0 3px rgba(29,78,216,.15)}
+[data-theme="dark"] input:-webkit-autofill:focus,[data-theme="dark"] textarea:-webkit-autofill:focus,[data-theme="dark"] select:-webkit-autofill:focus{
+  -webkit-box-shadow:0 0 0 100px var(--afill) inset,0 0 0 3px rgba(107,155,255,.22);
+  box-shadow:0 0 0 100px var(--afill) inset,0 0 0 3px rgba(107,155,255,.22)}
 </style>
 
 <!-- ===== v3: title removed, reset link removed, brand pinned top-right, load intro ===== -->
