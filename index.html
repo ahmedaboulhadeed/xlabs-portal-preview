@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "45";
+  var BUILD = "46";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -3007,7 +3007,13 @@ const PROPERTIES_DISTINCT = 43787;
 let SITE = { kiosk: null, prop: null, proj: null, projMeters: null, perProj: {}, started: false };
 async function loadSite(){
   try{
-    SITE.kiosk = await sbCount("meters?select=nid&kiosk=not.is.null", 6);
+    SITE.kiosk = await sbCount("meters?select=nid&kiosk=not.is.null", 3);
+    if(SITE.kiosk === null){
+      setTimeout(async () => {
+        SITE.kiosk = await sbCount("meters?select=nid&kiosk=not.is.null", 3);
+        try { render(); } catch(e) {}
+      }, 5000);
+    }
     SITE.prop = await sbCount("meters?select=nid&unit_name=not.is.null");
 
   }catch(e){ console.warn("site counts unavailable", e && e.message); }
@@ -3032,8 +3038,16 @@ async function loadDashBars(){
   }
   /* the twelve project counts go out together: run one after another they were still
      landing when the tiles first painted, which left the project tile on a dash */
-  const pjAll = await Promise.all(DASH_PROJECTS_ALL.map(nm =>
-    sbCount("meters?select=nid&project=eq." + encodeURIComponent(nm))));
+  const projCount = nm => sbCount("meters?select=nid&project=eq." + encodeURIComponent(nm));
+  const pjAll = await Promise.all(DASH_PROJECTS_ALL.map(projCount));
+  /* the sign-in burst can knock a few of these over; a quiet second pass after the burst
+     is enough, and it beats leaving a card on a dash */
+  for(let pass = 0; pass < 2 && pjAll.some(c => c === null); pass++){
+    await new Promise(res => setTimeout(res, 3000));
+    for(let i = 0; i < pjAll.length; i++){
+      if(pjAll[i] === null) pjAll[i] = await projCount(DASH_PROJECTS_ALL[i]);
+    }
+  }
   const pj = DASH_PROJECTS.map(nm => pjAll[DASH_PROJECTS_ALL.indexOf(nm)]);
   const known = pjAll.filter(c => c !== null);
   SITE.perProj = {};
