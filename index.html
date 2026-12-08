@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "95";
+  var BUILD = "96";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2920,7 +2920,7 @@ Object.assign(I.en, {
 /* source comparison: portal vs MUMS vs ERPNext */
 Object.assign(I.ar, {
   srcTitle:"مقارنة المصادر", srcSub:"السجل اللي عندنا جنب اللي في MUMS وERPNext، والفرق واضح.",
-  srcPortal:"البوابة", reconBtn:"راجع ووحّد", reconReading:"بيقرا من المصادر…", reconTitle:"نتيجة المراجعة", reconChanged:"اللي اتغير", reconLeft:"اللي اتساب زي ما هو", reconBlocked:"اللي لسه مانع النشر", reconNone:"مفيش", reconReadyYes:"جاهز للنشر", reconReadyNo:"مش جاهز: {x}", reconWrotePortal:"التغييرات دي في قاعدة بيانات البوابة بس. مفيش أي كتابة على MUMS.", reconKeptReal:"سيب الإيميل الحقيقي زي ما هو", reconKeptGen:"سيب الإيميل المولّد زي ما هو", reconGenEmail:"عمل إيميل من الرقم القومي", reconErpKeptCode:"البوابة عندها كود ERP بالفعل", reconErpCopied:"نقل كود ERP من {s}", reconErpReplacedName:"وكان في خانة الكود اسم، اتحل بكود", reconErpDisagree:"المصادر مختلفة: MUMS بتقول {a} وملف Next بيقول {b}. مفيش حاجة اتاختارت.", reconErpName:"MUMS خانة الكود فيها اسم، وملف ERP مفيهوش كود عميل", reconErpBothCodes:"البوابة عندها كود والمصادر عندها كود تاني، اتساب اللي في البوابة", reconSrcUnread:"مش قادرين نتأكد: المصدر مش متصل ({s})", reconNoMeter:"مفيش عداد على العميل في MUMS", reconStaged:"مجهز للنقل على MUMS، ولسه ماتكتبش", reconStagedItem:"erpCode من {a} إلى {b} من ملف Next", reconPendingNote:"الكتابة بتحصل من السيرفر، مفيش أي حاجة اتبعتت لـ MUMS.", srcMums:"MUMS", srcErpnext:"ERPNext", srcField:"الحقل", srcVerdict:"الحكم",
+  srcPortal:"البوابة", reconBtn:"راجع ووحّد", reconReading:"بيقرا من المصادر…", reconTitle:"نتيجة المراجعة", reconChanged:"اللي اتغير", reconLeft:"اللي اتساب زي ما هو", reconBlocked:"اللي لسه مانع النشر", reconNone:"مفيش", reconReadyYes:"جاهز للنشر", reconReadyNo:"مش جاهز: {x}", reconWrotePortal:"التغييرات دي في قاعدة بيانات البوابة بس. مفيش أي كتابة على MUMS.", reconKeptReal:"سيب الإيميل الحقيقي زي ما هو", reconKeptGen:"سيب الإيميل المولّد زي ما هو", reconGenEmail:"عمل إيميل من الرقم القومي", reconErpKeptCode:"البوابة عندها كود ERP بالفعل", reconErpCopied:"نقل كود ERP من {s}", reconErpReplacedName:"وكان في خانة الكود اسم، اتحل بكود", reconErpDisagree:"المصادر مختلفة: MUMS بتقول {a} وملف Next بيقول {b}. مفيش حاجة اتاختارت.", reconErpName:"MUMS خانة الكود فيها اسم، وملف ERP مفيهوش كود عميل", reconErpBothCodes:"البوابة عندها كود والمصادر عندها كود تاني، اتساب اللي في البوابة", reconSrcUnread:"مش قادرين نتأكد: المصدر مش متصل ({s})", reconNoMeter:"مفيش عداد على العميل في MUMS", reconStaged:"مجهز للنقل على MUMS، ولسه ماتكتبش", reconStagedItem:"erpCode من {a} إلى {b} من ملف Next", reconPendingNote:"الكتابة بتحصل من السيرفر، مفيش أي حاجة اتبعتت لـ MUMS.", reconServer:"المرور على السيرفر", reconServerChanged:"اتغير في MUMS", reconServerRight:"كان صح أصلاً", reconServerStored:"اتقري من MUMS واتخزن هنا", reconServerBlocked:"مقدرناش نغيره", reconServerOff:"مرور السيرفر لسه مش متاح", reconAuthExpired:"جلسة MUMS انتهت. بتتجدد كل يوم.", reconLastRefresh:"آخر تجديد", srcMums:"MUMS", srcErpnext:"ERPNext", srcField:"الحقل", srcVerdict:"الحكم",
   srcNotConnected:"غير متصل", srcConnected:"متصل", srcUnknown:"المصدر مش متصل", srcMatch:"مطابق", srcDiff:"مختلف", srcConflict:"المصادر مختلفة", srcNowhere:"مفيش في أي مكان",
   srcEmpty:"ناقص في البوابة", srcEmptyShort:"ناقص", srcNotConnectedShort:"مش متصل", srcNotFoundShort:"مش موجود", srcNotReadYet:"لسه ما اتقريتش", srcErpName:"خانة الكود فيها اسم في MUMS، وملف ERP مفيهوش كود عميل", modemIsSerial:"MUMS مسجل سيريال المودم زي سيريال العداد", fromExport:"من ملف Next", ipFromExport:"عنوان IP من ملف Next، مش على سجل العداد في MUMS", reconSrcNoRecord:"مفيش سجل للعميل في {s}",
   srcDemo:"بيانات تجريبية", srcDemoOn:"اعرض بيانات تجريبية", srcDemoOff:"اقفل البيانات التجريبية",
@@ -2946,7 +2946,7 @@ Object.assign(I.ar, {
 });
 Object.assign(I.en, {
   srcTitle:"Source comparison", srcSub:"The record we hold beside what MUMS and ERPNext have, with the differences called out.",
-  srcPortal:"Portal", reconBtn:"Reconcile", reconReading:"Reading the sources…", reconTitle:"Reconcile result", reconChanged:"Changed", reconLeft:"Left as it is", reconBlocked:"Still blocking publish", reconNone:"Nothing", reconReadyYes:"Ready to publish", reconReadyNo:"Not ready: {x}", reconWrotePortal:"These changes are in the portal database only. Nothing was written to MUMS.", reconKeptReal:"kept the real address as it is", reconKeptGen:"kept the generated address as it is", reconGenEmail:"generated the address from the national ID", reconErpKeptCode:"the portal already holds an ERP code", reconErpCopied:"copied the ERP code from {s}", reconErpReplacedName:"replacing a name that sat in the code field", reconErpDisagree:"the sources disagree: MUMS says {a} and the Next export says {b}. Nothing was picked.", reconErpName:"MUMS holds a name in the code field and the ERP export supplies no customer code", reconErpBothCodes:"the portal holds a code and a source holds a different one; the portal value was left alone", reconSrcUnread:"cannot confirm: the source is not connected ({s})", reconNoMeter:"no meter on this customer in MUMS", reconStaged:"Staged for MUMS, not written yet", reconStagedItem:"erpCode from {a} to {b} from the Next export", reconPendingNote:"The write runs on the server; nothing has been sent to MUMS.", srcMums:"MUMS", srcErpnext:"ERPNext", srcField:"Field", srcVerdict:"Verdict",
+  srcPortal:"Portal", reconBtn:"Reconcile", reconReading:"Reading the sources…", reconTitle:"Reconcile result", reconChanged:"Changed", reconLeft:"Left as it is", reconBlocked:"Still blocking publish", reconNone:"Nothing", reconReadyYes:"Ready to publish", reconReadyNo:"Not ready: {x}", reconWrotePortal:"These changes are in the portal database only. Nothing was written to MUMS.", reconKeptReal:"kept the real address as it is", reconKeptGen:"kept the generated address as it is", reconGenEmail:"generated the address from the national ID", reconErpKeptCode:"the portal already holds an ERP code", reconErpCopied:"copied the ERP code from {s}", reconErpReplacedName:"replacing a name that sat in the code field", reconErpDisagree:"the sources disagree: MUMS says {a} and the Next export says {b}. Nothing was picked.", reconErpName:"MUMS holds a name in the code field and the ERP export supplies no customer code", reconErpBothCodes:"the portal holds a code and a source holds a different one; the portal value was left alone", reconSrcUnread:"cannot confirm: the source is not connected ({s})", reconNoMeter:"no meter on this customer in MUMS", reconStaged:"Staged for MUMS, not written yet", reconStagedItem:"erpCode from {a} to {b} from the Next export", reconPendingNote:"The write runs on the server; nothing has been sent to MUMS.", reconServer:"Server pass", reconServerChanged:"changed in MUMS", reconServerRight:"already correct", reconServerStored:"read from MUMS and stored here", reconServerBlocked:"could not change", reconServerOff:"The server pass is not available yet", reconAuthExpired:"The MUMS session expired. It is refreshed daily.", reconLastRefresh:"last refreshed", srcMums:"MUMS", srcErpnext:"ERPNext", srcField:"Field", srcVerdict:"Verdict",
   srcNotConnected:"Not connected", srcConnected:"Connected", srcUnknown:"Source not connected", srcMatch:"Matches", srcDiff:"Differs", srcConflict:"Sources disagree", srcNowhere:"No value anywhere",
   srcEmpty:"Missing in portal", srcEmptyShort:"missing", srcNotConnectedShort:"not connected", srcNotFoundShort:"not found", srcNotReadYet:"not read yet", srcErpName:"Name in the code field in MUMS; the ERP export supplies no customer code", modemIsSerial:"MUMS records the modem serial as the meter serial", fromExport:"from the Next export", ipFromExport:"IP from the Next export, not on the meter record in MUMS", reconSrcNoRecord:"no customer record in {s}",
   srcDemo:"Sample data", srcDemoOn:"Show sample data", srcDemoOff:"Hide sample data",
@@ -5369,10 +5369,10 @@ async function applySrcFixes(){
 /* ---- Reconcile: one action that resolves the email, reconciles the ERP code and
    says whether the customer is ready to publish. It writes in this portal database
    only; MUMS is read-only from here and nothing is ever sent to it. ---- */
-let RECON = { state:"idle", nid:"", at:"", changed:[], left:[], blockers:[], staged:[], ready:null, err:"" };
+let RECON = { state:"idle", nid:"", at:"", changed:[], left:[], blockers:[], staged:[], server:null, serverErr:"", ready:null, err:"" };
 async function reconcileCustomer(){
   const c = upd.cust; if(!c) return;
-  RECON = { state:"reading", nid:c.nid, at:"", changed:[], left:[], blockers:[], staged:[], ready:null, err:"" };
+  RECON = { state:"reading", nid:c.nid, at:"", changed:[], left:[], blockers:[], staged:[], server:null, serverErr:"", ready:null, err:"" };
   render();
   try{ await loadSources(c.nid); }catch(e){}
   const rows = cmpRows(c);
@@ -5429,7 +5429,19 @@ async function reconcileCustomer(){
   }
   if(!(c.meters || []).length) add(blockers, t("reconNoMeter"), "");
 
-  /* --- 3. write, in the portal database only --- */
+  /* --- 3. the server pass: the only thing that may touch MUMS --- */
+  let server = null, serverErr = "";
+  try{
+    const r = await fetch(SB_URL + "/functions/v1/reconcile", {
+      method: "POST", headers: sbH(), body: JSON.stringify({ nid: c.nid })
+    });
+    const txt = await r.text();
+    if(r.ok){ try{ server = JSON.parse(txt); }catch(e){ serverErr = "unreadable answer: " + txt.slice(0, 120); } }
+    else if(r.status === 404){ serverErr = "the function is not deployed yet (HTTP 404)"; }
+    else { serverErr = "HTTP " + r.status + " " + txt.slice(0, 160); }
+  }catch(e){ serverErr = (e && e.message) || "request failed"; }
+
+  /* --- 4. write, in the portal database only --- */
   let err = "";
   if(Object.keys(patch).length){
     try{
@@ -5443,7 +5455,7 @@ async function reconcileCustomer(){
       if(CUSTOMERS[c.nid]) Object.assign(CUSTOMERS[c.nid], patch);
     }catch(e){ err = (e && e.message) || "write failed"; }
   }
-  RECON = { state:"done", nid:c.nid, at:nowStr(), changed, left, blockers, staged,
+  RECON = { state:"done", nid:c.nid, at:nowStr(), changed, left, blockers, staged, server, serverErr,
     ready: !err && !blockers.length, err };
   render();
 }
