@@ -2909,6 +2909,28 @@ async function sbCount(path){
 const DASH_TYPES = [["ELECTRICITY", "Electricity"], ["WATER", "Water"]];
 const DASH_PROJECTS = ["Gardenia Station FM - 40020", "Gardenia Water Network FM - 40021", "West El Sherok  FM - 40003", "Narges and Yasmin FM - 40026", "Taj City FM - 40014", "El Galala FM - 40002"];
 const DASH_COLORS = ["#0891b2", "#d97706", "#7c3aed", "#e11d48", "#059669", "#db2777"];
+/* the two meter charts are counted after the page is usable: grouping 60k meters
+   is slow, and the tiles should not wait for it */
+async function loadDashBars(){
+  const ty = [];
+  for(const x of DASH_TYPES) ty.push(await sbCount("meters?select=nid&utility_type=eq." + x[0]));
+  const tyTotal = ty.reduce((n, x) => n + (x || 0), 0);
+  if(tyTotal > 0){
+    TYPE_BARS.length = 0;
+    ty.forEach((n, i) => { if(n) TYPE_BARS.push({ nm: DASH_TYPES[i][1], v: n, pct: Math.round(n / tyTotal * 100), c: DASH_COLORS[i % DASH_COLORS.length] }); });
+    TOPT = TYPE_BARS.reduce((a, b) => b.v > a.v ? b : a);
+    SUCC_TOTAL = tyTotal;
+  }
+  const pj = [];
+  for(const nm of DASH_PROJECTS) pj.push(await sbCount("meters?select=nid&project=eq." + encodeURIComponent(nm)));
+  const pjTotal = pj.reduce((n, x) => n + (x || 0), 0);
+  if(pjTotal > 0){
+    PROJ_BARS.length = 0;
+    pj.forEach((n, i) => { if(n) PROJ_BARS.push({ nm: DASH_PROJECTS[i], v: n, pct: Math.round(n / pjTotal * 100), c: DASH_COLORS[i % DASH_COLORS.length] }); });
+  }
+  if(DASH) DASH.bars = true;
+  if(typeof view !== "undefined" && view === "dashboard" && !SNAP){ try { render(); } catch(e) {} }
+}
 async function loadDash(){
   /* one at a time: a burst of a dozen counts at once gets some of them refused */
   const cu = await sbCount("customers?select=id&limit=1");
@@ -2916,10 +2938,7 @@ async function loadDash(){
   const tk = await sbCount("tickets?select=id&limit=1");
   const ch = await sbCount("charges?select=id&limit=1");
   const sum = await sbGet("field_compare_summary?select=entity_type,field,verdict,n").catch(() => []);
-  const ty = [];
-  for(const x of DASH_TYPES) ty.push(await sbCount("meters?select=nid&utility_type=eq." + x[0]));
-  const pj = [];
-  for(const nm of DASH_PROJECTS) pj.push(await sbCount("meters?select=nid&project=eq." + encodeURIComponent(nm)));
+  setTimeout(() => { loadDashBars(); }, 300);
   if(cu === null && mt === null) return null;
   const rows = sum || [];
   const pick = (et, f, v) => rows.filter(r => r.entity_type === et && (!f || r.field === f) && (!v || r.verdict === v)).reduce((n, r) => n + (r.n || 0), 0);
@@ -2933,18 +2952,6 @@ async function loadDash(){
   };
   PORTAL_STATS[0].v = mt; PORTAL_STATS[1].v = cu; PORTAL_STATS[2].v = tk;
   PORTAL_STATS[3].v = DASH.compare; PORTAL_STATS[4].v = ch;
-  const tyTotal = ty.reduce((n, x) => n + (x || 0), 0);
-  if(tyTotal > 0){
-    TYPE_BARS.length = 0;
-    ty.forEach((n, i) => { if(n) TYPE_BARS.push({ nm: DASH_TYPES[i][1], v: n, pct: Math.round(n / tyTotal * 100), c: DASH_COLORS[i % DASH_COLORS.length] }); });
-    TOPT = TYPE_BARS.reduce((a, b) => b.v > a.v ? b : a);
-    SUCC_TOTAL = tyTotal;
-  }
-  const pjTotal = pj.reduce((n, x) => n + (x || 0), 0);
-  if(pjTotal > 0){
-    PROJ_BARS.length = 0;
-    pj.forEach((n, i) => { if(n) PROJ_BARS.push({ nm: DASH_PROJECTS[i], v: n, pct: Math.round(n / pjTotal * 100), c: DASH_COLORS[i % DASH_COLORS.length] }); });
-  }
   try { fixLandingNumbers(); } catch(e) {}
   setTimeout(() => { try { fixLandingNumbers(); } catch(e) {} }, 1200);
   setTimeout(() => { try { fixLandingNumbers(); } catch(e) {} }, 3200);
