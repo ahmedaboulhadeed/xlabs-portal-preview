@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "89";
+  var BUILD = "90";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2038,7 +2038,7 @@ const I = {
     themeToLight:"الوضع الفاتح", themeToDark:"الوضع الداكن",
     pickType:"اختر نوع المشكلة...", empty:"لا توجد نتائج",
     nidHint:"",
-    navInst:"التركيبات", navDeact:"إيقاف عداد", navBulk:"نشر جماعي", navCodes:"أكواد العدادات", codesTitle:"أكواد العدادات: Next مقابل MUMS", codesSub:"كل عداد الاتنين عندهم كود ليه، والكود مختلف. ده عرض للقراءة بس، مفيش أي كتابة.", codesWhat:"اللي المراجعة هتعمله", codesAction:"ياخد كود Next ويحطه في MUMS", codesNone:"مفيش اختلافات", codesLoading:"بيقرا…", codesReadOnly:"للقراءة بس", colNextCode:"كود Next", colMumsCode:"كود MUMS", navRetry:"إعادة الشحنات",
+    navInst:"التركيبات", navDeact:"إيقاف عداد", navBulk:"نشر جماعي", navCodes:"أكواد العدادات", codesTitle:"أكواد العدادات: Next مقابل MUMS", codesSub:"كل عداد الاتنين عندهم كود ليه، والكود مختلف. ده عرض للقراءة بس، مفيش أي كتابة.", codesWhat:"اللي المراجعة هتعمله", codesAction:"ياخد كود Next ويحطه في MUMS", codesNone:"مفيش اختلافات", codesLoading:"بيقرا…", codesReadOnly:"للقراءة بس", colNextCode:"كود Next", colMumsCode:"كود MUMS", grpFixed:"كان غلط في MUMS واتصلح", grpConflict:"الاتنين عندهم كود MT- حقيقي: محتاج قرار", grpMumsBetter:"MUMS عندها القيمة الأحسن: Next عندها السيريال بس", grpLabel:"مش أكواد خالص: أسماء مواقع وأرقام SEE", codesMatched:"من {a} عداد متطابق، {b} عندهم نفس الكود في النظامين.", codesFixedNote:"MUMS كانت غلط، واتصلحت", codesMumsNote:"كود MUMS هو الصح، مفيش تغيير", codesLabelNote:"اسم موقع/رقم مش كود", navRetry:"إعادة الشحنات",
     rejected:"مرفوضة", stRejected:"مرفوضة",
     mMeters:"عداد", mCustomers:"عميل", mProjects:"مشروع", mProperties:"عقار", mCharges:"شحنة",
     capMeters:"الأسطول المسجل", capCustomers:"الحسابات النشطة", capProjects:"مشاريع مفتوحة", capProperties:"المواقع والأصول", capCharges:"عمليات التحقق",
@@ -2116,7 +2116,7 @@ const I = {
     themeToLight:"Light mode", themeToDark:"Dark mode",
     pickType:"Choose an issue type...", empty:"No results",
     nidHint:"",
-    navInst:"Installations", navDeact:"Deactivate Meter", navBulk:"Publish Bulk", navCodes:"Meter codes", codesTitle:"Meter codes: Next beside MUMS", codesSub:"Every meter where both systems hold a code and the two codes differ. Read-only: nothing is written from here.", codesWhat:"What Reconcile would do", codesAction:"take the Next code and set it in MUMS", codesNone:"No differences", codesLoading:"Reading…", codesReadOnly:"Read-only", colNextCode:"Next code", colMumsCode:"MUMS code", navRetry:"Retry Charges",
+    navInst:"Installations", navDeact:"Deactivate Meter", navBulk:"Publish Bulk", navCodes:"Meter codes", codesTitle:"Meter codes: Next beside MUMS", codesSub:"Every meter where both systems hold a code and the two codes differ. Read-only: nothing is written from here.", codesWhat:"What Reconcile would do", codesAction:"take the Next code and set it in MUMS", codesNone:"No differences", codesLoading:"Reading…", codesReadOnly:"Read-only", colNextCode:"Next code", colMumsCode:"MUMS code", grpFixed:"Was wrong in MUMS and has since been corrected", grpConflict:"Both hold a real MT- code: needs a decision", grpMumsBetter:"MUMS holds the better value: Next only has the serial", grpLabel:"Not codes at all: site labels and SEE- numbers", codesMatched:"Of {a} matched meters, {b} hold the same code in both systems.", codesFixedNote:"was wrong in MUMS, since corrected", codesMumsNote:"MUMS is the better value, nothing to change", codesLabelNote:"a site label or a number, not a code", navRetry:"Retry Charges",
     rejected:"REJECTED", stRejected:"Rejected",
     mMeters:"Meters", mCustomers:"Customers", mProjects:"Projects", mProperties:"Properties", mCharges:"Charges",
     capMeters:"Registered fleet", capCustomers:"Active accounts", capProjects:"Open rollouts", capProperties:"Sites & assets", capCharges:"Verification transactions",
@@ -4466,7 +4466,11 @@ async function loadCodes(){
   try{
     const rows = await sbSend("POST", "rpc/xlabs_meter_code_conflicts", {});
     let counts = null;
-    try{ const c = await sbSend("POST", "rpc/xlabs_meter_code_counts", {}); counts = Array.isArray(c) ? c[0] : c; }catch(e){}
+    try{
+      const cc = await sbGet("dash_counts?select=k,v&k=in.(meter_codes_matched,meter_codes_differing)");
+      const by = {}; (cc || []).forEach(x => by[x.k] = x.v);
+      counts = { matched: by.meter_codes_matched, differing: by.meter_codes_differing };
+    }catch(e){}
     CODES = { state:"done", rows: Array.isArray(rows) ? rows : [], counts, err:"" };
   }catch(e){ CODES = { state:"error", rows:[], counts:null, err:(e && e.message) || "read failed" }; }
   render();
@@ -4476,7 +4480,7 @@ function vCodes(){
   const c = CODES;
   const n = c.rows.length;
   const head = `<div class="pg-head"><div><h1>${t("codesTitle")}</h1><p>${t("codesSub")}</p></div></div>`;
-  const counts = c.counts ? `<div class="pf-note" style="margin:0 0 10px">${c.counts.matched} ${t("codesReadOnly")} · ${c.counts.differing} ${t("codesWhat")}</div>` : "";
+  const counts = (c.counts && c.counts.matched) ? `<div class="pf-note" style="margin:0 0 12px">${t("codesMatched").replace("{a}", c.counts.matched).replace("{b}", c.counts.differing)}</div>` : "";
   if(c.state === "loading" || c.state === "idle"){
     return `<div class="card">${head}<div class="lk-skel"><i style="width:40%"></i><i style="width:66%"></i><i style="width:52%"></i></div></div>`;
   }
@@ -4484,18 +4488,36 @@ function vCodes(){
     return `<div class="card">${head}<div class="publine bad"><b>${esc(c.err)}</b></div></div>`;
   }
   if(!n) return `<div class="card">${head}<div class="publine ok"><b>${t("codesNone")}</b></div></div>`;
-  return `<div class="card">${head}${counts}
-    <table class="tbl"><thead><tr>
-      <th>${t("mtrSerial")}</th><th>${t("colNextCode")}</th><th>${t("colMumsCode")}</th><th>${t("project")}</th><th>${t("codesWhat")}</th>
-    </tr></thead><tbody>
-    ${c.rows.map(r => `<tr>
-      <td class="mono">${esc(r.serial || "")}</td>
-      <td class="mono" dir="ltr">${esc(r.next_code || "")}</td>
-      <td class="mono" dir="ltr">${esc(r.mums_code || "")}</td>
-      <td>${esc(r.project || "")}</td>
-      <td class="nc">${t("codesAction")}</td></tr>`).join("")}
-    </tbody></table>
-    <div class="hintline">${t("codesReadOnly")} · ${t("reconPendingNote")}</div>
+  /* split by what each row actually is, never flattened into one "difference" */
+  const isMT = v => /^MT-/i.test(String(v || "").trim());
+  const cls = r => {
+    const nx = String(r.next_code || "").trim(), mu = String(r.mums_code || "").trim();
+    if(/test/i.test(mu) || mu === String(r.serial || "").trim()) return "fixed";
+    if(/^see\d+/i.test(nx) || /cell\s*no/i.test(nx) || /cell\s*no/i.test(mu)) return "label";
+    if(isMT(nx) && isMT(mu)) return "conflict";
+    if(isMT(mu) && !isMT(nx)) return "mumsBetter";
+    return "conflict";
+  };
+  const GROUPS = [["fixed", "grpFixed", "ok"], ["conflict", "grpConflict", "warn"], ["mumsBetter", "grpMumsBetter", "ok"], ["label", "grpLabel", "unk"]];
+  const byGroup = {};
+  c.rows.forEach(r => { const k = cls(r); (byGroup[k] = byGroup[k] || []).push(r); });
+  const section = ([k, label, tone]) => {
+    const list = byGroup[k] || [];
+    if(!list.length) return "";
+    return `<div class="keylab" style="margin:16px 0 6px">${t(label)} · ${list.length}</div>
+      <table class="tbl"><thead><tr>
+        <th>${t("mtrSerial")}</th><th>${t("colNextCode")}</th><th>${t("colMumsCode")}</th><th>${t("project")}</th><th>${t("codesWhat")}</th>
+      </tr></thead><tbody>
+      ${list.map(r => `<tr>
+        <td class="mono">${esc(r.serial || "")}</td>
+        <td class="mono" dir="ltr">${esc(r.next_code || "")}</td>
+        <td class="mono" dir="ltr">${esc(r.mums_code || "")}</td>
+        <td>${esc(r.project || "")}</td>
+        <td class="${tone === "ok" ? "" : "nc"}">${t(k === "fixed" ? "codesFixedNote" : k === "mumsBetter" ? "codesMumsNote" : k === "label" ? "codesLabelNote" : "codesAction")}</td></tr>`).join("")}
+      </tbody></table>`;
+  };
+  return `<div class="card">${head}${counts}${GROUPS.map(section).join("")}
+    <div class="hintline" style="margin-top:12px">${t("codesReadOnly")} · ${t("reconPendingNote")}</div>
   </div>`;
 }
 function vBulk(){
@@ -5371,21 +5393,6 @@ async function reconcileCustomer(){
   } else if(mk === "code" && nk === "code" && mv !== nv){
     /* the two sources hold different codes: a person has to choose, so nothing is written */
     add(blockers, t("reconErpDisagree").replace("{a}", mv).replace("{b}", nv), "");
-  } else if(nk === "code" && mk !== "code"){
-    /* Next is the source of truth: the code goes to MUMS, and the portal carries it too.
-       The MUMS write is staged, never claimed here: it runs on the server with the token. */
-    patch.erp = nv;
-    let capId = null;
-    try{
-      const rec = { nid: c.nid, erp: c.erp || null, email: c.email || null, project: c.project || null,
-        name_ar: c.nameAr || null, mums_erp_code: mv || null, mums_name: c.mumsAr || null,
-        meters: (c.meters || []).map(m => m.serial) };
-      const ins = await sbSend("POST", "reconcile_captures", [{ nid: c.nid, actor: (currentUser && currentUser.u) || "agent",
-        field: "erp", before_value: mv || null, after_value: nv, source: "Next export", before_record: rec, status: "pending" }]);
-      capId = ins && ins[0] ? ins[0].id : null;
-    }catch(e){ capId = null; }
-    staged.push({ text: t("reconStagedItem").replace("{a}", mv || "—").replace("{b}", nv), value: capId ? "#" + capId : "" });
-    if(pk !== "code") add(changed, t("reconErpCopied").replace("{s}", t("srcErpnext")), nv);
   } else if(mk === "code" || nk === "code"){
     const code = mk === "code" ? mv : nv;
     const src = mk === "code" ? "MUMS" : t("srcErpnext");
@@ -5434,7 +5441,7 @@ function reconPanel(){
     <div class="keylab" style="margin-top:12px">${t("reconChanged")}</div>${list(r.changed, "ok")}
     <div class="keylab" style="margin-top:10px">${t("reconLeft")}</div>${list(r.left, "")}
     <div class="keylab" style="margin-top:10px">${t("reconBlocked")}</div>${list(r.blockers, "bad")}
-    ${r.staged && r.staged.length ? `<div class="keylab" style="margin-top:10px">${t("reconStaged")}</div>${list(r.staged, "")}<div class="hintline">${t("reconPendingNote")}</div>` : ""}
+
     <div class="hintline">${t("reconWrotePortal")}</div>
   </div>`;
 }
