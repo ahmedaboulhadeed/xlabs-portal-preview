@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "77";
+  var BUILD = "78";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -4978,7 +4978,8 @@ function updFields(c){
       <span>${t("kProperty")}: ${c.property ? `<b style="direction:ltr;unicode-bidi:embed">${esc(c.property)}</b>` : `<b><i class="nc">${t("srcEmptyShort")}</i></b>`}</span></div></div>
     <div class="grid2">
       <div class="field"><label>${t("erpCode")}</label>
-        <input value="${esc(erpCodeOf(c))}" placeholder="${t("noErpCode")}" disabled class="${!isEmail && dirty ? "changed":""}" style="direction:ltr;text-align:start"></div>
+        <input value="${esc(erpCodeOf(c) || (isNameNotCode(c.erp) ? String(c.erp).trim() : ""))}" placeholder="${t("noErpCode")}" disabled class="${!isEmail && dirty ? "changed":""}" style="direction:ltr;text-align:start">
+        ${isNameNotCode(c.erp) ? `<div class="hintline"><i class="nc">${t("erpIsName")}</i></div>` : ""}</div>
       <div class="field"><label>${t("emailLbl")}</label>
         <input value="${c.email ? esc(c.email) + (isPlaceholderEmail(c.email) ? " · " + t("genEmail") : "") : t("noEmail")}" disabled class="${isEmail && dirty ? "changed":""}" style="direction:ltr;text-align:start"></div>
     </div>
@@ -5014,7 +5015,7 @@ function bindUpdate(){
     upd.cust = rec && rec.found ? {
       nid: rec.nid, erp: rec.erp || "", nameAr: rec.nameAr || "", nameEn: rec.nameEn || "",
       mumsAr: rec.mumsAr || "", mumsEn: rec.mumsEn || "",
-      email: realEmail(rec.email), project: rec.project || "", property: rec.property || "",
+      email: rec.email || "", mumsEmail: rec.mumsEmail || "", project: rec.project || "", property: rec.property || "",
       meters: (rec.meters || []).map(m => ({serial:m.serial, meterId:m.meterId || "", modem:m.modem || "",
         mtype:m.type || "", brand:m.brand || "", ip:m.ip || "", sim:m.sim || "",
         mumsStatus:m.mumsStatus || "", mumsCustomer:m.mumsCustomer || ""}))
