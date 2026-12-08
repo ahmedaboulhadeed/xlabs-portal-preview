@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "43";
+  var BUILD = "44";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2691,7 +2691,7 @@ function exportCustomer(c){
 /* ---- ticket age and SLA ---- */
 const SLA_H = { reset:4, publish:8, missing_email:24, name_mismatch:24, charge:8, other:24 };
 const slaHours = tk => SLA_H[tk.type || tk.itype || "other"] || 24;
-const OPEN_ST = { pending:1, assigned:1 };
+const OPEN_ST = { pending:1, assigned:1, open:1 };
 const isOpen = tk => !!OPEN_ST[tk.status];
 const createdMs = tk => {
   const iso = tk._created_at;
