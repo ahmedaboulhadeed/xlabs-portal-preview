@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "96";
+  var BUILD = "97";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -5473,6 +5473,18 @@ function reconPanel(){
     <div class="pf-head"><span class="pf-hi">${PF_GLYPH.check}</span><h3>${t("reconTitle")}</h3><em class="pf-note">${esc(r.at || "")}</em></div>
     <div class="row" style="justify-content:flex-end;margin:0 0 8px">${btn}</div>
     <div class="publine ${r.ready ? "ok" : "bad"}"><b>${r.ready ? t("reconReadyYes") : t("reconReadyNo").replace("{x}", r.blockers.map(b => b.text).join(" · ") || (r.err || ""))}</b></div>
+    ${r.server ? (() => {
+      const rs = r.server.results || [];
+      const g = (st) => rs.filter(x => x.status === st);
+      const line = (x) => `<li class="${x.status === "blocked" ? "bad" : (x.status === "changed" ? "ok" : "")}">${esc(x.field)}${x.target ? " · " + esc(x.target) : ""}${x.before || x.after ? `: <span class="mono" dir="ltr" style="font-size:12px">${esc(String(x.before ?? "—"))} → ${esc(String(x.after ?? "—"))}</span>` : ""}${x.reason ? ` · <i class="nc">${esc(x.reason)}</i>` : ""}</li>`;
+      const blk = (title, arr) => arr.length ? `<div class="keylab" style="margin-top:10px">${title} · ${arr.length}</div><ul style="margin:4px 0 0;padding-inline-start:18px;font-size:12.5px">${arr.map(line).join("")}</ul>` : "";
+      return `<div class="keylab" style="margin-top:12px">${t("reconServer")}</div>
+        ${blk(t("reconServerChanged"), g("changed"))}
+        ${blk(t("reconServerStored"), g("stored"))}
+        ${blk(t("reconServerRight"), g("already_right"))}
+        ${blk(t("reconServerBlocked"), g("blocked"))}
+        ${g("no_source").length ? `<div class="hintline"><ul style="margin:0;padding-inline-start:18px;font-size:12.5px">${g("no_source").map(line).join("")}</ul></div>` : ""}`;
+    })() : `<div class="keylab" style="margin-top:12px">${t("reconServer")}</div><div class="publine warn"><b>${t("reconServerOff")}</b> ${esc(r.serverErr || "")}</div>`}
     <div class="keylab" style="margin-top:12px">${t("reconChanged")}</div>${list(r.changed, "ok")}
     <div class="keylab" style="margin-top:10px">${t("reconLeft")}</div>${list(r.left, "")}
     <div class="keylab" style="margin-top:10px">${t("reconBlocked")}</div>${list(r.blockers, "bad")}
