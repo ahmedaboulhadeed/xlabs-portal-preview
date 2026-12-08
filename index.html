@@ -1554,6 +1554,23 @@ input::-moz-selection,textarea::-moz-selection{background:var(--sel-bg);color:va
 .login-wrap.landing .auth-form{padding:17px 22px 15px}
 .auth-form .lg-logo{margin-bottom:9px}
 .login-wrap.landing .auth-title{margin:0 0 14px;padding-bottom:10px}
+/* sign-in heading block: display heading, one muted line, brand accent rule */
+.lg-hello{text-align:center;margin:0 0 16px}
+.lg-hello-t{margin:0;font-size:20px;line-height:1.2;font-weight:800;letter-spacing:-.3px;color:#0f2744;
+  background:linear-gradient(180deg,#16305a 10%,#1e3a8a);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+[data-theme="dark"] .lg-hello-t{color:#fff;background:linear-gradient(180deg,#ffffff 30%,#c2d4f4);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+[dir="rtl"] .lg-hello-t{letter-spacing:0;font-size:19px}
+.lg-hello-s{margin:6px auto 0;max-width:265px;font-size:12px;line-height:1.55;font-weight:600;letter-spacing:.1px;color:#8093b6}
+[data-theme="dark"] .lg-hello-s{color:#9db0cb}
+.lg-hello-a{display:block;width:60px;height:3px;margin:11px auto 0;border-radius:999px;background:linear-gradient(90deg,#1e3a8a,#3b82f6);-webkit-mask-image:linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent);mask-image:linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent)}
+[data-theme="dark"] .lg-hello-a{background:linear-gradient(90deg,#3b82f6,#7db2ff)}
+@media (max-width:520px){
+  .lg-hello{margin:0 0 12px}
+  .lg-hello-t{font-size:18px}
+  [dir="rtl"] .lg-hello-t{font-size:17px}
+  .lg-hello-s{font-size:11px;max-width:225px;margin-top:5px}
+  .lg-hello-a{width:46px;margin-top:9px}
+}
 .login-wrap.landing .auth .field{margin-bottom:8px}
 .login-wrap.landing .forgot{margin:1px 0 7px}
 .login-wrap.landing .login-btn{margin-top:2px;padding:10px}
@@ -2012,7 +2029,7 @@ const I = {
     soonT:"شاشة توضيحية", soonD:"دي شاشة توضيحية في النسخة الأولى ببيانات وهمية، وهتتبني كاملة في النسخة الجاية.",
     loginUser:"اسم المستخدم", loginPass:"كلمة المرور", loginUserPh:"أدخل اسم المستخدم", loginPassPh:"أدخل كلمة المرور",
     loginBtn:"تسجيل الدخول", loginHint:"نسخة تجريبية ببيانات وهمية، الدخول بأحد حسابات العرض.",
-    siTitle:"تسجيل الدخول", siWelcome:"أهلاً بعودتك", rememberMe:"افتكرني", suTitle:"إنشاء حساب", forgot:"نسيت كلمة المرور؟",
+    siTitle:"تسجيل الدخول", siWelcome:"أهلاً بعودتك", siWelcomeSub:"سجّل دخولك للمتابعة إلى بوابة دعم XLabs", rememberMe:"افتكرني", suTitle:"إنشاء حساب", forgot:"نسيت كلمة المرور؟",
     suName:"الاسم الكامل", suNamePh:"أدخل اسمك الكامل", suEmail:"البريد الإلكتروني", suEmailPh:"أدخل بريدك الإلكتروني", suBtn:"إنشاء الحساب",
     ovHelloT:"أهلاً بك!", ovHelloSub:"ليس لديك حساب بعد؟ أنشئ حسابك وابدأ الآن.", ovHelloBtn:"إنشاء حساب",
     ovBackT:"مرحباً بعودتك!", ovBackSub:"لديك حساب بالفعل؟ سجّل الدخول للمتابعة.", ovBackBtn:"تسجيل الدخول",
@@ -2089,7 +2106,7 @@ const I = {
     soonT:"Demo screen", soonD:"This is a placeholder in the first version with fake data. It will be fully built in the next iteration.",
     loginUser:"Username", loginPass:"Password", loginUserPh:"Enter your username", loginPassPh:"Enter your password",
     loginBtn:"Login", loginHint:"Demo build with fake data, sign in with a demo account.",
-    siTitle:"Sign In", siWelcome:"Welcome back", rememberMe:"Remember me", suTitle:"Create Account", forgot:"Forgot your password?",
+    siTitle:"Sign In", siWelcome:"Welcome back", siWelcomeSub:"Sign in to continue to the XLabs Support Portal", rememberMe:"Remember me", suTitle:"Create Account", forgot:"Forgot your password?",
     suName:"Full Name", suNamePh:"Enter your full name", suEmail:"Email", suEmailPh:"Enter your email", suBtn:"Sign Up",
     ovHelloT:"Hello, Friend!", ovHelloSub:"No account yet? Create one and get started.", ovHelloBtn:"Sign Up",
     ovBackT:"Welcome Back!", ovBackSub:"Already have an account? Sign in to continue.", ovBackBtn:"Sign In",
@@ -3253,7 +3270,11 @@ const SUPPORT = { phone: "+20 100 000 0000", email: "support@xlabs-tech.com", sh
 function vLogin(){
   return `<div class="login-wrap landing">${ldBackdrop()}<button class="lg-theme tsw" id="lg-theme" type="button" role="switch" aria-checked="${theme === "dark"}" aria-label="${theme === "dark" ? t("themeToLight") : t("themeToDark")}"><span class="tsw-stars"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="tsw-thumb"><svg class="tsw-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="tsw-moon" viewBox="0 0 24 24" fill="currentColor"><path d="M21 13.2A9 9 0 1 1 10.8 3a7 7 0 0 0 10.2 10.2z"/></svg></span></button><div class="lg-fit">${ldScene()}<div class="ld-card"><div class="lg-brand"><span class="lg-brand-in">${wordmark("lg-brandmark")}</span></div><div class="auth rise" id="authCard">
     <div class="form-side side-in"><form class="auth-form" id="lg-form" method="post" action="#" autocomplete="on" novalidate>
-      <h2 class="auth-title">${t("siWelcome")}</h2>
+      <div class="lg-hello">
+        <h2 class="lg-hello-t">${t("siWelcome")}</h2>
+        <p class="lg-hello-s">${t("siWelcomeSub")}</p>
+        <span class="lg-hello-a" aria-hidden="true"></span>
+      </div>
       <div class="field"><label for="lg-u">${t("loginUser")}</label><input id="lg-u" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="${t("loginUserPh")}"><span class="ferr" id="fe-u"></span></div>
       <div class="field"><label for="lg-p">${t("loginPass")}</label><input id="lg-p" name="password" type="password" autocomplete="current-password" placeholder="${t("loginPassPh")}"><span class="ferr" id="fe-p"></span></div>
       <div class="login-row"><label class="remember" for="lg-remember"><input type="checkbox" id="lg-remember" name="remember" autocomplete="off"><span class="rm-box" aria-hidden="true"><svg viewBox="0 0 12 10"><path d="M1 5.2 4.4 8.6 11 1.6"/></svg></span><span class="rm-tx">${t("rememberMe")}</span></label><div class="forgot" id="lg-forgot">${t("forgot")}</div></div>
