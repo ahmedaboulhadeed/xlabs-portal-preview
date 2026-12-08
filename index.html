@@ -3,6 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="cache-control" content="no-store, no-cache, must-revalidate">
+<meta http-equiv="pragma" content="no-cache">
+<style>/* a cached copy must not paint old numbers: it shows the gate until the build matches */
+html[data-stale="1"] #root{visibility:hidden}</style>
+<script>
+/* build guard: runs before anything paints. If this file came out of the browser
+   cache and is not the build the server has, the page is replaced with the current
+   one instead of showing numbers from an older build. */
+(function(){
+  var BUILD = "28";
+  try{
+    document.documentElement.dataset.stale = "1";
+    var x = new XMLHttpRequest();
+    x.open("GET", "version.json?t=" + Date.now(), false);
+    x.setRequestHeader("Cache-Control", "no-store");
+    x.send(null);
+    var v = (x.status === 200) ? (JSON.parse(x.responseText).v || "") : "";
+    if(v && v !== BUILD){
+      location.replace(location.pathname + "?b=" + encodeURIComponent(v));
+      return;
+    }
+  }catch(e){}
+  delete document.documentElement.dataset.stale;
+})();
+</script>
 <script>/* theme first: a dark session must never paint light before the theme lands */
 (function(){try{
   var m=/[?&]theme=(dark|light)/.exec(location.search);
