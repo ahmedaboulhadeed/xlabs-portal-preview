@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "39";
+  var BUILD = "40";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -3054,7 +3054,9 @@ async function loadDashBars(){
 async function loadDash(){
   /* five small reads in parallel: the totals are needed together, and serialising
      them cost a round trip each */
-  const cu = await sbCount("customers?select=id&limit=1");
+  /* Next is the base: the customers tile counts the records that carry a Next (ERPNext
+     export) id, so the 1,716 records that exist only in MUMS stay out of the total. */
+  const cu = await sbCount("customers?select=id&erp=not.is.null");
   const mt = await sbCount("meters?select=nid&limit=1");
   const tk = await sbCount("tickets?select=id&limit=1");
   const ch = await sbCount("charges?select=id&limit=1");
