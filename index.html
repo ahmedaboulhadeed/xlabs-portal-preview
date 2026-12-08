@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "52";
+  var BUILD = "53";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -1978,49 +1978,7 @@ html[data-theme="dark"] .age.over{color:#fbbf24;background:color-mix(in srgb,#f5
 <script>
 "use strict";
 /* ================= Fake data ================= */
-let CUSTOMERS = {
-  "28801011234567": { nid:"28801011234567", erp:"CUST-10482",
-    nameAr:"أحمد محمود السيد", nameEn:"Ahmed Mahmoud Elsayed",
-    mumsAr:"أحمد محمود السيد", mumsEn:"Ahmed Mahmoud Elsayed",
-    email:"ahmed.elsayed@example.com", project:"النرجس", property:"سكني-NRG112-B04",
-    meters:[
-      {serial:"00047449901", meterId:"62190", modem:"00047449901", mtype:"Electricity", brand:"Quill", ip:"10.180.11.40", sim:"602040003360001-WE"},
-      {serial:"00047449902", meterId:"62191", modem:"00047449902", mtype:"Electricity", brand:"Quill", ip:"10.180.11.41", sim:"602040003360002-WE"}
-    ]},
-  "29002020987654": { nid:"29002020987654", erp:"CUST-10917",
-    nameAr:"منى عبد الرحمن علي", nameEn:"Mona Abdelrahman Ali",
-    mumsAr:"منى عبد الرحمن علي", mumsEn:"Mona Abdelrahman Ali",
-    email:"", project:"الياسمين", property:"سكني-YSM208-V08",
-    meters:[
-      {serial:"00047450010", meterId:"63302", modem:"00047450010", mtype:"Electricity", brand:"Quill", ip:"10.180.14.19", sim:"602040003360117-WE"}
-    ]},
-  "30103034567891": { nid:"30103034567891", erp:"CUST-11230",
-    nameAr:"خالد إبراهيم حسن", nameEn:"Khaled Ibrahim Hassan",
-    mumsAr:"خالد ابراهيم حسن احمد", mumsEn:"Khaled Ibrahim Hassan Ahmed",
-    email:"khaled.hassan@example.com", project:"الزهور", property:"سكني-ZHR303-A12",
-    meters:[
-      {serial:"00047451277", meterId:"64015", modem:"00047451277", mtype:"Electricity", brand:"Quill", ip:"10.180.17.88", sim:"602040003360330-WE"}
-    ]},
-  "N000123456": { nid:"N000123456", erp:"CUST-11880",
-    nameAr:"سارة فؤاد عثمان", nameEn:"Sara Fouad Osman",
-    mumsAr:"سارة فؤاد عثمان", mumsEn:"Sara Fouad Osman",
-    email:"sara.fouad@example.com", project:"وصال", property:"سكني-WSL143-A22",
-    meters:[] },
-  "28211190105918": { nid:"28211190105918", erp:"",
-    nameAr:"إيمان رضا محمود", nameEn:"Eman Reda Mahmoud",
-    mumsAr:"إيمان رضا محمود", mumsEn:"Eman Reda Mahmoud",
-    email:"eman.reda@example.com", project:"الياسمين", property:"سكني-YSM214-C03",
-    meters:[
-      {serial:"00047450333", meterId:"63355", modem:"00047450333", mtype:"Electricity", brand:"Quill", ip:"10.180.15.77", sim:"602040003360215-WE"}
-    ]},
-  "27906170101627": { nid:"27906170101627", erp:"CUST-12045", nextNid:"27906170101628",
-    nameAr:"عمرو سامي فتحي", nameEn:"Amr Samy Fathy",
-    mumsAr:"عمرو سامي فتحي", mumsEn:"Amr Samy Fathy",
-    email:"amr.samy@example.com", project:"الزهور", property:"سكني-ZHR310-D07",
-    meters:[
-      {serial:"00047451882", meterId:"64120", modem:"00047451882", mtype:"Electricity", brand:"Quill", ip:"10.180.18.12", sim:"602040003360412-WE"}
-    ]}
-};
+let CUSTOMERS = {};
 const LONG_RESP = "هذا العميل لم يتم إرسال أي Meter Request خاص به حتى الآن. برجاء التأكد من صحة البيانات على سيستم erpNext ثم إرسالها لنا عن طريق meter request من erpNext إلى سيستم MUMS حتى نتأكد من ربطه بشكل صحيح";
 /* the ticket list is read from the portal's tickets table on load; the invented sample
    rows that used to sit here are gone. The two rows in the table today are the real
@@ -2149,7 +2107,7 @@ const I = {
     errNid:"Enter the national ID first", errNotFound:"No customer on the portal matches this National ID.",
     themeToLight:"Light mode", themeToDark:"Dark mode",
     pickType:"Choose an issue type...", empty:"No results",
-    nidHint:"Try: 28801011234567 · 29002020987654 · 30103034567891 · N000123456 (no meters)",
+    nidHint:"",
     navInst:"Installations", navDeact:"Deactivate Meter", navBulk:"Publish Bulk", navRetry:"Retry Charges",
     rejected:"REJECTED", stRejected:"Rejected",
     mMeters:"Meters", mCustomers:"Customers", mProjects:"Projects", mProperties:"Properties", mCharges:"Charges",
@@ -4983,27 +4941,7 @@ const SRC_SYSTEMS = [
 ];
 
 /* ---- sample payloads, only ever used when demo mode is switched on ---- */
-const SRC_FIXTURES = {
-  "28801011234567": {
-    mums: { erp:"CUST-10482", email:"ahmed.elsayed@example.com", nameAr:"أحمد محمود السيد", nameEn:"Ahmed Mahmoud Elsayed",
-            project:"النرجس", property:"سكني-NRG112-B04", meters:["00047449901","00047449902"] },
-    erpnext: { erp:"CUST-10482", email:"a.elsayed@narcisse-eg.com", nameAr:"أحمد محمود السيد", nameEn:"Ahmed Mahmoud Elsayed",
-            project:"النرجس", property:"سكني-NRG112-B04", meters:["00047449901","00047449902"] }
-  },
-  "30103034567891": {
-    /* both systems know him, neither holds an email: the no-email-anywhere case */
-    mums: { erp:"CUST-11230", email:"", nameAr:"خالد إبراهيم حسن", nameEn:"Khaled Ibrahim Hassan",
-            project:"الزهور", property:"سكني-ZHR303-A12", meters:["00047451277"] },
-    erpnext: { erp:"CUST-11230", email:"", nameAr:"خالد إبراهيم حسن", nameEn:"Khaled Ibrahim Hassan",
-            project:"الزهور", property:"سكني-ZHR303-A12", meters:["00047451277"] }
-  },
-  "29002020987654": {
-    /* MUMS knows him, ERPNext has no record at all: null means the source answered "no such customer" */
-    mums: { erp:"CUST-11098", email:"mona.abdelrahman@example.com", nameAr:"منى عبد الرحمن علي", nameEn:"Mona Abdelrahman Ali",
-            project:"النرجس", property:"سكني-NRG112-A03", meters:["00047450118"] },
-    erpnext: null
-  }
-};
+const SRC_FIXTURES = {};
 
 const SRC_FIELDS = [["erp","fieldErp"],["email","fieldEmail"],["nameAr","fieldNameAr"],["nameEn","fieldNameEn"],["project","fieldProject"],["property","fieldProperty"]];
 let srcDemo = false;
