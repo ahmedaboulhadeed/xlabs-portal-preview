@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "73";
+  var BUILD = "74";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -4859,7 +4859,7 @@ function lookupCard(rec){
     <div class="lk-grid">
       <div class="lk-cell"><span>${t("kNid")}</span><b>${esc(rec.nid)}</b></div>
       <div class="lk-cell"><span>${t("lookupMeters")}</span><b>${rec.meters.length}</b></div>
-      ${(() => { const em = emailProvenance(rec); return `<div class="lk-cell"><span>${t("lookupEmail")}</span><b class="${em.v ? "" : "no"}">${em.v ? esc(em.v) + ` <i class="nc">· ${esc(em.src)}${em.gen ? " · " + t("genEmail") : ""}</i>` : t("lookupNoEmail")}</b></div>`; })()}
+      ${(() => { const em = emailProvenance(rec); const bits = [em.src, em.gen ? t("genEmail") : ""].filter(Boolean).join(" · "); return `<div class="lk-cell"><span>${t("lookupEmail")}</span><b class="${em.v ? "" : "no"}">${em.v ? esc(em.v) + (bits ? ` <i class="nc">· ${esc(bits)}</i>` : "") : t("lookupNoEmail")}</b></div>`; })()}
       <div class="lk-cell"><span>${t("lookupProject")}</span><b>${esc(rec.project)}</b></div>
     </div>
     ${extra}
