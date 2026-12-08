@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "53";
+  var BUILD = "54";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2020,7 +2020,8 @@ const I = {
     meter:"عداد", curMeter:"البيانات الحالية للعداد", lastReq:"بيانات آخر طلب",
     kName:"اسم العميل", kNid:"الرقم القومي", kProject:"المشروع", kProperty:"العقار", kSerial:"سيريال العداد", kMeterId:"معرف العداد",
     kModem:"سيريال المودم", kType:"نوع المودم", kBrand:"ماركة المودم", kIp:"عنوان IP", kSim:"الـ SIM",
-    cmpTitle:"مقارنة اسم العميل بين النظامين",
+    cmpTitle:"مقارنة اسم العميل بين النظامين", noErpCode:"لا يوجد كود ERP مسجل",
+    mtrAttached:"عدادات مربوطة بالعميل في MUMS", mtrUnassigned:"مُنشأة في MUMS وغير مربوطة بأي عميل", mtrUnknown:"حالة MUMS لسه ما اتقريتش",
     cmpSrc:"المرجع الصحيح", cmpNote:"ERPNext هو المصدر الذي يرسل بيانات العميل إلى MUMS، فاسمه هو المرجع. الجزء المختلف في اسم MUMS ملون.",
     cmpAction:"الإجراء المقترح: تحديث كود ERP بالنسخة الصحيحة من ERPNext.",
     updateTitle:"تحديث بيانات العميل",
@@ -2097,7 +2098,8 @@ const I = {
     meter:"Meter", curMeter:"Current Meter Data", lastReq:"Last Meter Request Data",
     kName:"Customer Name", kNid:"National ID", kProject:"Project", kProperty:"Property", kSerial:"Meter Serial", kMeterId:"Meter ID",
     kModem:"Modem Serial", kType:"Modem Type", kBrand:"Modem Brand", kIp:"IP", kSim:"SIM",
-    cmpTitle:"Customer Name Comparison",
+    cmpTitle:"Customer Name Comparison", noErpCode:"No ERP code on record",
+    mtrAttached:"Attached to this customer in MUMS", mtrUnassigned:"Created in MUMS, not assigned to any customer", mtrUnknown:"MUMS status not read yet",
     cmpSrc:"Source of truth", cmpNote:"ERPNext is the source that sends customer data to MUMS, so its name is the reference. The differing part of the MUMS name is highlighted.",
     cmpAction:"Suggested action: update the ERP code with the correct version from ERPNext.",
     updateTitle:"Update Customer Data",
@@ -2322,7 +2324,8 @@ function recFromRow(nid, row){
     nameEn: row.name_en || "", nameAr: row.name_ar || "",
     erp: row.erp || "", project: row.project || "", property: row.property || "",
     email: row.email || "", hasEmail: !!row.email,
-    meters: (row.meters || []).map(m => ({serial: m.serial, meterId: m.meter_id || "", type: m.mtype || "", brand: m.brand || ""})),
+    meters: (row.meters || []).map(m => ({serial: m.serial, meterId: m.meter_id || "", type: m.mtype || "", brand: m.brand || "",
+      mumsStatus: m.mums_status || "", mumsCustomer: m.mums_customer_name || ""})),
     sources: sources,
     issue: issueFromRow(row)
   };
@@ -2339,6 +2342,17 @@ async function lookupCustomer(nid){
     const rows = await sbSend("POST", "rpc/xlabs_customer", {p_q: q, p_limit: 25});
     if(!Array.isArray(rows) || !rows.length) return {found:false, nid: nid};
     const recs = rows.map(r => recFromRow(nid, r));
+    /* the RPC payload has no MUMS columns on meters yet: read them straight from the meters table
+       so attached vs unassigned is real data, never a guess */
+    try{
+      const serials = recs.flatMap(r => r.meters.map(m => m.serial)).filter(Boolean);
+      if(serials.length){
+        const ms = await sbSend("GET", "meters?select=serial,mums_status,mums_customer_name&serial=in.(" + serials.join(",") + ")");
+        const by = {}; (ms || []).forEach(m => { by[m.serial] = m; });
+        recs.forEach(r => r.meters.forEach(m => { const x = by[m.serial];
+          if(x){ m.mumsStatus = x.mums_status || ""; m.mumsCustomer = x.mums_customer_name || ""; } }));
+      }
+    }catch(e){ /* leave the status blank: the UI then says the MUMS status was not read */ }
     const rec = recs[0];
     rec.matches = recs;
     return rec;
@@ -2351,6 +2365,9 @@ async function lookupCustomer(nid){
    not addresses, so they are treated as a missing email everywhere */
 const isPlaceholderEmail = v => /@test\.com$/i.test(String(v || "").trim());
 const realEmail = v => isPlaceholderEmail(v) ? "" : String(v || "");
+/* the export puts the customer NAME in the erp column: that is not an ERP code */
+const isNameNotCode = v => /[\u0600-\u06FF]/.test(String(v || ""));
+const erpCodeOf = c => { const v = String((c && c.erp) || "").trim(); return isNameNotCode(v) ? "" : v; };
 let lookup = {nid:"", state:"idle", rec:null};
 
 const I21 = {
@@ -2880,7 +2897,7 @@ Object.assign(I.ar, {
   srcLoad:"اقرأ من المصادر", srcLoading:"بيقرأ من المصادر…",
   exTitle:"العميل موجود في كل مصدر؟", exFound:"السجل موجود", exMissing:"مفيش سجل بالرقم القومي ده",
   exUnknown:"غير متصل، مش قادرين نتأكد", exMissingLine:"مفيش سجل للعميل ده في {s}. مفيش حاجة نقارن بيها.",
-  keyTitle:"الإيميل وكود ERP: موجودين ولا لا؟", presPresent:"موجود", presAbsent:"مفيش", presUnknown:"مش معروف", presNoRecord:"مفيش سجل",
+  keyTitle:"الإيميل وكود ERP: موجودين ولا مفقودين؟", presPresent:"موجود", presAbsent:"مفيش", presUnknown:"مش معروف", presNoRecord:"مفيش سجل",
   presNoEmail:"مفيش إيميل في أي مكان: البوابة وMUMS وERPNext كلهم مفيش عندهم إيميل للعميل ده. السجل مش هيتقبل على الموقع لحد ما نجيب إيميل من العميل، والنظام مش هيخترع واحد.",
   presNoErp:"مفيش كود ERP في أي مكان: لا في البوابة ولا MUMS ولا ERPNext. الكود لازم ييجي من ERPNext، والنظام مش هيخترع واحد.",
   presPortalMissingEmail:"البوابة مفيهاش إيميل، و{s} عنده إيميل.", presPortalMissingErp:"البوابة مفيهاش كود ERP، و{s} عنده كود.",
@@ -2906,7 +2923,7 @@ Object.assign(I.en, {
   srcLoad:"Read from the sources", srcLoading:"Reading from the sources…",
   exTitle:"Does this customer exist in each source?", exFound:"Record found", exMissing:"No record for this national ID",
   exUnknown:"Not connected, cannot tell", exMissingLine:"No record for this customer in {s}. There is nothing to compare against.",
-  keyTitle:"Email and ERP code: do they exist?", presPresent:"present", presAbsent:"none", presUnknown:"unknown", presNoRecord:"no record",
+  keyTitle:"Email and ERP code: present or missing?", presPresent:"present", presAbsent:"none", presUnknown:"unknown", presNoRecord:"no record",
   presNoEmail:"No email anywhere: the portal, MUMS and ERPNext all have no email for this customer. The record cannot upload until the customer gives one, and the system will not make one up.",
   presNoErp:"No ERP code anywhere: not on the portal, not in MUMS, not in ERPNext. It has to come from ERPNext; the system will not make one up.",
   presPortalMissingEmail:"The portal has no email; {s} has one.", presPortalMissingErp:"The portal has no ERP code; {s} has one.",
@@ -4734,19 +4751,26 @@ function lookupCard(rec){
   const init = (rec.nameEn || rec.nameAr || "?").split(/\s+/).map(w => w[0]).slice(0,2).join("").toUpperCase();
   const srcs = ["MUMS","ERPNext"].map(s2 => `<span class="lk-src ${rec.sources.indexOf(s2)>=0?"on":"off"}">${s2 === "ERPNext" ? "Next / ERP" : s2}</span>`).join("");
   const first = rec.meters[0];
-  const extra = rec.meters.length > 1
-    ? `<div class="lk-meters"><span class="lk-cell" style="margin:0"><span>${t("lookupMeters")}</span></span>${rec.meters.map(m => `<span class="nid-chip">${esc(m.serial)}</span>`).join("")}</div>`
+  const mAttached = rec.meters.filter(m => m.mumsStatus && m.mumsCustomer);
+  const mUnassigned = rec.meters.filter(m => m.mumsStatus && !m.mumsCustomer);
+  const mUnknown = rec.meters.filter(m => !m.mumsStatus);
+  const chip = m => `<span class="nid-chip">${esc(m.serial)}</span>`;
+  const grp = (label, list, cls) => list.length
+    ? `<div class="lk-meters"><span class="lk-cell" style="margin:0"><span class="${cls || ""}">${label} · ${list.length}</span></span>${list.map(chip).join("")}</div>`
+    : "";
+  const extra = rec.meters.length
+    ? grp(t("mtrAttached"), mAttached) + grp(t("mtrUnassigned"), mUnassigned, "warnlbl") + grp(t("mtrUnknown"), mUnknown, "unklbl")
     : "";
   return `<div class="lkcard">
     <div class="lk-head">
       <div class="lk-av">${esc(init)}</div>
-      <div><div class="lk-name">${esc(nm)}</div><div class="lk-sub">${rec.erp ? esc(rec.erp) : "—"}</div></div>
+      <div><div class="lk-name">${esc(nm)}</div><div class="lk-sub">${erpCodeOf(rec) ? esc(erpCodeOf(rec)) : `<i class="nc">${t("noErpCode")}</i>`}</div></div>
       <div class="lk-srcs">${srcs}</div>
     </div>
     <div class="lk-grid">
       <div class="lk-cell"><span>${t("kNid")}</span><b>${esc(rec.nid)}</b></div>
       <div class="lk-cell"><span>${t("lookupMeter")}</span><b>${first ? esc(first.serial) : "—"}</b></div>
-      <div class="lk-cell"><span>${t("lookupEmail")}</span><b class="${rec.hasEmail ? "" : "no"}">${rec.hasEmail ? esc(rec.email) : t("lookupNoEmail")}</b></div>
+      <div class="lk-cell"><span>${t("lookupEmail")}</span><b class="${realEmail(rec.email) ? "" : "no"}">${realEmail(rec.email) ? esc(realEmail(rec.email)) : t("lookupNoEmail")}</b></div>
       <div class="lk-cell"><span>${t("lookupProject")}</span><b>${esc(rec.project)}</b></div>
     </div>
     ${extra}
@@ -4775,7 +4799,7 @@ function vLookup(){
     <div class="field" style="max-width:560px;margin-bottom:6px"><label>${t("fNid")}</label>
       <div class="row"><div class="grow"><input id="lk-nid" maxlength="14" placeholder="${t('fNidPh')}" style="direction:ltr;text-align:start" value="${esc(lookup.nid)}"></div>
       <button class="btn" id="lk-go" type="button">${t("lookupBtn")}</button></div>
-      <div class="hintline">${t("nidHint")}</div>
+      ${t("nidHint") ? `<div class="hintline">${t("nidHint")}</div>` : ""}
     </div>
     <div id="lk-res" style="margin-top:16px">${body}</div>
     <div class="hintline" style="margin-top:18px">ⓘ ${t("lookupDemo")}</div>
@@ -4817,7 +4841,7 @@ function vUpdate(){
       <div class="field"><label>${t("fNid")}</label>
         <div class="row"><div class="grow"><input id="u-nid" maxlength="14" placeholder="N015042403" style="direction:ltr;text-align:start" value="${esc(upd.nid)}"></div>
         <button class="btn ghost" id="u-fetch" type="button">${t("fetch")}</button></div>
-        <div class="hintline">${t("nidHint")}</div>
+        ${t("nidHint") ? `<div class="hintline">${t("nidHint")}</div>` : ""}
       </div>
       <div class="field"><label>${t("updType")}</label>
         <select id="u-type">
@@ -4836,8 +4860,8 @@ function updFields(c){
   return `
     <div class="cust"><div class="nm">${esc(nm)}</div>
       <div class="meta"><span>${t("kNid")}: <b style="direction:ltr;unicode-bidi:embed">${c.nid}</b></span>
-      <span>${t("project")}: <b>${esc(c.project)}</b></span>
-      <span>${t("kProperty")}: <b style="direction:ltr;unicode-bidi:embed">${esc(c.property)}</b></span></div></div>
+      <span>${t("project")}: ${c.project ? `<b>${esc(c.project)}</b>` : `<b><i class="nc">${t("srcEmptyShort")}</i></b>`}</span>
+      <span>${t("kProperty")}: ${c.property ? `<b style="direction:ltr;unicode-bidi:embed">${esc(c.property)}</b>` : `<b><i class="nc">${t("srcEmptyShort")}</i></b>`}</span></div></div>
     <div class="grid2">
       <div class="field"><label>${t("erpCode")}</label>
         <input value="${esc(c.erp)}" disabled class="${!isEmail && dirty ? "changed":""}" style="direction:ltr;text-align:start"></div>
@@ -4944,7 +4968,7 @@ const SRC_SYSTEMS = [
 const SRC_FIXTURES = {};
 
 const SRC_FIELDS = [["erp","fieldErp"],["email","fieldEmail"],["nameAr","fieldNameAr"],["nameEn","fieldNameEn"],["project","fieldProject"],["property","fieldProperty"]];
-let srcDemo = false;
+let srcDemo = false; /* never switched on from the UI */
 let srcCache = {};
 let srcBusy = false;
 const normNid = v => String(v || "").replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
@@ -5154,7 +5178,6 @@ function intelPanel(c){
     </div>` : "";
   return `<div class="intel">${head}
     <div class="srcbar">${chips}
-      <button class="btn ghost srcdemo ${srcDemo ? "on" : ""}" id="src-demo" type="button">${srcDemo ? t("srcDemoOff") : t("srcDemoOn")}</button>
       <button class="btn ghost" id="src-load" type="button" ${srcBusy ? "disabled" : ""}>${srcBusy ? t("srcLoading") : t("srcLoad")}</button>
     </div>
     ${srcDemo ? `<div class="demobanner">${t("srcDemo")} · ${t("srcDemoNote")}</div>` : ""}
@@ -5182,7 +5205,7 @@ function bindIntel(){
   const x = $("#fx-cancel");
   if(x) x.onclick = () => { upd.plan = null; render(); };
   const d = $("#src-demo");
-  if(d) d.onclick = () => { srcDemo = !srcDemo; upd.plan = null; if(srcDemo && upd.cust) loadSources(upd.cust.nid); else { srcCache = {}; render(); } };
+  /* sample-data control removed: nothing fake is reachable from the UI */
   const l = $("#src-load");
   if(l) l.onclick = () => { if(upd.cust) loadSources(upd.cust.nid); };
   document.querySelectorAll("[data-pick]").forEach(sel => {
