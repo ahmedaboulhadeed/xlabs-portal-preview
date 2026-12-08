@@ -2914,10 +2914,15 @@ const DASH_COLORS = ["#0891b2", "#d97706", "#7c3aed", "#e11d48", "#059669", "#db
 async function loadDashBars(){
   const ty = [];
   for(const x of DASH_TYPES) ty.push(await sbCount("meters?select=nid&utility_type=eq." + x[0]));
-  const tyTotal = ty.reduce((n, x) => n + (x || 0), 0);
+  const tySum = ty.reduce((n, x) => n + (x || 0), 0);
+  /* meters with no utility type get their own bar, so the panel total equals the
+     meters tile instead of falling two short */
+  const tyRest = DASH && DASH.meters !== null ? DASH.meters - tySum : 0;
+  const tyTotal = tySum + (tyRest > 0 ? tyRest : 0);
   if(tyTotal > 0){
     TYPE_BARS.length = 0;
     ty.forEach((n, i) => { if(n) TYPE_BARS.push({ nm: DASH_TYPES[i][1], v: n, pct: Math.round(n / tyTotal * 100), c: DASH_COLORS[i % DASH_COLORS.length] }); });
+    if(tyRest > 0) TYPE_BARS.push({ nm: lang === "ar" ? "غير محدد" : "Unspecified", v: tyRest, pct: Math.round(tyRest / tyTotal * 100), c: "#64748b" });
     TOPT = TYPE_BARS.reduce((a, b) => b.v > a.v ? b : a);
     SUCC_TOTAL = tyTotal;
   }
@@ -3348,16 +3353,19 @@ function ldScene(){
 }
 function fixLandingNumbers(){
   if(!DASH) return;
+  /* only the two figures we actually count are shown; the rest become a dash
+     rather than a leftover sample number */
   const chips = document.querySelectorAll(".ld-chip em");
   if(chips[0]) chips[0].textContent = numOr(DASH.customers);
-  if(chips[1]) chips[1].textContent = numOr(DASH.meters);
-  if(chips[2]) chips[2].textContent = numOr(DASH.compare);
+  if(chips[1]) chips[1].textContent = "—";
+  if(chips[2]) chips[2].textContent = "—";
   const bs = document.querySelectorAll(".ld-stats .ld-stat b");
   if(bs[0]) bs[0].textContent = numOr(DASH.meters);
   if(bs[1]) bs[1].textContent = numOr(DASH.customers);
-  if(bs[2]) bs[2].textContent = numOr(DASH.compare);
+  if(bs[2]) bs[2].textContent = "—";
 }
 function bindLanding(){
+  try { fixLandingNumbers(); } catch(e) {}
   const sc = document.getElementById("ldScene");
   if(!sc || SNAP) return;
   let raf = 0;
