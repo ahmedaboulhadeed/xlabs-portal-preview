@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "47";
+  var BUILD = "44";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -675,18 +675,12 @@ tr.row-new{animation:rowInNew .62s cubic-bezier(.16,1,.3,1) both}
 @keyframes orbB2{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-80px,-38px,0) scale(1.1)}}
 [data-theme="dark"] .orb{opacity:.5}
 /* --- KPI cards --- */
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(198px,1fr));gap:11px;margin-bottom:13px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:13px}
 @media(max-width:1250px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:720px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:430px){.kpis{grid-template-columns:minmax(0,1fr)}}
 .kpi{position:relative;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:13px 14px;overflow:hidden;transition:transform .4s cubic-bezier(.22,.8,.28,1),box-shadow .3s,border-color .3s}
 [data-theme="light"] .kpi{box-shadow:0 6px 20px rgba(15,39,68,.05)}
 .kpi::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--c),color-mix(in srgb,var(--c) 20%,transparent))}
-.kpi.na{border-style:dashed;border-color:color-mix(in srgb,var(--c) 38%,var(--border))}
-.kpi.na::before{opacity:.45}
-.kpi-nav{color:color-mix(in srgb,var(--c) 55%,#64748b)}
-.kdelta.na{color:color-mix(in srgb,#475569 70%,#0b1a2e);background:color-mix(in srgb,#64748b 12%,#ffffff);border-color:color-mix(in srgb,#64748b 34%,transparent)}
-[data-theme="dark"] .kdelta.na{color:#c7d2e0;background:color-mix(in srgb,#64748b 26%,#0b1a2e);border-color:color-mix(in srgb,#94a3b8 40%,transparent)}
 .kpi::before{animation:kpiEdge 4.2s ease-in-out infinite}
 @keyframes kpiEdge{0%,100%{opacity:.62;filter:brightness(.9)}50%{opacity:1;filter:brightness(1.5)}}
 .kpi::after{content:"";position:absolute;inset-inline-end:-46px;top:-46px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c) 32%,transparent),transparent 70%);opacity:.55;pointer-events:none}
@@ -3004,15 +2998,10 @@ const DASH_PROJECTS_ALL = ["Gardenia Station FM - 40020","Gardenia Water Network
    distinct values, and the SQL endpoint we hold is read-only so no aggregate function
    can be created; this figure is the source aggregate over the same export. */
 const PROPERTIES_DISTINCT = 43787;
-let SITE = { kiosk: null, prop: null, proj: null, projMeters: null, perProj: {}, started: false };
+let SITE = { kiosk: null, prop: null, proj: null, projMeters: null, started: false };
 async function loadSite(){
   try{
-    SITE.kiosk = await sbCount("meters?select=nid&kiosk=not.is.null", 2);
-    for(let k = 0; k < 5 && SITE.kiosk === null; k++){
-      await new Promise(res => setTimeout(res, 4000));
-      SITE.kiosk = await sbCount("meters?select=nid&kiosk=not.is.null", 2);
-      try { render(); } catch(e) {}
-    }
+    SITE.kiosk = await sbCount("meters?select=nid&kiosk=not.is.null", 6);
     SITE.prop = await sbCount("meters?select=nid&unit_name=not.is.null");
 
   }catch(e){ console.warn("site counts unavailable", e && e.message); }
@@ -3037,20 +3026,10 @@ async function loadDashBars(){
   }
   /* the twelve project counts go out together: run one after another they were still
      landing when the tiles first painted, which left the project tile on a dash */
-  const projCount = nm => sbCount("meters?select=nid&project=eq." + encodeURIComponent(nm));
-  const pjAll = await Promise.all(DASH_PROJECTS_ALL.map(projCount));
-  /* the sign-in burst can knock a few of these over; a quiet second pass after the burst
-     is enough, and it beats leaving a card on a dash */
-  for(let pass = 0; pass < 2 && pjAll.some(c => c === null); pass++){
-    await new Promise(res => setTimeout(res, 3000));
-    for(let i = 0; i < pjAll.length; i++){
-      if(pjAll[i] === null) pjAll[i] = await projCount(DASH_PROJECTS_ALL[i]);
-    }
-  }
+  const pjAll = await Promise.all(DASH_PROJECTS_ALL.map(nm =>
+    sbCount("meters?select=nid&project=eq." + encodeURIComponent(nm))));
   const pj = DASH_PROJECTS.map(nm => pjAll[DASH_PROJECTS_ALL.indexOf(nm)]);
   const known = pjAll.filter(c => c !== null);
-  SITE.perProj = {};
-  DASH_PROJECTS_ALL.forEach((nm, i) => { SITE.perProj[nm] = pjAll[i]; });
   SITE.proj = known.length === DASH_PROJECTS_ALL.length ? known.filter(c => c > 0).length : null;
   SITE.projMeters = SITE.proj === null ? null : known.reduce((n, c) => n + c, 0);
   try { render(); } catch(e) {}
@@ -3071,16 +3050,14 @@ async function loadDash(){
   const mt = await sbCount("meters?select=nid&limit=1");
   const tk = await sbCount("tickets?select=id&limit=1");
   const ch = await sbCount("charges?select=id&limit=1");
-  const sum = await sbGet("field_compare_summary?select=entity_type,field,verdict,n").catch(() => null);
+  const sum = await sbGet("field_compare_summary?select=entity_type,field,verdict,n").catch(() => []);
   setTimeout(() => { loadDashBars(); }, 300);
   if(cu === null && mt === null) return null;
-  /* a failed summary read must not read as a comparison of zero */
-  const sumOk = Array.isArray(sum) && sum.length > 0;
-  const rows = Array.isArray(sum) ? sum : [];
+  const rows = sum || [];
   const pick = (et, f, v) => rows.filter(r => r.entity_type === et && (!f || r.field === f) && (!v || r.verdict === v)).reduce((n, r) => n + (r.n || 0), 0);
   DASH = {
     customers: cu, meters: mt, tickets: tk, charges: ch,
-    compare: sumOk ? rows.reduce((n, r) => n + (r.n || 0), 0) : null,
+    compare: rows.reduce((n, r) => n + (r.n || 0), 0),
     no_email: pick("customer", "email", "missing_both"),
     cust_diff: pick("customer", null, "differs"),
     cust_match: pick("customer", null, "match"),
@@ -3979,30 +3956,6 @@ const PORTAL_STATS = [
   {ic:"charge",   v:null, lbl:["شحنة","Charges"],             cap:["عمليات البورتال","portal operations"],     c:"#e11d48"}
 ];
 const lblOf = x => Array.isArray(x) ? (lang === "ar" ? x[0] : x[1]) : t(x);
-/* one card per figure, each carrying its own source line. Two figures exist in Next but
-   not in the data we hold, so they are marked unavailable with the reason instead of
-   showing a zero. */
-const kpiCards = () => {
-  const pv = nm => (SITE.perProj && SITE.perProj[nm] != null) ? SITE.perProj[nm] : null;
-  const dv = k => (DASH && DASH[k] != null) ? DASH[k] : null;
-  return [
-    {v: dv("customers"),            lbl:["عميل","Customers"],                 cap:["تصدير Next","Next export"], c:"#0d9488", ic:"customer"},
-    {v: PROPERTIES_DISTINCT,        lbl:["عقار/وحدة","Properties"],           cap:["تصدير Next","Next export"], c:"#0891b2", ic:"property"},
-    {na:["مفيش حقل للحالة المعلقة في البيانات اللي عندنا","no pending-status field in the data we hold"],
-                                    lbl:["عدادات معلقة","Pending meters"],     cap:["غير متاح","unavailable"],   c:"#64748b", ic:"gear"},
-    {v: dv("meters"),               lbl:["عداد","Meters"],                   cap:["تصدير Next","Next export"], c:"#2563eb", ic:"meter"},
-    {v: pv("Taj City FM - 40014"),  lbl:["عدادات في Taj City","Meters in Taj City"], cap:["تصدير Next","Next export"], c:"#7c3aed", ic:"grid"},
-    {v: pv("Narges and Yasmin FM - 40026"), lbl:["عدادات في Narges وYasmin","Meters in Narges and Yasmin"], cap:["تصدير Next","Next export"], c:"#0d9488", ic:"grid"},
-    {na:["مفيش مشروع Wesal في البيانات اللي عندنا","no Wesal project in the data we hold"],
-                                    lbl:["عدادات كهرباء في Wesal","Electric meters in Wesal"], cap:["غير متاح","unavailable"], c:"#64748b", ic:"gear"},
-    {v: pv("Gardenia Water Network FM - 40021"), lbl:["عدادات مياه في Gardenia","Water meters in Gardenia"], cap:["تصدير Next","Next export"], c:"#0891b2", ic:"meter"},
-    {v: pv("Gardenia Station FM - 40020"), lbl:["عدادات كهرباء في Gardenia","Electric meters in Gardenia"], cap:["تصدير Next","Next export"], c:"#d97706", ic:"meter"},
-    {v: SITE.kiosk,                 lbl:["كشك","Kiosks"],                     cap:["تصدير Next","Next export"], c:"#7c3aed", ic:"grid"},
-    {v: SITE.proj,                  lbl:["مشروع","Projects"],                 cap:["تصدير Next","Next export"], c:"#d97706", ic:"project"},
-    {v: dv("compare"),              lbl:["مقارنة حقل","Field comparisons"],   cap:["MUMS مقابل Next","MUMS vs Next"], c:"#d97706", ic:"shield"},
-    {v: dv("charges"),              lbl:["شحنة","Charges"],                   cap:["عمليات البورتال","portal operations"], c:"#e11d48", ic:"charge"}
-  ];
-};
 /* the three figures he circled, as tiles in the same row as the headline counts */
 const KPI_EXTRA = [
   {ic:"grid",     get v(){ return SITE.kiosk; },  lbl:["كشك","Kiosks"],            cap:["تصدير Next","Next export"], c:"#7c3aed"},
@@ -4323,11 +4276,11 @@ function vDashboard(){
     {k:"stNoEmail", v:noEmail, c:"#7c3aed"}
   ];
   return `<div class="greet rise"><h1>${t("greet")}، <span class="grad">${cuName()}</span></h1><p>${t("greetSub")}</p></div>
-  <div class="kpis">${kpiCards().map((p,i) => `
-    <div class="kpi tilt rise d${(i % 6) + 1}${p.na ? " na" : ""}" style="--c:${p.c}">
-      <div class="kpi-top"><span class="kpi-ic">${icon(p.ic)}</span><span class="kpi-tr">${p.na ? '<span class="kdelta na">' + BI("غير متاح","unavailable") + '</span>' : (p.v === null ? "" : '<span class="kdelta up">' + BI("مباشر","live") + '</span>')}</span></div>
-      <div class="kpi-v">${p.na ? '<span class="kpi-nav">—</span>' : (p.v === null ? '<span>—</span>' : '<span data-count="' + p.v + '">0</span>')}<em>${lblOf(p.lbl)}</em></div>
-      <div class="kpi-k">${p.na ? lblOf(p.na) : lblOf(p.cap)}</div>
+  <div class="kpis">${KPI_EXTRA.concat(PORTAL_STATS).map((p,i) => `
+    <div class="kpi tilt rise d${i+1}" style="--c:${p.c}">
+      <div class="kpi-top"><span class="kpi-ic">${icon(p.ic)}</span><span class="kpi-tr">${p.v === null ? "" : '<span class="kdelta up">' + BI("مباشر","live") + '</span>'}</span></div>
+      <div class="kpi-v">${p.v === null ? '<span>—</span>' : '<span data-count="' + p.v + '">0</span>'}<em>${lblOf(p.lbl)}</em></div>
+      <div class="kpi-k">${lblOf(p.cap)}</div>
     </div>`).join("")}
   </div>
   <div class="tstrip rise d2">${strip.map(x => `<div class="tchip" style="--c:${x.c}"><span class="d"></span><b>${x.v}</b>${t(x.k)}</div>`).join("")}</div>
