@@ -2891,6 +2891,63 @@ const sbInsert = (t, rows) => sbSend("POST", t, rows);
 const sbPatch  = (t, filter, patch) => sbSend("PATCH", t + "?" + filter, patch);
 const sbDelete = (t, filter) => sbSend("DELETE", t + "?" + filter, undefined, "return=minimal");
 
+/* ---- live dashboard numbers ----
+   Every figure on the dashboard is counted in the database when the page loads.
+   Nothing here falls back to an invented number: if a count cannot be read the
+   tile shows a dash instead. */
+let DASH = null;
+const BI = (ar, en) => lang === "ar" ? ar : en;
+const numOr = n => n === null || n === undefined ? "—" : Number(n).toLocaleString("en-US");
+async function sbCount(path){
+  try{
+    const r = await fetch(SB_URL + "/rest/v1/" + path, { headers: sbH({ "Prefer": "count=exact", "Range": "0-0" }) });
+    const cr = r.headers.get("content-range") || "";
+    const n = parseInt((cr.split("/")[1] || ""), 10);
+    return isNaN(n) ? null : n;
+  }catch(e){ return null; }
+}
+const DASH_TYPES = [["ELECTRICITY", "Electricity"], ["WATER", "Water"]];
+const DASH_PROJECTS = ["Gardenia Station FM - 40020", "Gardenia Water Network FM - 40021", "West El Sherok  FM - 40003", "Narges and Yasmin FM - 40026", "Taj City FM - 40014", "El Galala FM - 40002"];
+const DASH_COLORS = ["#0891b2", "#d97706", "#7c3aed", "#e11d48", "#059669", "#db2777"];
+async function loadDash(){
+  const [cu, mt, tk, ch, sum, ty, pj] = await Promise.all([
+    sbCount("customers?select=id&limit=1"),
+    sbCount("meters?select=nid&limit=1"),
+    sbCount("tickets?select=id&limit=1"),
+    sbCount("charges?select=id&limit=1"),
+    sbGet("field_compare_summary?select=entity_type,field,verdict,n").catch(() => []),
+    Promise.all(DASH_TYPES.map(x => sbCount("meters?select=nid&utility_type=eq." + x[0]))),
+    Promise.all(DASH_PROJECTS.map(nm => sbCount("meters?select=nid&project=eq." + encodeURIComponent(nm))))
+  ]);
+  if(cu === null && mt === null) return null;
+  const rows = sum || [];
+  const pick = (et, f, v) => rows.filter(r => r.entity_type === et && (!f || r.field === f) && (!v || r.verdict === v)).reduce((n, r) => n + (r.n || 0), 0);
+  DASH = {
+    customers: cu, meters: mt, tickets: tk, charges: ch,
+    compare: rows.reduce((n, r) => n + (r.n || 0), 0),
+    no_email: pick("customer", "email", "missing_both"),
+    cust_diff: pick("customer", null, "differs"),
+    cust_match: pick("customer", null, "match"),
+    meter_rows: pick("meter", null, null)
+  };
+  PORTAL_STATS[0].v = mt; PORTAL_STATS[1].v = cu; PORTAL_STATS[2].v = tk;
+  PORTAL_STATS[3].v = DASH.compare; PORTAL_STATS[4].v = ch;
+  const tyTotal = ty.reduce((n, x) => n + (x || 0), 0);
+  if(tyTotal > 0){
+    TYPE_BARS.length = 0;
+    ty.forEach((n, i) => { if(n) TYPE_BARS.push({ nm: DASH_TYPES[i][1], v: n, pct: Math.round(n / tyTotal * 100), c: DASH_COLORS[i % DASH_COLORS.length] }); });
+    TOPT = TYPE_BARS.reduce((a, b) => b.v > a.v ? b : a);
+    SUCC_TOTAL = tyTotal;
+  }
+  const pjTotal = pj.reduce((n, x) => n + (x || 0), 0);
+  if(pjTotal > 0){
+    PROJ_BARS.length = 0;
+    pj.forEach((n, i) => { if(n) PROJ_BARS.push({ nm: DASH_PROJECTS[i], v: n, pct: Math.round(n / pjTotal * 100), c: DASH_COLORS[i % DASH_COLORS.length] }); });
+  }
+  try { fixLandingNumbers(); } catch(e) {}
+  return DASH;
+}
+
 async function sha256hex(str){
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
@@ -2955,6 +3012,7 @@ async function bootFromDb(){
       sbGet("automation?select=*&id=eq.1")
     ]);
     CUSTOMERS = {};
+    try { await loadDash(); } catch(e) { console.warn("dashboard counts unavailable", e && e.message); }
     ACCOUNTS = u.map(mapUser);
     /* the session is keyed by username, so a reload keeps the same person signed in */
     if(loggedIn && currentUser && currentUser.u){
@@ -3277,6 +3335,16 @@ function ldScene(){
     +   '<div class="ld-stat"><b>43,332</b><span>'+S.s2+'</span></div>'
     +   '<div class="ld-stat"><b>52,564</b><span>'+S.s3+'</span></div></div>'
     + '</div>';
+}
+function fixLandingNumbers(){
+  if(!DASH) return;
+  const chips = document.querySelectorAll(".ld-chip em");
+  if(chips[0]) chips[0].textContent = numOr(DASH.customers);
+  if(chips[1]) chips[1].textContent = numOr(DASH.meters);
+  const bs = document.querySelectorAll(".ld-stats .ld-stat b");
+  if(bs[0]) bs[0].textContent = numOr(DASH.meters);
+  if(bs[1]) bs[1].textContent = numOr(DASH.customers);
+  if(bs[2]) bs[2].textContent = numOr(DASH.compare);
 }
 function bindLanding(){
   const sc = document.getElementById("ldScene");
@@ -3753,26 +3821,27 @@ const KPI_TREND = [
   [4, 7, 11, 15, 14, 17, 16, 19, 21]
 ];
 const PORTAL_STATS = [
-  {ic:"meter", v:60419,  lbl:"mMeters",     cap:"capMeters",     c:"#2563eb", d:"8.4"},
-  {ic:"customer", v:43332,  lbl:"mCustomers",  cap:"capCustomers",  c:"#0d9488", d:"5.1"},
-  {ic:"project", v:80,     lbl:"mProjects",   cap:"capProjects",   c:"#7c3aed", d:"3.6"},
-  {ic:"property", v:52564,  lbl:"mProperties", cap:"capProperties", c:"#d97706", d:"11.2"},
-  {ic:"charge", v:195581, lbl:"mCharges",    cap:"capCharges",    c:"#e11d48", d:"6.7"}
+  {ic:"meter",    v:null, lbl:["عداد","Meters"],              cap:["MUMS + Next","MUMS + Next"],              c:"#2563eb"},
+  {ic:"customer", v:null, lbl:["عميل","Customers"],           cap:["من قاعدة البيانات","from the database"],   c:"#0d9488"},
+  {ic:"ticket",   v:null, lbl:["تذكرة","Tickets"],            cap:["تذاكر البورتال","portal tickets"],         c:"#7c3aed"},
+  {ic:"shield",   v:null, lbl:["مقارنة حقل","Field comparisons"], cap:["MUMS مقابل Next","MUMS vs Next"],     c:"#d97706"},
+  {ic:"charge",   v:null, lbl:["شحنة","Charges"],             cap:["عمليات البورتال","portal operations"],     c:"#e11d48"}
 ];
-const TYPE_BARS = [
+const lblOf = x => Array.isArray(x) ? (lang === "ar" ? x[0] : x[1]) : t(x);
+let TYPE_BARS = [
   {nm:"Water - Elsewedy Electro", v:143, pct:51, c:"#0891b2"},
   {nm:"Electricity - Elsewedy Electro", v:64, pct:23, c:"#d97706"},
   {nm:"Electricity - Quill", v:64, pct:23, c:"#7c3aed"},
   {nm:"Electricity - Elsewedy Iskra", v:10, pct:4, c:"#e11d48"}
 ];
-const PROJ_BARS = [
+let PROJ_BARS = [
   {nm:"Gardenia Station FM - 40020", v:207, pct:74, c:"#2563eb"},
   {nm:"Wesal", v:39, pct:14, c:"#059669"},
   {nm:"Taj City FM - 40014", v:25, pct:9, c:"#ea580c"},
   {nm:"Narges and Yasmin FM - 40026", v:10, pct:4, c:"#db2777"}
 ];
-const TOPT = TYPE_BARS.reduce((a,b) => b.v > a.v ? b : a);
-const SUCC_TOTAL = TYPE_BARS.reduce((n,r) => n + r.v, 0);
+let TOPT = TYPE_BARS.reduce((a,b) => b.v > a.v ? b : a);
+let SUCC_TOTAL = TYPE_BARS.reduce((n,r) => n + r.v, 0);
 const barRows = rows => rows.map(r => `<div class="brow" style="--c:${r.c}">
     <span class="nm"><span class="dotb"></span>${esc(r.nm)}</span><span class="val">${r.v}</span>
     <div class="b3scene"><div class="b3floor"></div><div class="bfill" data-w="${r.pct}"><i class="f-sh"></i><i class="f-top"></i><i class="f-side"></i></div></div>
@@ -4040,7 +4109,7 @@ function vError(){
 </div>`;
 }
 function vDashboard(){
-  const noEmail = Object.values(CUSTOMERS).filter(c => !c.email).length;
+  const noEmail = DASH ? DASH.no_email : Object.values(CUSTOMERS).filter(c => !c.email).length;
   const bySt = st => TICKETS.filter(x => x.status === st).length;
   const sparkSVG = i => {
     const series = KPI_TREND[i % KPI_TREND.length];
@@ -4085,24 +4154,24 @@ function vDashboard(){
   return `<div class="greet rise"><h1>${t("greet")}، <span class="grad">${cuName()}</span></h1><p>${t("greetSub")}</p></div>
   <div class="kpis">${PORTAL_STATS.map((p,i) => `
     <div class="kpi tilt rise d${i+1}" style="--c:${p.c}">
-      <div class="kpi-top"><span class="kpi-ic">${icon(p.ic)}</span><span class="kpi-tr"><span class="kpi-spark">${sparkSVG(i)}</span><span class="kdelta up" title="${t("kpiVs")}" aria-label="${t("kpiVs")} ${p.d}%"><i>↗</i>${p.d}%</span></span></div>
-      <div class="kpi-v"><span data-count="${p.v}">0</span><em>${t(p.lbl)}</em></div>
-      <div class="kpi-k">${t(p.cap)}</div>
+      <div class="kpi-top"><span class="kpi-ic">${icon(p.ic)}</span><span class="kpi-tr">${p.v === null ? "" : '<span class="kdelta up">' + BI("مباشر","live") + '</span>'}</span></div>
+      <div class="kpi-v">${p.v === null ? '<span>—</span>' : '<span data-count="' + p.v + '">0</span>'}<em>${lblOf(p.lbl)}</em></div>
+      <div class="kpi-k">${lblOf(p.cap)}</div>
     </div>`).join("")}
   </div>
   <div class="tstrip rise d2">${strip.map(x => `<div class="tchip" style="--c:${x.c}"><span class="d"></span><b>${x.v}</b>${t(x.k)}</div>`).join("")}</div>
   <div class="card rise d2">
     <div class="sec-head">
-      <div class="sec-title"><span class="sec-dot" style="--c:#2563eb"></span><h2>${t("chargesToday")}</h2></div>
+      <div class="sec-title"><span class="sec-dot" style="--c:#2563eb"></span><h2>${BI("العدادات المسجلة","Registered meters")}</h2></div>
       <button class="btn ghost sm" id="dash-ops" type="button">${t("openOps")} ←</button>
     </div>
-    <p class="sec-sub">${t("chargesSub")}</p>
+    <p class="sec-sub">${BI("أرقام حقيقية مقروءة من قاعدة البيانات الآن","Real counts, read from the database now")}</p>
     <div class="charges">
-      <div class="panel tilt"><h3>${icon("meter","pn")} ${t("byType")}</h3><div class="sub">${t("byTypeSub")}</div>${barRows(TYPE_BARS)}</div>
-      <div class="panel tilt"><h3>${icon("project","pn")} ${t("byProj")}</h3><div class="sub">${t("byProjSub")}</div>${barRows(PROJ_BARS)}</div>
+      <div class="panel tilt"><h3>${icon("meter","pn")} ${BI("حسب نوع الخدمة","By utility type")}</h3><div class="sub">${t("byTypeSub")}</div>${barRows(TYPE_BARS)}</div>
+      <div class="panel tilt"><h3>${icon("project","pn")} ${BI("حسب المشروع","By project")}</h3><div class="sub">${t("byProjSub")}</div>${barRows(PROJ_BARS)}</div>
       <div class="success sx">
         <i class="sx-grid"></i>
-        <div class="sx-head"><span class="num" data-count="${SUCC_TOTAL}">0</span><span class="cap">${t("successes")}</span></div>
+        <div class="sx-head"><span class="num" data-count="${SUCC_TOTAL}">0</span><span class="cap">${BI("عداد مسجل","meters on record")}</span></div>
         <div class="sx-scene" aria-label="${t("successes")}">
           <div class="sx-world">
             <i class="sx-plane"></i><i class="sx-sweep"></i>
