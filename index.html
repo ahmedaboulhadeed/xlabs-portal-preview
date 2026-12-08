@@ -7,13 +7,17 @@
 <meta http-equiv="pragma" content="no-cache">
 <style>/* a cached copy must not paint old numbers: it shows the gate until the build matches */
 html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!important}
+.mumsdet{margin:12px 0 4px;overflow-x:auto}
+.mumstbl{width:100%;border-collapse:collapse;font-size:11.5px}
+.mumstbl th{text-align:start;font-size:10px;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line)}
+.mumstbl td{padding:6px 8px;border-bottom:1px solid var(--line-soft);white-space:nowrap}
 </style>
 <script>
 /* build guard: runs before anything paints. If this file came out of the browser
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "68";
+  var BUILD = "69";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2326,8 +2330,10 @@ function recFromRow(nid, row){
     nameEn: row.name_en || "", nameAr: row.name_ar || "",
     erp: row.erp || "", project: row.project || "", property: row.property || "",
     email: row.email || "", hasEmail: !!row.email,
+    mumsEmail: row.mums_email || "", mumsErpCode: row.mums_erp_code || "", mumsId: row.mums_id || "",
     meters: (row.meters || []).map(m => ({serial: m.serial, meterId: m.meter_id || "", type: m.mtype || "", brand: m.brand || "",
-      mumsStatus: m.mums_status || "", mumsCustomer: m.mums_customer_name || ""})),
+      mumsStatus: m.mums_status || "", mumsCustomer: m.mums_customer_name || "", mumsUnit: m.mums_unit || "",
+      mumsErpCode: m.mums_erp_code || ""})),
     sources: sources,
     issue: issueFromRow(row)
   };
@@ -2353,6 +2359,11 @@ async function lookupCustomer(nid){
         const by = {}; (ms || []).forEach(m => { by[m.serial] = m; });
         recs.forEach(r => r.meters.forEach(m => { const x = by[m.serial];
           if(x){ m.mumsStatus = x.mums_status || ""; m.mumsCustomer = x.mums_customer_name || ""; } }));
+        /* the MUMS payload itself: warehouse, property, the assigned flag and the
+           hardware fields, read from the raw MUMS table so nothing is inferred */
+        const raw = await sbSend("GET", "mums_meters_raw?select=serial,type,status,erp_code,warehouse,property_name,assigned,sim,modem,model&serial=in.(" + serials.join(",") + ")");
+        const byRaw = {}; (raw || []).forEach(x => { byRaw[x.serial] = x; });
+        recs.forEach(r => r.meters.forEach(m => { m.mums = byRaw[m.serial] || null; }));
       }
     }catch(e){ /* leave the status blank: the UI then says the MUMS status was not read */ }
     const rec = recs[0];
@@ -2369,6 +2380,12 @@ const isPlaceholderEmail = v => /@test\.com$/i.test(String(v || "").trim());
 const realEmail = v => isPlaceholderEmail(v) ? "" : String(v || "");
 /* the export puts the customer NAME in the erp column: that is not an ERP code */
 const isNameNotCode = v => /[\u0600-\u06FF]/.test(String(v || ""));
+const emailProvenance = rec => {
+  const em = String((rec && rec.email) || "").trim();
+  if(!em) return { v:"", src:"", gen:false };
+  const fromMums = String((rec && rec.mumsEmail) || "").trim() === em;
+  return { v: em, src: fromMums ? "MUMS" : "Next export", gen: isPlaceholderEmail(em) };
+};
 const erpCodeOf = c => { const v = String((c && c.erp) || "").trim(); return isNameNotCode(v) ? "" : v; };
 let lookup = {nid:"", state:"idle", rec:null};
 
@@ -2380,7 +2397,7 @@ const I21 = {
     lookupNotFound:"No customer on the portal matches this National ID.",
     lookupMeter:"Meter serial", lookupEmail:"Email", lookupProject:"Project",
     lookupHasEmail:"On file", lookupNoEmail:"No email on record",
-    lookupMeters:"All meters", lookupOpen:"Create ticket for this customer",
+    lookupMeters:"All meters", notInMums:"not recorded in MUMS", mType:"Type", mStatus:"Status", mUnit:"Unit / property", mWh:"Warehouse", mAssigned:"Assigned", mSim:"SIM", mModem:"Modem", mModel:"Model", lookupOpen:"Create ticket for this customer",
     lookupDemo:"Demo data only. Records come from the local sample set until the live API is connected."
   },
   ar:{
@@ -2390,7 +2407,7 @@ const I21 = {
     lookupNotFound:"مفيش عميل على البورتال بالرقم القومي ده.",
     lookupMeter:"سيريال العداد", lookupEmail:"الإيميل", lookupProject:"المشروع",
     lookupHasEmail:"موجود", lookupNoEmail:"مفيش إيميل مسجل",
-    lookupMeters:"كل العدادات", lookupOpen:"أنشئ تيكت للعميل ده",
+    lookupMeters:"كل العدادات", notInMums:"مش مسجل في MUMS", mType:"النوع", mStatus:"الحالة", mUnit:"الوحدة/العقار", mWh:"المخزن", mAssigned:"مسند", mSim:"SIM", mModem:"مودم", mModel:"الموديل", lookupOpen:"أنشئ تيكت للعميل ده",
     lookupDemo:"بيانات تجريبية فقط. السجلات من عينة محلية لحد ما الـ API الحقيقي يتربط."
   }
 };
@@ -4821,11 +4838,24 @@ function lookupCard(rec){
     </div>
     <div class="lk-grid">
       <div class="lk-cell"><span>${t("kNid")}</span><b>${esc(rec.nid)}</b></div>
-      <div class="lk-cell"><span>${t("lookupMeter")}</span><b>${first ? esc(first.serial) : "—"}</b></div>
-      <div class="lk-cell"><span>${t("lookupEmail")}</span><b class="${rec.email ? "" : "no"}">${rec.email ? esc(rec.email) : t("lookupNoEmail")}${isPlaceholderEmail(rec.email) ? ` <i class="nc">· ${t("genEmail")}</i>` : ""}</b></div>
+      <div class="lk-cell"><span>${t("lookupMeters")}</span><b>${rec.meters.length}</b></div>
+      ${(() => { const em = emailProvenance(rec); return `<div class="lk-cell"><span>${t("lookupEmail")}</span><b class="${em.v ? "" : "no"}">${em.v ? esc(em.v) + ` <i class="nc">· ${esc(em.src)}${em.gen ? " · " + t("genEmail") : ""}</i>` : t("lookupNoEmail")}</b></div>`; })()}
       <div class="lk-cell"><span>${t("lookupProject")}</span><b>${esc(rec.project)}</b></div>
     </div>
     ${extra}
+    ${rec.meters.length ? `<div class="mumsdet"><table class="mumstbl"><thead><tr>
+      <th>${t("kSerial")}</th><th>${t("mType")}</th><th>${t("mStatus")}</th><th>${t("erpCode")}</th>
+      <th>${t("mUnit")}</th><th>${t("mWh")}</th><th>${t("mAssigned")}</th>
+      <th>${t("mSim")}</th><th>${t("mModem")}</th><th>${t("mModel")}</th></tr></thead><tbody>
+      ${rec.meters.slice().sort((a,b) => String(a.serial).localeCompare(String(b.serial))).map(m => {
+        const u = m.mums || {};
+        const v = x => (x === null || x === undefined || x === "") ? `<i class="nc">${t("notInMums")}</i>` : esc(x);
+        return `<tr><td class="mono">${esc(m.serial)}</td><td>${v(u.type || m.type)}</td><td>${v(u.status || m.mumsStatus)}</td>
+          <td class="mono">${v(u.erp_code || m.mumsErpCode)}</td><td>${v(u.property_name || m.mumsUnit)}</td><td>${v(u.warehouse)}</td>
+          <td>${u.assigned === true ? "✓" : (u.assigned === false ? "—" : v(""))}</td>
+          <td class="mono">${v(u.sim)}</td><td class="mono">${v(u.modem)}</td><td>${v(u.model)}</td></tr>`;
+      }).join("")}
+    </tbody></table></div>` : ""}
     <div class="lk-foot"><button class="btn" id="lk-open" type="button">${t("lookupOpen")}</button></div>
   </div>`;
 }
