@@ -1779,7 +1779,7 @@ input::-moz-selection,textarea::-moz-selection{background:var(--sel-bg);color:va
  border:1px solid color-mix(in srgb,var(--accent) 38%,var(--border));box-shadow:0 22px 50px -22px color-mix(in srgb,var(--accent) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.12)}
 [data-theme=light] .success.sx{background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--accent) 16%,#fff),#fff 66%),linear-gradient(170deg,#fff,#f3f6ff)}
 .success.sx::after{display:none}
-.sx-grid{position:absolute;inset:0;z-index:-1;opacity:.5;background-image:linear-gradient(color-mix(in srgb,var(--accent) 14%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--accent) 14%,transparent) 1px,transparent 1px);background-size:26px 26px;-webkit-mask-image:radial-gradient(90% 80% at 50% 70%,#000,transparent);mask-image:radial-gradient(90% 80% at 50% 70%,#000,transparent)}
+.sx-grid{position:absolute;inset:0;z-index:-1;opacity:.8;background-image:linear-gradient(color-mix(in srgb,var(--accent) 14%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--accent) 14%,transparent) 1px,transparent 1px);background-size:26px 26px;-webkit-mask-image:radial-gradient(115% 95% at 50% 72%,#000 30%,transparent);mask-image:radial-gradient(115% 95% at 50% 72%,#000 30%,transparent)}
 .sx-head{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
 .sx-head .num{position:relative;font-size:54px;font-weight:900;line-height:1;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,var(--ink) 30%,color-mix(in srgb,var(--accent) 70%,var(--ink)));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 18px color-mix(in srgb,var(--accent) 45%,transparent))}
 .sx-head .cap{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--muted)}
@@ -2929,7 +2929,7 @@ async function loadDashBars(){
     pj.forEach((n, i) => { if(n) PROJ_BARS.push({ nm: DASH_PROJECTS[i], v: n, pct: Math.round(n / pjTotal * 100), c: DASH_COLORS[i % DASH_COLORS.length] }); });
   }
   if(DASH) DASH.bars = true;
-  if(typeof view !== "undefined" && view === "dashboard" && !SNAP){ try { render(); } catch(e) {} }
+  try { render(); } catch(e) { console.warn("chart refresh", e && e.message); }
 }
 async function loadDash(){
   /* one at a time: a burst of a dozen counts at once gets some of them refused */
@@ -4121,6 +4121,11 @@ function vError(){
 }
 function vDashboard(){
   const noEmail = DASH ? DASH.no_email : Object.values(CUSTOMERS).filter(c => !c.email).length;
+  /* the meter charts arrive after the tiles: repaint once they land */
+  if(DASH && !DASH.bars){
+    DASH._tries = (DASH._tries || 0) + 1;
+    if(DASH._tries < 14) setTimeout(() => { try { render(); } catch(e) {} }, 1400);
+  }
   const bySt = st => TICKETS.filter(x => x.status === st).length;
   const sparkSVG = i => {
     const series = KPI_TREND[i % KPI_TREND.length];
@@ -4154,6 +4159,8 @@ function vDashboard(){
       </g>
     </svg>`;
   };
+  const sxVals = TYPE_BARS.concat(PROJ_BARS).map(r => r.v).concat([1]);
+  const sxMax = Math.max.apply(null, sxVals);
   const strip = [
     {k:"stTotal", v:TICKETS.length, c:"#2563eb"},
     {k:"stPending", v:bySt("pending"), c:"#d97706"},
@@ -4178,15 +4185,15 @@ function vDashboard(){
     </div>
     <p class="sec-sub">${BI("أرقام حقيقية مقروءة من قاعدة البيانات الآن","Real counts, read from the database now")}</p>
     <div class="charges">
-      <div class="panel tilt"><h3>${icon("meter","pn")} ${BI("حسب نوع الخدمة","By utility type")}</h3><div class="sub">${t("byTypeSub")}</div>${barRows(TYPE_BARS)}</div>
-      <div class="panel tilt"><h3>${icon("project","pn")} ${BI("حسب المشروع","By project")}</h3><div class="sub">${t("byProjSub")}</div>${barRows(PROJ_BARS)}</div>
+      <div class="panel tilt"><h3>${icon("meter","pn")} ${BI("حسب نوع الخدمة","By utility type")}</h3><div class="sub">${BI("عدادات حسب نوع الخدمة","Meters by utility type")}</div>${barRows(TYPE_BARS)}</div>
+      <div class="panel tilt"><h3>${icon("project","pn")} ${BI("حسب المشروع","By project")}</h3><div class="sub">${BI("عدادات حسب المشروع","Meters by project")}</div>${barRows(PROJ_BARS)}</div>
       <div class="success sx">
         <i class="sx-grid"></i>
         <div class="sx-head"><span class="num" data-count="${SUCC_TOTAL}">0</span><span class="cap">${BI("عداد مسجل","meters on record")}</span></div>
         <div class="sx-scene" aria-label="${t("successes")}">
           <div class="sx-world">
             <i class="sx-plane"></i><i class="sx-sweep"></i>
-            ${[TYPE_BARS,PROJ_BARS].map((rows,ri) => rows.map((r,k) => `<div class="sx-box" title="${r.nm}: ${r.v}" style="--x:${k*46}px;--y:${ri*64}px;--h:${Math.max(r.v/207*150,7).toFixed(1)}px;--c:${r.c};--i:${ri*4+k}"><i class="f t"></i><i class="f fr"></i><i class="f rt"></i><b class="bb">${r.v}</b></div>`).join("")).join("")}
+            ${[TYPE_BARS,PROJ_BARS].map((rows,ri) => rows.slice(0,6).map((r,k) => `<div class="sx-box" title="${r.nm}: ${r.v}" style="--x:${k*46}px;--y:${ri*64}px;--h:${Math.max(r.v/sxMax*118,6).toFixed(1)}px;--c:${r.c};--i:${ri*4+k}"><i class="f t"></i><i class="f fr"></i><i class="f rt"></i><b class="bb">${r.v}</b></div>`).join("")).join("")}
           </div>
         </div>
         <div class="sx-keys"><span><i style="background:${TYPE_BARS[0].c}"></i>${t("meterTypes")} ${TYPE_BARS.length}</span><span><i style="background:${PROJ_BARS[0].c}"></i>${t("projectsLbl")} ${PROJ_BARS.length}</span></div>
