@@ -1802,11 +1802,11 @@ input::-moz-selection,textarea::-moz-selection{background:var(--sel-bg);color:va
 .sx-box .t{left:0;top:0;width:28px;height:28px;transform:translateZ(var(--h));background:color-mix(in srgb,var(--c) 55%,#fff);box-shadow:0 0 14px color-mix(in srgb,var(--c) 80%,transparent)}
 .sx-box .fr{left:0;top:28px;width:28px;height:var(--h);transform-origin:top;transform:rotateX(90deg);background:linear-gradient(0deg,color-mix(in srgb,var(--c) 70%,#000),var(--c) 70%,color-mix(in srgb,var(--c) 85%,#fff))}
 .sx-box .rt{left:28px;top:0;width:var(--h);height:28px;transform-origin:left;transform:rotateY(-90deg);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 45%,#000),color-mix(in srgb,var(--c) 62%,#000))}
-.sx-box .bb{position:absolute;left:14px;top:14px;display:inline-block;font-size:12px;font-weight:900;color:var(--ink);white-space:nowrap;text-shadow:0 0 8px color-mix(in srgb,var(--c) 80%,transparent),0 1px 2px rgba(0,0,0,.35);font-variant-numeric:tabular-nums;transform:translate(-50%,-50%) translateZ(calc(var(--h) + 14px)) rotateZ(38deg) rotateX(-60deg);animation:sxBB .5s ease-out calc(1.2s + var(--i) * .05s) 1 both}
+.sx-box .bb{position:absolute;left:14px;top:14px;display:inline-block;font-size:12px;font-weight:900;color:var(--ink);white-space:nowrap;text-shadow:0 0 8px color-mix(in srgb,var(--c) 80%,transparent),0 1px 2px rgba(0,0,0,.35);font-variant-numeric:tabular-nums;transform:translate(-50%,-50%) translateZ(calc(var(--h) + 22px)) rotateZ(38deg) rotateX(-60deg);animation:sxBB .5s ease-out calc(1.2s + var(--i) * .05s) 1 both}
 [data-theme=light] .sx-box .bb{color:#0f2744;text-shadow:0 0 6px #fff}
 .sx-keys{display:flex;justify-content:center;gap:16px;font-size:9.5px;font-weight:800;letter-spacing:1.2px;color:var(--muted);text-transform:uppercase}
 .sx-keys i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-inline-end:5px;vertical-align:-1px}
-@keyframes sxBB{from{opacity:0;transform:translate(-50%,-50%) translateZ(calc(var(--h) + 2px)) rotateZ(38deg) rotateX(-60deg)}to{opacity:1;transform:translate(-50%,-50%) translateZ(calc(var(--h) + 14px)) rotateZ(38deg) rotateX(-60deg)}}
+@keyframes sxBB{from{opacity:0;transform:translate(-50%,-50%) translateZ(calc(var(--h) + 2px)) rotateZ(38deg) rotateX(-60deg)}to{opacity:1;transform:translate(-50%,-50%) translateZ(calc(var(--h) + 22px)) rotateZ(38deg) rotateX(-60deg)}}
 .noanim .sx-box,.noanim .sx-box .bb,.noanim .sx-sweep,.noanim .sx-world,.noanim .sx-top{animation:none!important}
 @media (prefers-reduced-motion:reduce){.sx-box,.sx-box .bb,.sx-sweep,.sx-world,.sx-top{animation:none}}
 
@@ -3335,11 +3335,11 @@ function ldScene(){
     + '<svg class="ld-flow" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'
     + '<path d="M2 70 H20 V48 H40 V72 H60 V44 H80 V66 H98"/>'
     + '<path class="p2" d="M2 38 H16 V22 H38 V36 H58 V20 H82 V34 H98"/></svg>'
-    + '<div class="ld-mod m1"><div class="mhd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg><span class="mttl">'+S.meter+'</span><span class="ld-read r1"><i></i>6,432 kWh</span></div>'
-    +   '<div class="mface"><i class="mdisc"></i><div class="mreg"><i>0</i><i>0</i><i>6</i><i>4</i><i>3</i><i>2</i></div></div>'
-    +   '<div class="mval">6,432<span>kWh</span></div></div>'
-    + '<div class="ld-mod m2"><div class="mhd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c3.5 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2.5-6 6-10z"/></svg><span class="mttl">'+S.water+'</span><span class="ld-read r2"><i></i>1,284 m³</span></div>'
-    +   '<div class="mwater">'+waterSegs()+'</div><div class="mval">1,284<span>m³</span></div></div>'
+    + '<div class="ld-mod m1"><div class="mhd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg><span class="mttl">'+S.meter+'</span><span class="ld-read r1"><i></i>kWh</span></div>'
+    +   '<div class="mface"><i class="mdisc"></i><div class="mreg"><i>–</i><i>–</i><i>–</i><i>–</i><i>–</i><i>–</i></div></div>'
+    +   '<div class="mval">–<span>kWh</span></div></div>'
+    + '<div class="ld-mod m2"><div class="mhd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c3.5 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2.5-6 6-10z"/></svg><span class="mttl">'+S.water+'</span><span class="ld-read r2"><i></i>m³</span></div>'
+    +   '<div class="mwater">'+waterSegs()+'</div><div class="mval">–<span>m³</span></div></div>'
     + '<div class="ld-chip c1"><span class="ld-av"><i></i><i></i><i></i></span><em>–</em> '+S.cust+'</div>'
     + '<div class="ld-chip c2"><em>–</em> '+S.proj+'</div>'
     + '<div class="ld-chip c3"><span class="ld-pin"></span><em>–</em> '+S.prop+'</div>'
@@ -4186,7 +4186,7 @@ function vDashboard(){
         <div class="sx-scene" aria-label="${t("successes")}">
           <div class="sx-world">
             <i class="sx-plane"></i><i class="sx-sweep"></i>
-            ${[TYPE_BARS,PROJ_BARS].map((rows,ri) => rows.slice(0,6).map((r,k) => `<div class="sx-box" title="${r.nm}: ${r.v}" style="--x:${k*46}px;--y:${ri*64}px;--h:${Math.max(r.v/sxMax*118,6).toFixed(1)}px;--c:${r.c};--i:${ri*4+k}"><i class="f t"></i><i class="f fr"></i><i class="f rt"></i><b class="bb">${r.v}</b></div>`).join("")).join("")}
+            ${[TYPE_BARS,PROJ_BARS].map((rows,ri) => rows.slice(0,6).map((r,k) => `<div class="sx-box" title="${r.nm}: ${r.v}" style="--x:${k*46}px;--y:${ri*64}px;--h:${Math.max(r.v/sxMax*118,16).toFixed(1)}px;--c:${r.c};--i:${ri*4+k}"><i class="f t"></i><i class="f fr"></i><i class="f rt"></i><b class="bb">${r.v}</b></div>`).join("")).join("")}
           </div>
         </div>
         <div class="sx-keys"><span><i style="background:${(TYPE_BARS[0]||{c:"#64748b"}).c}"></i>${t("meterTypes")} ${TYPE_BARS.length}</span><span><i style="background:${(PROJ_BARS[0]||{c:"#64748b"}).c}"></i>${t("projectsLbl")} ${PROJ_BARS.length}</span></div>
