@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "72";
+  var BUILD = "73";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2395,11 +2395,16 @@ const emailProvenance = rec => {
   const em = String((rec && rec.email) || "").trim();
   const mu = String((rec && rec.mumsEmail) || "").trim();
   if(!em) return { v:"", src:"", gen:false };
+  /* a national-ID address is a generated address: label the fact, and only name a source
+     when the stored MUMS value actually proves one, so the label cannot flip while the
+     MUMS sync is rewriting rows */
+  const gen = isPlaceholderEmail(em);
   const known = !!(rec && rec.mumsKnown);
-  const src = mu && mu === em ? "MUMS"
+  const src = gen ? ""
+            : (mu && mu === em ? "MUMS"
             : (mu && mu !== em ? "Next export · MUMS has a different address"
-            : (known ? "Next export" : ""));
-  return { v: em, src: src, gen: isPlaceholderEmail(em) };
+            : (known ? "Next export" : "")));
+  return { v: em, src: src, gen: gen };
 };
 const erpCodeOf = c => { const v = String((c && c.erp) || "").trim(); return isNameNotCode(v) ? "" : v; };
 let lookup = {nid:"", state:"idle", rec:null};
