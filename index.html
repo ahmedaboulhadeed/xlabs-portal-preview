@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "55";
+  var BUILD = "56";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -4868,6 +4868,17 @@ function updFields(c){
       <div class="field"><label>${t("emailLbl")}</label>
         <input value="${c.email ? esc(c.email) : t("noEmail")}" disabled class="${isEmail && dirty ? "changed":""}" style="direction:ltr;text-align:start"></div>
     </div>
+    ${(() => {
+      const ms = c.meters || [];
+      if(!ms.length) return "";
+      const g = (label, list, cls) => list.length
+        ? `<div class="lk-meters"><span class="lk-cell" style="margin:0"><span class="${cls || ""}">${label} · ${list.length}</span></span>${list.map(m => `<span class="nid-chip">${esc(m.serial)}</span>`).join("")}</div>`
+        : "";
+      return `<div class="field" style="margin-bottom:14px"><label>${t("lookupMeters")}</label>
+        ${g(t("mtrAttached"), ms.filter(m => m.mumsStatus && m.mumsCustomer))}
+        ${g(t("mtrUnassigned"), ms.filter(m => m.mumsStatus && !m.mumsCustomer), "warnlbl")}
+        ${g(t("mtrUnknown"), ms.filter(m => !m.mumsStatus), "unklbl")}</div>`;
+    })()}
     <div class="field"><label>${t("newVal")} ${dirty ? `<span class="chip">${t("changedChip")}</span>` : ""}</label>
       <input id="u-val" value="${esc(upd.val)}" style="direction:ltr;text-align:start" placeholder="${isEmail ? "name@example.com" : "CUST-00000"}"></div>
     <div class="row" style="justify-content:flex-end;gap:8px">
@@ -4891,7 +4902,8 @@ function bindUpdate(){
       mumsAr: rec.mumsAr || "", mumsEn: rec.mumsEn || "",
       email: realEmail(rec.email), project: rec.project || "", property: rec.property || "",
       meters: (rec.meters || []).map(m => ({serial:m.serial, meterId:m.meterId || "", modem:m.modem || "",
-        mtype:m.type || "", brand:m.brand || "", ip:m.ip || "", sim:m.sim || ""}))
+        mtype:m.type || "", brand:m.brand || "", ip:m.ip || "", sim:m.sim || "",
+        mumsStatus:m.mumsStatus || "", mumsCustomer:m.mumsCustomer || ""}))
     } : null;
     if(!upd.cust) toast(t("errNotFound"));
     upd.val = ""; upd.plan = null; upd.pick = null; render();
@@ -5000,9 +5012,11 @@ function cmpRows(c){
   const ms = srcState(c, "mums"), ns = srcState(c, "erpnext");
   const mr = srcRec(c, "mums"), nr = srcRec(c, "erpnext");
   return SRC_FIELDS.map(([key, label]) => {
-    const pv = String(c[key] || "");
-    const mv = mr ? String(mr[key] || "") : null;
-    const nv = nr ? String(nr[key] || "") : null;
+    const norm = v => key === "erp" ? (isNameNotCode(v) ? "" : String(v || ""))
+                   : key === "email" ? realEmail(v) : String(v || "");
+    const pv = norm(c[key]);
+    const mv = mr ? norm(mr[key]) : null;
+    const nv = nr ? norm(nr[key]) : null;
     const known = [mv, nv].filter(v => v !== null);
     let verdict = "srcUnknown";
     if(known.length){
