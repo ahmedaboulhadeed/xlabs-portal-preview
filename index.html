@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "38";
+  var BUILD = "39";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -675,7 +675,7 @@ tr.row-new{animation:rowInNew .62s cubic-bezier(.16,1,.3,1) both}
 @keyframes orbB2{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-80px,-38px,0) scale(1.1)}}
 [data-theme="dark"] .orb{opacity:.5}
 /* --- KPI cards --- */
-.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px;margin-bottom:13px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:13px}
 @media(max-width:1250px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:720px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kpi{position:relative;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:13px 14px;overflow:hidden;transition:transform .4s cubic-bezier(.22,.8,.28,1),box-shadow .3s,border-color .3s}
@@ -3958,12 +3958,18 @@ const KPI_TREND = [
   [4, 7, 11, 15, 14, 17, 16, 19, 21]
 ];
 const PORTAL_STATS = [
-  {ic:"meter",    v:null, lbl:["عداد","Meters"],              cap:["MUMS + Next","MUMS + Next"],              c:"#2563eb"},
-  {ic:"customer", v:null, lbl:["عميل","Customers"],           cap:["من قاعدة البيانات","from the database"],   c:"#0d9488"},
+  {ic:"meter",    v:null, lbl:["عداد","Meters"],              cap:["تصدير Next","Next export"],              c:"#2563eb"},
+  {ic:"customer", v:null, lbl:["عميل","Customers"],           cap:["تصدير Next","Next export"],   c:"#0d9488"},
   {ic:"shield",   v:null, lbl:["مقارنة حقل","Field comparisons"], cap:["MUMS مقابل Next","MUMS vs Next"],     c:"#d97706"},
   {ic:"charge",   v:null, lbl:["شحنة","Charges"],             cap:["عمليات البورتال","portal operations"],     c:"#e11d48"}
 ];
 const lblOf = x => Array.isArray(x) ? (lang === "ar" ? x[0] : x[1]) : t(x);
+/* the three figures he circled, as tiles in the same row as the headline counts */
+const KPI_EXTRA = [
+  {ic:"grid",     get v(){ return SITE.kiosk; },  lbl:["كشك","Kiosks"],            c:"#7c3aed"},
+  {ic:"property", get v(){ return PROPERTIES_DISTINCT; }, lbl:["عقار/وحدة","Properties"], c:"#0891b2"},
+  {ic:"project",  get v(){ return SITE.proj; },   lbl:["مشروع","Projects"],        c:"#d97706"}
+];
 let TYPE_BARS = [];
 let PROJ_BARS = [];
 let TOPT = {nm:"", v:0, pct:0, c:"#64748b"};
@@ -4278,7 +4284,7 @@ function vDashboard(){
     {k:"stNoEmail", v:noEmail, c:"#7c3aed"}
   ];
   return `<div class="greet rise"><h1>${t("greet")}، <span class="grad">${cuName()}</span></h1><p>${t("greetSub")}</p></div>
-  <div class="kpis">${PORTAL_STATS.map((p,i) => `
+  <div class="kpis">${KPI_EXTRA.concat(PORTAL_STATS).map((p,i) => `
     <div class="kpi tilt rise d${i+1}" style="--c:${p.c}">
       <div class="kpi-top"><span class="kpi-ic">${icon(p.ic)}</span><span class="kpi-tr">${p.v === null ? "" : '<span class="kdelta up">' + BI("مباشر","live") + '</span>'}</span></div>
       <div class="kpi-v">${p.v === null ? '<span>—</span>' : '<span data-count="' + p.v + '">0</span>'}<em>${lblOf(p.lbl)}</em></div>
@@ -4286,17 +4292,6 @@ function vDashboard(){
     </div>`).join("")}
   </div>
   <div class="tstrip rise d2">${strip.map(x => `<div class="tchip" style="--c:${x.c}"><span class="d"></span><b>${x.v}</b>${t(x.k)}</div>`).join("")}</div>
-  <div class="card rise d2">
-    <div class="sec-head">
-      <div class="sec-title"><span class="sec-dot" style="--c:#0d9488"></span><h2>${BI("الكشك والعقار والمشروع","Kiosks, properties and projects")}</h2></div>
-    </div>
-    <p class="sec-sub">${BI("مقروءة من جدول العدادات في قاعدة البيانات","Counted from the meters table in the database")}</p>
-    <div class="mini-stats">
-      <div class="stat"><div class="v">${SITE.kiosk === null ? "—" : SITE.kiosk.toLocaleString("en-US")}</div><div class="k">${BI("عدادات لها كشك مسجل","meters with a kiosk recorded")}</div></div>
-      <div class="stat"><div class="v">${PROPERTIES_DISTINCT.toLocaleString("en-US")}</div><div class="k">${BI("عقار/وحدة","properties")}${SITE.prop === null ? "" : " · " + BI("عبر","across") + " " + SITE.prop.toLocaleString("en-US") + " " + BI("عداد","meters")}</div></div>
-      <div class="stat"><div class="v">${SITE.proj === null ? "—" : SITE.proj.toLocaleString("en-US")}</div><div class="k">${BI("مشروع فيه عدادات","projects with meters")}${SITE.projMeters === null ? "" : " · " + SITE.projMeters.toLocaleString("en-US") + " " + BI("عداد","meters")}</div></div>
-    </div>
-  </div>
   <div class="card rise d2">
     <div class="sec-head">
       <div class="sec-title"><span class="sec-dot" style="--c:#2563eb"></span><h2>${BI("العدادات المسجلة","Registered meters")}</h2></div>
