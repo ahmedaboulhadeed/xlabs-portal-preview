@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "85";
+  var BUILD = "86";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2355,10 +2355,10 @@ async function lookupCustomer(nid){
     try{
       const serials = recs.flatMap(r => r.meters.map(m => m.serial)).filter(Boolean);
       if(serials.length){
-        const ms = await sbSend("GET", "meters?select=serial,mums_status,mums_customer_name&serial=in.(" + serials.join(",") + ")");
+        const ms = await sbSend("GET", "meters?select=serial,mums_status,mums_customer_name,ip&serial=in.(" + serials.join(",") + ")");
         const by = {}; (ms || []).forEach(m => { by[m.serial] = m; });
         recs.forEach(r => r.meters.forEach(m => { const x = by[m.serial];
-          if(x){ m.mumsStatus = x.mums_status || ""; m.mumsCustomer = x.mums_customer_name || ""; } }));
+          if(x){ m.mumsStatus = x.mums_status || ""; m.mumsCustomer = x.mums_customer_name || ""; m.exportIp = x.ip || ""; } }));
         /* the MUMS payload itself: warehouse, property, the assigned flag and the
            hardware fields, read from the raw MUMS table so nothing is inferred */
         const raw = await sbSend("GET", "mums_meters_raw?select=serial,type,status,erp_code,warehouse,property_name,assigned,sim,modem,model&serial=in.(" + serials.join(",") + ")");
@@ -4887,7 +4887,8 @@ function lookupCard(rec){
             const lv = L.ip, uv = u.ip;
             if(lv !== null && lv !== undefined && lv !== "") return esc(lv);
             if(uv !== null && uv !== undefined && uv !== "") return esc(uv);
-            if(m.ip) return `${esc(m.ip)} <span class="nc" style="font-size:11px;font-style:italic">${t("fromExport")}</span>`;
+            const xi = m.exportIp || m.ip;
+            if(xi) return `${esc(xi)} <span class="nc" style="font-size:11px;font-style:italic">${t("fromExport")}</span>`;
             return L.loaded ? `<i class="nc">${t("notOnMeterRec")}</i>` : `<i class="nc">${t("notReadYet")}</i>`;
           })()}</td></tr>`;
       }).join("")}
