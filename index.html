@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "40";
+  var BUILD = "41";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -3968,9 +3968,9 @@ const PORTAL_STATS = [
 const lblOf = x => Array.isArray(x) ? (lang === "ar" ? x[0] : x[1]) : t(x);
 /* the three figures he circled, as tiles in the same row as the headline counts */
 const KPI_EXTRA = [
-  {ic:"grid",     get v(){ return SITE.kiosk; },  lbl:["كشك","Kiosks"],            c:"#7c3aed"},
-  {ic:"property", get v(){ return PROPERTIES_DISTINCT; }, lbl:["عقار/وحدة","Properties"], c:"#0891b2"},
-  {ic:"project",  get v(){ return SITE.proj; },   lbl:["مشروع","Projects"],        c:"#d97706"}
+  {ic:"grid",     get v(){ return SITE.kiosk; },  lbl:["كشك","Kiosks"],            cap:["تصدير Next","Next export"], c:"#7c3aed"},
+  {ic:"property", get v(){ return PROPERTIES_DISTINCT; }, lbl:["عقار/وحدة","Properties"], cap:["تصدير Next","Next export"], c:"#0891b2"},
+  {ic:"project",  get v(){ return SITE.proj; },   lbl:["مشروع","Projects"],        cap:["تصدير Next","Next export"], c:"#d97706"}
 ];
 let TYPE_BARS = [];
 let PROJ_BARS = [];
