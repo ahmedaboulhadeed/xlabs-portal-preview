@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "37";
+  var BUILD = "38";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -3009,7 +3009,7 @@ const PROPERTIES_DISTINCT = 43787;
 let SITE = { kiosk: null, prop: null, proj: null, projMeters: null, started: false };
 async function loadSite(){
   try{
-    SITE.kiosk = await sbCount("meters?select=nid&kiosk=not.is.null");
+    SITE.kiosk = await sbCount("meters?select=nid&kiosk=not.is.null", 6);
     SITE.prop = await sbCount("meters?select=nid&unit_name=not.is.null");
 
   }catch(e){ console.warn("site counts unavailable", e && e.message); }
