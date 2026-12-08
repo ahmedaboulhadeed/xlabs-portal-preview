@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "60";
+  var BUILD = "61";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -3034,7 +3034,9 @@ async function loadSite(){
    is slow, and the tiles should not wait for it */
 async function loadDashBars(){
   const ty = [];
-  for(const x of DASH_TYPES) ty.push(await sbCount("meters?select=nid&utility_type=eq." + x[0]));
+  /* one failing type count used to abort the whole loader, which left both charts empty
+     and the projects tile without a reason: each read settles on its own */
+  for(const x of DASH_TYPES) ty.push(await sbCount("meters?select=nid&utility_type=eq." + x[0]).catch(() => null));
   const tySum = ty.reduce((n, x) => n + (x || 0), 0);
   /* meters with no utility type get their own bar, so the panel total equals the
      meters tile instead of falling two short */
