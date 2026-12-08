@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "30";
+  var BUILD = "31";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2614,6 +2614,10 @@ function publishState(c){
 let BULK = { state: "idle", rows: [], at: null, err: "", total: 0 };
 const BULK_LIMIT = 40;
 function bulkStatus(r){
+  /* the portal carries <national id>@test.com on most rows: that is a placeholder,
+     not an address a customer can be published to */
+  const placeholder = r.email && /^[^@\s]+@test\.com$/i.test(r.email);
+  if(placeholder) return { k: "blocked", ar: "متوقف: إيميل وهمي (test.com)", en: "Blocked: placeholder email" };
   const emailBoth = r.fields.some(f => f.field === "email" && f.verdict === "missing_both");
   if(emailBoth || !r.email) return { k: "blocked", ar: "متوقف: مفيش إيميل", en: "Blocked: no email" };
   const emailErp = r.fields.some(f => f.field === "email" && f.verdict === "missing_erp");
