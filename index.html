@@ -13,7 +13,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "66";
+  var BUILD = "67";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -3113,6 +3113,7 @@ async function loadDash(){
     SITE.kiosk = (m.kiosks == null ? null : m.kiosks);
     SITE.proj = (m.projects == null ? null : m.projects);
     SITE.projMissing = 0;
+    DASH.mums_kiosk = (m.kiosks_mums == null ? null : m.kiosks_mums);
     const tot = m.meters || 0;
     TYPE_BARS.length = 0; PROJ_BARS.length = 0;
     (bd || []).filter(r => r.kind === "utility").sort((a,b) => b.n - a.n).forEach((r,i) =>
@@ -4023,7 +4024,11 @@ const PORTAL_STATS = [
 const lblOf = x => Array.isArray(x) ? (lang === "ar" ? x[0] : x[1]) : t(x);
 /* the three figures he circled, as tiles in the same row as the headline counts */
 const KPI_EXTRA = [
-  {ic:"grid",     get v(){ return SITE.kiosk; },  lbl:["كشك","Kiosks"],            cap:["مفيش كشك مسجل في تصدير Next","no kiosk recorded in the Next export"], c:"#7c3aed"},
+  {ic:"grid",     get v(){ return SITE.kiosk; },  lbl:["كشك","Kiosks"],
+   get cap(){ const n = (SITE.kiosk == null ? "—" : SITE.kiosk);
+     return (DASH && DASH.mums_kiosk != null)
+       ? ["تصدير Next " + n + " · MUMS " + DASH.mums_kiosk, "Next export " + n + " · MUMS reports " + DASH.mums_kiosk]
+       : ["تصدير Next","Next export"]; }, c:"#7c3aed"},
   {ic:"property", get v(){ return PROPERTIES_DISTINCT; }, lbl:["عقار/وحدة","Properties"], cap:["تصدير Next","Next export"], c:"#0891b2"},
   {ic:"project",  get v(){ return SITE.proj; },   lbl:["مشروع","Projects"],        cap:["تصدير Next","Next export"], c:"#d97706",
    get reason(){ return SITE.projMissing ? (lang === "ar" ? SITE.projMissing + " من 12 قراءة مشروع فشلت" : SITE.projMissing + " of 12 project reads failed") : null; }}
