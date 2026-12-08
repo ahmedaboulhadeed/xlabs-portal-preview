@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "51";
+  var BUILD = "52";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2389,6 +2389,10 @@ async function lookupCustomer(nid){
     return demoLookup(nid);
   }
 }
+/* the portal's emails include generated placeholders of the form <nid>@test.com; they are
+   not addresses, so they are treated as a missing email everywhere */
+const isPlaceholderEmail = v => /@test\.com$/i.test(String(v || "").trim());
+const realEmail = v => isPlaceholderEmail(v) ? "" : String(v || "");
 let lookup = {nid:"", state:"idle", rec:null};
 
 const I21 = {
@@ -4554,7 +4558,7 @@ function custCard(c){
       <span>${t("erpCode")}: <b style="direction:ltr;unicode-bidi:embed">${c.erp}</b></span>
       <span>${t("project")}: <b>${esc(c.project)}</b></span>
       <span>${t("kProperty")}: <b style="direction:ltr;unicode-bidi:embed">${esc(c.property)}</b></span>
-      <span>${t("emailLbl")}: <b>${c.email ? `<span style="direction:ltr;unicode-bidi:embed">${esc(c.email)}</span>` : `<span style="color:var(--warn-ink)">${t("noEmail")}</span>`}</b></span>
+      <span>${t("emailLbl")}: <b>${realEmail(c.email) ? `<span style="direction:ltr;unicode-bidi:embed">${esc(realEmail(c.email))}</span>` : `<span style="color:var(--warn-ink)">${t("noEmail")} · ${BI("ناقص","missing")}</span>`}</b></span>
     </div>
   </div>`;
 }
@@ -4893,10 +4897,20 @@ function bindUpdate(){
   const nidEl = $("#u-nid");
   nidEl.oninput = () => upd.nid = nidEl.value.trim();
   $("#u-type").onchange = e => { upd.utype = e.target.value; upd.val = ""; render(); };
-  $("#u-fetch").onclick = () => {
+  /* one lookup, one code path: the update form asks the same function the Lookup page
+     uses instead of reading the old sample map */
+  $("#u-fetch").onclick = async () => {
     upd.nid = nidEl.value.trim();
     if(!upd.nid){ toast(t("errNid"), "err"); return; }
-    upd.cust = CUSTOMERS[upd.nid] || null;
+    let rec = null;
+    try{ rec = await lookupCustomer(upd.nid); }catch(e){ rec = null; }
+    upd.cust = rec && rec.found ? {
+      nid: rec.nid, erp: rec.erp || "", nameAr: rec.nameAr || "", nameEn: rec.nameEn || "",
+      mumsAr: rec.mumsAr || "", mumsEn: rec.mumsEn || "",
+      email: realEmail(rec.email), project: rec.project || "", property: rec.property || "",
+      meters: (rec.meters || []).map(m => ({serial:m.serial, meterId:m.meterId || "", modem:m.modem || "",
+        mtype:m.type || "", brand:m.brand || "", ip:m.ip || "", sim:m.sim || ""}))
+    } : null;
     if(!upd.cust) toast(t("errNotFound"));
     upd.val = ""; upd.plan = null; upd.pick = null; render();
     if(upd.cust) loadSources(upd.cust.nid);
