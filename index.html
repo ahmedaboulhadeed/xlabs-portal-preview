@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "93";
+  var BUILD = "95";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2038,7 +2038,7 @@ const I = {
     themeToLight:"الوضع الفاتح", themeToDark:"الوضع الداكن",
     pickType:"اختر نوع المشكلة...", empty:"لا توجد نتائج",
     nidHint:"",
-    navInst:"التركيبات", navDeact:"إيقاف عداد", navBulk:"نشر جماعي", navCodes:"أكواد العدادات", codesTitle:"أكواد العدادات: Next مقابل MUMS", codesSub:"كل عداد الاتنين عندهم كود ليه، والكود مختلف. ده عرض للقراءة بس، مفيش أي كتابة.", codesWhat:"اللي المراجعة هتعمله", codesAction:"ياخد كود Next ويحطه في MUMS", codesNone:"مفيش اختلافات", codesLoading:"بيقرا…", codesReadOnly:"للقراءة بس", colNextCode:"كود Next", colMumsCode:"كود MUMS", grpFixed:"كان غلط في MUMS واتصلح", grpConflict:"الاتنين عندهم كود MT- حقيقي: محتاج قرار", grpMumsBetter:"MUMS عندها القيمة الأحسن: Next عندها السيريال بس", grpLabel:"مش أكواد خالص: أسماء مواقع وأرقام SEE", codesMatched:"من {a} عداد متطابق، {b} عندهم كود مختلف بين النظامين. كلهم متسجلين تحت.", codesFixedNote:"MUMS كانت غلط، واتصلحت", codesMumsNote:"كود MUMS هو الصح، مفيش تغيير", codesLabelNote:"اسم موقع/رقم مش كود", codesDecisionNote:"محتاج قرار: مش تلقائي", navRetry:"إعادة الشحنات",
+    navInst:"التركيبات", navDeact:"إيقاف عداد", navBulk:"نشر جماعي", navCodes:"أكواد العدادات", codesTitle:"أكواد العدادات: Next مقابل MUMS", codesSub:"كل عداد الاتنين عندهم كود ليه، والكود مختلف. ده عرض للقراءة بس، مفيش أي كتابة.", codesWhat:"اللي المراجعة هتعمله", codesAction:"ياخد كود Next ويحطه في MUMS", codesNone:"مفيش اختلافات", codesLoading:"بيقرا…", codesReadOnly:"للقراءة بس", colNextCode:"كود Next", colMumsCode:"كود MUMS", grpFixed:"كان غلط في MUMS واتصلح", grpConflict:"الاتنين عندهم كود MT- حقيقي: محتاج قرار", grpMumsBetter:"MUMS عندها القيمة الأحسن: Next عندها السيريال بس", grpLabel:"مش أكواد خالص: أسماء مواقع وأرقام SEE", grpBlocked:"متوقف: الطرف العادي بيرفضه", grpDecide:"الاتنين عندهم كود MT- حقيقي: محتاج قرار", codesCorrected:"اتصلح في MUMS", colOld:"الكود القديم", colNew:"الكود الجديد", colDate:"التاريخ", codesFoot:"١٩ كود عداد اتكتبوا على MUMS يوم ٨ ديسمبر ٢٠٢٦ من ملف Next، وكل واحد اتاخدت القيمة القديمة بتاعته قبل الكتابة عشان يترجع. مفيش أي حاجة تانية اتكتبت في MUMS.", mumsCustomer:"عميل MUMS", codesMatched:"من {a} عداد متطابق، {b} لسه عندهم كود مختلف بين النظامين. كلهم متسجلين تحت.", codesFixedNote:"MUMS كانت غلط، واتصلحت", codesMumsNote:"كود MUMS هو الصح، مفيش تغيير", codesLabelNote:"اسم موقع/رقم مش كود", codesDecisionNote:"محتاج قرار: مش تلقائي", navRetry:"إعادة الشحنات",
     rejected:"مرفوضة", stRejected:"مرفوضة",
     mMeters:"عداد", mCustomers:"عميل", mProjects:"مشروع", mProperties:"عقار", mCharges:"شحنة",
     capMeters:"الأسطول المسجل", capCustomers:"الحسابات النشطة", capProjects:"مشاريع مفتوحة", capProperties:"المواقع والأصول", capCharges:"عمليات التحقق",
@@ -2116,7 +2116,7 @@ const I = {
     themeToLight:"Light mode", themeToDark:"Dark mode",
     pickType:"Choose an issue type...", empty:"No results",
     nidHint:"",
-    navInst:"Installations", navDeact:"Deactivate Meter", navBulk:"Publish Bulk", navCodes:"Meter codes", codesTitle:"Meter codes: Next beside MUMS", codesSub:"Every meter where both systems hold a code and the two codes differ. Read-only: nothing is written from here.", codesWhat:"What Reconcile would do", codesAction:"take the Next code and set it in MUMS", codesNone:"No differences", codesLoading:"Reading…", codesReadOnly:"Read-only", colNextCode:"Next code", colMumsCode:"MUMS code", grpFixed:"Was wrong in MUMS and has since been corrected", grpConflict:"Both hold a real MT- code: needs a decision", grpMumsBetter:"MUMS holds the better value: Next only has the serial", grpLabel:"Not codes at all: site labels and SEE- numbers", codesMatched:"Of {a} matched meters, {b} hold a different code in the two systems. Every one is listed below.", codesFixedNote:"was wrong in MUMS, since corrected", codesMumsNote:"MUMS is the better value, nothing to change", codesLabelNote:"a site label or a number, not a code", codesDecisionNote:"needs a decision, not automatic", navRetry:"Retry Charges",
+    navInst:"Installations", navDeact:"Deactivate Meter", navBulk:"Publish Bulk", navCodes:"Meter codes", codesTitle:"Meter codes: Next beside MUMS", codesSub:"Every meter where both systems hold a code and the two codes differ. Read-only: nothing is written from here.", codesWhat:"What Reconcile would do", codesAction:"take the Next code and set it in MUMS", codesNone:"No differences", codesLoading:"Reading…", codesReadOnly:"Read-only", colNextCode:"Next code", colMumsCode:"MUMS code", grpFixed:"Was wrong in MUMS and has since been corrected", grpConflict:"Both hold a real MT- code: needs a decision", grpMumsBetter:"MUMS holds the better value: Next only has the serial", grpLabel:"Not codes at all: site labels and SEE- numbers", grpBlocked:"Blocked: the plain endpoint refuses it", grpDecide:"Both hold a real MT- code: needs a decision", codesCorrected:"Corrected in MUMS", colOld:"Old code", colNew:"New code", colDate:"Date", codesFoot:"19 meter codes were written to MUMS on 8 December 2026 from the Next export, each with the previous value captured so it can be reverted. Nothing else in MUMS has been written.", mumsCustomer:"MUMS customer", codesMatched:"Of {a} matched meters, {b} still hold a different code in the two systems. Every one is listed below.", codesFixedNote:"was wrong in MUMS, since corrected", codesMumsNote:"MUMS is the better value, nothing to change", codesLabelNote:"a site label or a number, not a code", codesDecisionNote:"needs a decision, not automatic", navRetry:"Retry Charges",
     rejected:"REJECTED", stRejected:"Rejected",
     mMeters:"Meters", mCustomers:"Customers", mProjects:"Projects", mProperties:"Properties", mCharges:"Charges",
     capMeters:"Registered fleet", capCustomers:"Active accounts", capProjects:"Open rollouts", capProperties:"Sites & assets", capCharges:"Verification transactions",
@@ -2368,13 +2368,13 @@ async function lookupCustomer(nid){
            flips between "MUMS" and "Next export" on a slow request */
         let rows2 = null;
         for(let i = 0; i < 2 && !rows2; i++){
-          try{ rows2 = await sbSend("GET", "customers?select=nid,email,mums_email,mums_erp_code&nid=eq." + encodeURIComponent(nid)); }
+          try{ rows2 = await sbSend("GET", "customers?select=nid,email,mums_email,mums_erp_code,mums_id&nid=eq." + encodeURIComponent(nid)); }
           catch(e){ rows2 = null; await new Promise(res => setTimeout(res, 400)); }
         }
         const byNid = {}; (rows2 || []).forEach(x => { byNid[x.nid] = x; });
         recs.forEach(r => { const x = byNid[r.nid];
           if(x){ r.email = r.email || x.email || ""; r.mumsEmail = x.mums_email || "";
-                 r.mumsErpCode = x.mums_erp_code || ""; r.mumsKnown = true; } });
+                 r.mumsErpCode = x.mums_erp_code || ""; r.mumsId = x.mums_id || null; r.mumsKnown = true; } });
       }
     }catch(e){ /* leave the status blank: the UI then says the MUMS status was not read */ }
     const rec = recs[0];
@@ -4460,18 +4460,20 @@ function vSoon(icon, titleKey){
 let bulkQ = "";
 /* ---- meter codes: the meters where Next and MUMS hold different codes ----
    read-only, one page, the whole list: 25 rows is small enough to show in full */
-let CODES = { state:"idle", rows:[], counts:null, err:"" };
+let CODES = { state:"idle", rows:[], writes:[], counts:null, err:"" };
 async function loadCodes(){
-  CODES = { state:"loading", rows:[], counts:null, err:"" }; render();
+  CODES = { state:"loading", rows:[], writes:[], counts:null, err:"" }; render();
   try{
     const rows = await sbSend("POST", "rpc/xlabs_meter_code_conflicts", {});
+    let writes = [];
+    try{ writes = await sbGet("mums_code_writes?select=serial,old_code,new_code,at,status,note&order=serial.asc") || []; }catch(e){}
     let counts = null;
     try{
       const cc = await sbGet("dash_counts?select=k,v&k=in.(meter_codes_matched,meter_codes_differing)");
       const by = {}; (cc || []).forEach(x => by[x.k] = x.v);
       counts = { matched: by.meter_codes_matched, differing: by.meter_codes_differing };
     }catch(e){}
-    CODES = { state:"done", rows: Array.isArray(rows) ? rows : [], counts, err:"" };
+    CODES = { state:"done", rows: Array.isArray(rows) ? rows : [], writes, counts, err:"" };
   }catch(e){ CODES = { state:"error", rows:[], counts:null, err:(e && e.message) || "read failed" }; }
   render();
 }
@@ -4480,7 +4482,6 @@ function vCodes(){
   const c = CODES;
   const n = c.rows.length;
   const head = `<div class="pg-head"><div><h1>${t("codesTitle")}</h1><p>${t("codesSub")}</p></div></div>`;
-  const counts = (c.counts && c.counts.matched) ? `<div class="pf-note" style="margin:0 0 12px">${t("codesMatched").replace("{a}", c.counts.matched).replace("{b}", c.counts.differing)}</div>` : "";
   if(c.state === "loading" || c.state === "idle"){
     return `<div class="card">${head}<div class="lk-skel"><i style="width:40%"></i><i style="width:66%"></i><i style="width:52%"></i></div></div>`;
   }
@@ -4498,9 +4499,19 @@ function vCodes(){
     if(isMT(mu) && !isMT(nx)) return "mumsBetter";
     return "conflict";
   };
-  const GROUPS = [["fixed", "grpFixed", "ok"], ["conflict", "grpConflict", "warn"], ["mumsBetter", "grpMumsBetter", "ok"], ["label", "grpLabel", "unk"]];
+  const GROUPS = [["blocked", "grpBlocked", "bad"], ["conflict", "grpDecide", "warn"], ["mumsBetter", "grpMumsBetter", "ok"], ["label", "grpLabel", "unk"]];
+  /* a row belongs to the disagreement list only while the data still disagrees and
+     nothing has been written for it: once a write is recorded, it drops out here
+     and shows up under "Corrected in MUMS" instead */
+  const written = {}, blocked = {};
+  (c.writes || []).forEach(w => { if(w.status === "written") written[w.serial] = w; else blocked[w.serial] = w; });
+  const live = c.rows.filter(r => !written[r.serial]);
+  const corrected = (c.writes || []).filter(w => w.status === "written");
   const byGroup = {};
-  c.rows.forEach(r => { const k = cls(r); (byGroup[k] = byGroup[k] || []).push(r); });
+  live.forEach(r => {
+    const k = blocked[r.serial] ? "blocked" : cls(r);
+    (byGroup[k] = byGroup[k] || []).push(r);
+  });
   const section = ([k, label, tone]) => {
     const list = byGroup[k] || [];
     if(!list.length) return "";
@@ -4513,11 +4524,22 @@ function vCodes(){
         <td class="mono" dir="ltr">${esc(r.next_code || "")}</td>
         <td class="mono" dir="ltr">${esc(r.mums_code || "")}</td>
         <td>${esc(r.project || "")}</td>
-        <td class="${tone === "ok" ? "" : "nc"}">${t(k === "fixed" ? "codesFixedNote" : k === "mumsBetter" ? "codesMumsNote" : k === "label" ? "codesLabelNote" : "codesDecisionNote")}</td></tr>`).join("")}
+        <td class="${tone === "ok" ? "" : "nc"}">${k === "blocked" ? esc((blocked[r.serial] || {}).note || t("grpBlocked")) : t(k === "mumsBetter" ? "codesMumsNote" : k === "label" ? "codesLabelNote" : "codesDecisionNote")}</td></tr>`).join("")}
       </tbody></table>`;
   };
-  return `<div class="card">${head}${counts}${GROUPS.map(section).join("")}
-    <div class="hintline" style="margin-top:12px">${t("codesReadOnly")} · ${t("reconPendingNote")}</div>
+  const counts = (c.counts && c.counts.matched) ? `<div class="pf-note" style="margin:0 0 12px">${t("codesMatched").replace("{a}", c.counts.matched).replace("{b}", live.length)}</div>` : "";
+  const correctedBlock = corrected.length ? `<div class="keylab" style="margin:20px 0 6px">${t("codesCorrected")} · ${corrected.length}</div>
+    <table class="tbl"><thead><tr>
+      <th>${t("mtrSerial")}</th><th>${t("colOld")}</th><th>${t("colNew")}</th><th>${t("colDate")}</th>
+    </tr></thead><tbody>
+    ${corrected.map(w => `<tr>
+      <td class="mono">${esc(w.serial)}</td>
+      <td class="mono" dir="ltr">${esc(w.old_code || "")}</td>
+      <td class="mono" dir="ltr">${esc(w.new_code || "")}</td>
+      <td>${esc(String(w.at || "").slice(0, 10))}</td></tr>`).join("")}
+    </tbody></table>` : "";
+  return `<div class="card">${head}${counts}${GROUPS.map(section).join("")}${correctedBlock}
+    <div class="hintline" style="margin-top:12px">${t("codesReadOnly")} · ${t("codesFoot")}</div>
   </div>`;
 }
 function vBulk(){
@@ -4918,6 +4940,7 @@ function lookupCard(rec){
     </div>
     <div class="lk-grid">
       <div class="lk-cell"><span>${t("kNid")}</span><b>${esc(rec.nid)}</b></div>
+      ${rec.mumsId ? `<div class="lk-cell"><span>${t("mumsCustomer")}</span><b>${esc(String(rec.mumsId))}</b></div>` : ""}
       <div class="lk-cell"><span>${t("lookupMeters")}</span><b>${rec.meters.length}</b></div>
       ${(() => { const em = emailProvenance(rec); const bits = [em.src, em.gen ? t("genEmail") : ""].filter(Boolean).join(" · "); return `<div class="lk-cell"><span>${t("lookupEmail")}</span><b class="${em.v ? "" : "no"}">${em.v ? esc(em.v) + (bits ? ` <i class="nc">· ${esc(bits)}</i>` : "") : t("lookupNoEmail")}</b></div>`; })()}
       <div class="lk-cell"><span>${t("lookupProject")}</span><b>${esc(rec.project)}</b></div>
