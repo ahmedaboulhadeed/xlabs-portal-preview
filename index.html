@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "54";
+  var BUILD = "55";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2676,7 +2676,7 @@ function exportCustomer(c){
   const L = (k, v) => [t(k), v === null || v === undefined ? "" : String(v)];
   const out = [
     [t("updateTitle")],
-    L("kNid", c.nid), L("erpCode", c.erp),
+    L("kNid", c.nid), L("erpCode", erpCodeOf(c)),
     L("nameArH", c.nameAr), L("nameEnH", c.nameEn),
     L("mumsArH", c.mumsAr), L("mumsEnH", c.mumsEn),
     L("emailLbl", c.email), L("project", c.project), L("kProperty", c.property),
@@ -4799,7 +4799,7 @@ function vLookup(){
     <div class="field" style="max-width:560px;margin-bottom:6px"><label>${t("fNid")}</label>
       <div class="row"><div class="grow"><input id="lk-nid" maxlength="14" placeholder="${t('fNidPh')}" style="direction:ltr;text-align:start" value="${esc(lookup.nid)}"></div>
       <button class="btn" id="lk-go" type="button">${t("lookupBtn")}</button></div>
-      ${t("nidHint") ? `<div class="hintline">${t("nidHint")}</div>` : ""}
+      ${t("nidHint") && t("nidHint") !== "nidHint" ? `<div class="hintline">${t("nidHint")}</div>` : ""}
     </div>
     <div id="lk-res" style="margin-top:16px">${body}</div>
     <div class="hintline" style="margin-top:18px">ⓘ ${t("lookupDemo")}</div>
@@ -4841,7 +4841,7 @@ function vUpdate(){
       <div class="field"><label>${t("fNid")}</label>
         <div class="row"><div class="grow"><input id="u-nid" maxlength="14" placeholder="N015042403" style="direction:ltr;text-align:start" value="${esc(upd.nid)}"></div>
         <button class="btn ghost" id="u-fetch" type="button">${t("fetch")}</button></div>
-        ${t("nidHint") ? `<div class="hintline">${t("nidHint")}</div>` : ""}
+        ${t("nidHint") && t("nidHint") !== "nidHint" ? `<div class="hintline">${t("nidHint")}</div>` : ""}
       </div>
       <div class="field"><label>${t("updType")}</label>
         <select id="u-type">
@@ -4864,7 +4864,7 @@ function updFields(c){
       <span>${t("kProperty")}: ${c.property ? `<b style="direction:ltr;unicode-bidi:embed">${esc(c.property)}</b>` : `<b><i class="nc">${t("srcEmptyShort")}</i></b>`}</span></div></div>
     <div class="grid2">
       <div class="field"><label>${t("erpCode")}</label>
-        <input value="${esc(c.erp)}" disabled class="${!isEmail && dirty ? "changed":""}" style="direction:ltr;text-align:start"></div>
+        <input value="${esc(erpCodeOf(c))}" placeholder="${t("noErpCode")}" disabled class="${!isEmail && dirty ? "changed":""}" style="direction:ltr;text-align:start"></div>
       <div class="field"><label>${t("emailLbl")}</label>
         <input value="${c.email ? esc(c.email) : t("noEmail")}" disabled class="${isEmail && dirty ? "changed":""}" style="direction:ltr;text-align:start"></div>
     </div>
