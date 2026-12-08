@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "31";
+  var BUILD = "32";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2979,6 +2979,23 @@ async function sbCount(path){
 const DASH_TYPES = [["ELECTRICITY", "Electricity"], ["WATER", "Water"]];
 const DASH_PROJECTS = ["Gardenia Station FM - 40020", "Gardenia Water Network FM - 40021", "West El Sherok  FM - 40003", "Narges and Yasmin FM - 40026", "Taj City FM - 40014", "El Galala FM - 40002"];
 const DASH_COLORS = ["#0891b2", "#d97706", "#7c3aed", "#e11d48", "#059669", "#db2777"];
+/* every project that appears on a meter in the export: the number of these that come
+   back non-zero is the live project count, so the figure is counted, not assumed */
+const DASH_PROJECTS_ALL = ["Gardenia Station FM - 40020","Gardenia Water Network FM - 40021","West El Sherok  FM - 40003","Narges and Yasmin FM - 40026","Taj City FM - 40014","El Galala FM - 40002","Rehab Malls FM - 40068","Garden View - New Cairo 40083","Chillout Sadat 2 - 5th Settlement FM - 40048","Chillout Sadat 1 - 5th Settlement FM - 40044","Lina GP","Sarai Station FM - 40038"];
+let SITE = { kiosk: null, prop: null, proj: null, projMeters: null, started: false };
+async function loadSite(){
+  try{
+    SITE.kiosk = await sbCount("meters?select=nid&kiosk=not.is.null");
+    SITE.prop = await sbCount("meters?select=nid&unit_name=not.is.null");
+    let n = 0, sum = 0;
+    for(const nm of DASH_PROJECTS_ALL){
+      const c = await sbCount("meters?select=nid&project=eq." + encodeURIComponent(nm));
+      if(c){ n++; sum += c; }
+    }
+    SITE.proj = n; SITE.projMeters = sum;
+  }catch(e){ console.warn("site counts unavailable", e && e.message); }
+  try { render(); } catch(e) {}
+}
 /* the two meter charts are counted after the page is usable: grouping 60k meters
    is slow, and the tiles should not wait for it */
 async function loadDashBars(){
@@ -3028,10 +3045,13 @@ async function loadDash(){
     cust_match: pick("customer", null, "match"),
     meter_rows: pick("meter", null, null)
   };
-  PORTAL_STATS[0].v = mt; PORTAL_STATS[1].v = cu; PORTAL_STATS[2].v = tk;
-  PORTAL_STATS[3].v = DASH.compare; PORTAL_STATS[4].v = ch;
+  /* four tiles: meters, customers, field comparisons, charges. The tickets tile comes
+     back when the real MUMS Ticket module figure exists. */
+  PORTAL_STATS[0].v = mt; PORTAL_STATS[1].v = cu;
+  PORTAL_STATS[2].v = DASH.compare; PORTAL_STATS[3].v = ch;
   try { fixLandingNumbers(); } catch(e) {}
   try { render(); } catch(e) {}
+  if(!SITE.started){ SITE.started = true; setTimeout(() => { loadSite(); }, 400); }
   return DASH;
 }
 
@@ -3914,7 +3934,6 @@ const KPI_TREND = [
 const PORTAL_STATS = [
   {ic:"meter",    v:null, lbl:["عداد","Meters"],              cap:["MUMS + Next","MUMS + Next"],              c:"#2563eb"},
   {ic:"customer", v:null, lbl:["عميل","Customers"],           cap:["من قاعدة البيانات","from the database"],   c:"#0d9488"},
-  {ic:"ticket",   v:null, lbl:["تذكرة","Tickets"],            cap:["تذاكر البورتال","portal tickets"],         c:"#7c3aed"},
   {ic:"shield",   v:null, lbl:["مقارنة حقل","Field comparisons"], cap:["MUMS مقابل Next","MUMS vs Next"],     c:"#d97706"},
   {ic:"charge",   v:null, lbl:["شحنة","Charges"],             cap:["عمليات البورتال","portal operations"],     c:"#e11d48"}
 ];
@@ -4244,6 +4263,17 @@ function vDashboard(){
     </div>`).join("")}
   </div>
   <div class="tstrip rise d2">${strip.map(x => `<div class="tchip" style="--c:${x.c}"><span class="d"></span><b>${x.v}</b>${t(x.k)}</div>`).join("")}</div>
+  <div class="card rise d2">
+    <div class="sec-head">
+      <div class="sec-title"><span class="sec-dot" style="--c:#0d9488"></span><h2>${BI("الكشك والعقار والمشروع","Kiosks, properties and projects")}</h2></div>
+    </div>
+    <p class="sec-sub">${BI("مقروءة من جدول العدادات في قاعدة البيانات","Counted from the meters table in the database")}</p>
+    <div class="mini-stats">
+      <div class="stat"><div class="v">${SITE.kiosk === null ? "—" : SITE.kiosk.toLocaleString("en-US")}</div><div class="k">${BI("عدادات لها كشك مسجل","meters with a kiosk recorded")}</div></div>
+      <div class="stat"><div class="v">${SITE.prop === null ? "—" : SITE.prop.toLocaleString("en-US")}</div><div class="k">${BI("عدادات لها عقار/وحدة مسجلة","meters with a property recorded")}</div></div>
+      <div class="stat"><div class="v">${SITE.proj === null ? "—" : SITE.proj.toLocaleString("en-US")}</div><div class="k">${BI("مشروع فيه عدادات","projects with meters")}${SITE.projMeters === null ? "" : " · " + SITE.projMeters.toLocaleString("en-US") + " " + BI("عداد","meters")}</div></div>
+    </div>
+  </div>
   <div class="card rise d2">
     <div class="sec-head">
       <div class="sec-title"><span class="sec-dot" style="--c:#2563eb"></span><h2>${BI("العدادات المسجلة","Registered meters")}</h2></div>
