@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "71";
+  var BUILD = "72";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2364,10 +2364,17 @@ async function lookupCustomer(nid){
         const raw = await sbSend("GET", "mums_meters_raw?select=serial,type,status,erp_code,warehouse,property_name,assigned,sim,modem,model&serial=in.(" + serials.join(",") + ")");
         const byRaw = {}; (raw || []).forEach(x => { byRaw[x.serial] = x; });
         recs.forEach(r => r.meters.forEach(m => { m.mums = byRaw[m.serial] || null; }));
-        const rows2 = await sbSend("GET", "customers?select=nid,email,mums_email,mums_erp_code&nid=eq." + encodeURIComponent(nid));
+        /* the MUMS-side email, read twice if the first read fails, so the label never
+           flips between "MUMS" and "Next export" on a slow request */
+        let rows2 = null;
+        for(let i = 0; i < 2 && !rows2; i++){
+          try{ rows2 = await sbSend("GET", "customers?select=nid,email,mums_email,mums_erp_code&nid=eq." + encodeURIComponent(nid)); }
+          catch(e){ rows2 = null; await new Promise(res => setTimeout(res, 400)); }
+        }
         const byNid = {}; (rows2 || []).forEach(x => { byNid[x.nid] = x; });
         recs.forEach(r => { const x = byNid[r.nid];
-          if(x){ r.email = r.email || x.email || ""; r.mumsEmail = x.mums_email || ""; r.mumsErpCode = x.mums_erp_code || ""; } });
+          if(x){ r.email = r.email || x.email || ""; r.mumsEmail = x.mums_email || "";
+                 r.mumsErpCode = x.mums_erp_code || ""; r.mumsKnown = true; } });
       }
     }catch(e){ /* leave the status blank: the UI then says the MUMS status was not read */ }
     const rec = recs[0];
@@ -2388,7 +2395,10 @@ const emailProvenance = rec => {
   const em = String((rec && rec.email) || "").trim();
   const mu = String((rec && rec.mumsEmail) || "").trim();
   if(!em) return { v:"", src:"", gen:false };
-  const src = mu && mu === em ? "MUMS" : (mu && mu !== em ? "Next export · MUMS has a different address" : "Next export");
+  const known = !!(rec && rec.mumsKnown);
+  const src = mu && mu === em ? "MUMS"
+            : (mu && mu !== em ? "Next export · MUMS has a different address"
+            : (known ? "Next export" : ""));
   return { v: em, src: src, gen: isPlaceholderEmail(em) };
 };
 const erpCodeOf = c => { const v = String((c && c.erp) || "").trim(); return isNameNotCode(v) ? "" : v; };
