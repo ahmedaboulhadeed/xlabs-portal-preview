@@ -2958,8 +2958,7 @@ async function loadDash(){
   PORTAL_STATS[0].v = mt; PORTAL_STATS[1].v = cu; PORTAL_STATS[2].v = tk;
   PORTAL_STATS[3].v = DASH.compare; PORTAL_STATS[4].v = ch;
   try { fixLandingNumbers(); } catch(e) {}
-  setTimeout(() => { try { fixLandingNumbers(); } catch(e) {} }, 1200);
-  setTimeout(() => { try { fixLandingNumbers(); } catch(e) {} }, 3200);
+  try { render(); } catch(e) {}
   return DASH;
 }
 
@@ -3027,7 +3026,7 @@ async function bootFromDb(){
       sbGet("automation?select=*&id=eq.1")
     ]);
     CUSTOMERS = {};
-    try { await loadDash(); } catch(e) { console.warn("dashboard counts unavailable", e && e.message); }
+    loadDash().catch(e => console.warn("dashboard counts unavailable", e && e.message));
     ACCOUNTS = u.map(mapUser);
     /* the session is keyed by username, so a reload keeps the same person signed in */
     if(loggedIn && currentUser && currentUser.u){
@@ -3341,14 +3340,14 @@ function ldScene(){
     +   '<div class="mval">6,432<span>kWh</span></div></div>'
     + '<div class="ld-mod m2"><div class="mhd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c3.5 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2.5-6 6-10z"/></svg><span class="mttl">'+S.water+'</span><span class="ld-read r2"><i></i>1,284 m³</span></div>'
     +   '<div class="mwater">'+waterSegs()+'</div><div class="mval">1,284<span>m³</span></div></div>'
-    + '<div class="ld-chip c1"><span class="ld-av"><i></i><i></i><i></i></span><em>43,332</em> '+S.cust+'</div>'
-    + '<div class="ld-chip c2"><em>52,564</em> '+S.proj+'</div>'
-    + '<div class="ld-chip c3"><span class="ld-pin"></span><em>18,204</em> '+S.prop+'</div>'
+    + '<div class="ld-chip c1"><span class="ld-av"><i></i><i></i><i></i></span><em>–</em> '+S.cust+'</div>'
+    + '<div class="ld-chip c2"><em>–</em> '+S.proj+'</div>'
+    + '<div class="ld-chip c3"><span class="ld-pin"></span><em>–</em> '+S.prop+'</div>'
     + '<div class="ld-parts">'+parts+'</div>'
     + '</div></div>'
-    + '<div class="ld-stats"><div class="ld-stat"><b>60,419</b><span>'+S.s1+'</span></div>'
-    +   '<div class="ld-stat"><b>43,332</b><span>'+S.s2+'</span></div>'
-    +   '<div class="ld-stat"><b>52,564</b><span>'+S.s3+'</span></div></div>'
+    + '<div class="ld-stats"><div class="ld-stat"><b>–</b><span>'+S.s1+'</span></div>'
+    +   '<div class="ld-stat"><b>–</b><span>'+S.s2+'</span></div>'
+    +   '<div class="ld-stat"><b>–</b><span>'+S.s3+'</span></div></div>'
     + '</div>';
 }
 function fixLandingNumbers(){
@@ -3847,20 +3846,10 @@ const PORTAL_STATS = [
   {ic:"charge",   v:null, lbl:["شحنة","Charges"],             cap:["عمليات البورتال","portal operations"],     c:"#e11d48"}
 ];
 const lblOf = x => Array.isArray(x) ? (lang === "ar" ? x[0] : x[1]) : t(x);
-let TYPE_BARS = [
-  {nm:"Water - Elsewedy Electro", v:143, pct:51, c:"#0891b2"},
-  {nm:"Electricity - Elsewedy Electro", v:64, pct:23, c:"#d97706"},
-  {nm:"Electricity - Quill", v:64, pct:23, c:"#7c3aed"},
-  {nm:"Electricity - Elsewedy Iskra", v:10, pct:4, c:"#e11d48"}
-];
-let PROJ_BARS = [
-  {nm:"Gardenia Station FM - 40020", v:207, pct:74, c:"#2563eb"},
-  {nm:"Wesal", v:39, pct:14, c:"#059669"},
-  {nm:"Taj City FM - 40014", v:25, pct:9, c:"#ea580c"},
-  {nm:"Narges and Yasmin FM - 40026", v:10, pct:4, c:"#db2777"}
-];
-let TOPT = TYPE_BARS.reduce((a,b) => b.v > a.v ? b : a);
-let SUCC_TOTAL = TYPE_BARS.reduce((n,r) => n + r.v, 0);
+let TYPE_BARS = [];
+let PROJ_BARS = [];
+let TOPT = {nm:"", v:0, pct:0, c:"#64748b"};
+let SUCC_TOTAL = 0;
 const barRows = rows => rows.map(r => `<div class="brow" style="--c:${r.c}">
     <span class="nm"><span class="dotb"></span>${esc(r.nm)}</span><span class="val">${r.v}</span>
     <div class="b3scene"><div class="b3floor"></div><div class="bfill" data-w="${r.pct}"><i class="f-sh"></i><i class="f-top"></i><i class="f-side"></i></div></div>
@@ -4129,11 +4118,7 @@ function vError(){
 }
 function vDashboard(){
   const noEmail = DASH ? DASH.no_email : Object.values(CUSTOMERS).filter(c => !c.email).length;
-  /* the meter charts arrive after the tiles: repaint once they land */
-  if(DASH && !DASH.bars){
-    DASH._tries = (DASH._tries || 0) + 1;
-    if(DASH._tries < 14) setTimeout(() => { try { render(); } catch(e) {} }, 1400);
-  }
+
   const bySt = st => TICKETS.filter(x => x.status === st).length;
   const sparkSVG = i => {
     const series = KPI_TREND[i % KPI_TREND.length];
@@ -4197,15 +4182,15 @@ function vDashboard(){
       <div class="panel tilt"><h3>${icon("project","pn")} ${BI("حسب المشروع","By project")}</h3><div class="sub">${BI("عدادات حسب المشروع","Meters by project")}</div>${barRows(PROJ_BARS)}</div>
       <div class="success sx">
         <i class="sx-grid"></i>
-        <div class="sx-head"><span class="num" data-count="${SUCC_TOTAL}">0</span><span class="cap">${BI("عداد مسجل","meters on record")}</span></div>
+        <div class="sx-head">${SUCC_TOTAL ? '<span class="num" data-count="' + SUCC_TOTAL + '">0</span>' : '<span class="num">–</span>'}<span class="cap">${BI("عداد مسجل","meters on record")}</span></div>
         <div class="sx-scene" aria-label="${t("successes")}">
           <div class="sx-world">
             <i class="sx-plane"></i><i class="sx-sweep"></i>
             ${[TYPE_BARS,PROJ_BARS].map((rows,ri) => rows.slice(0,6).map((r,k) => `<div class="sx-box" title="${r.nm}: ${r.v}" style="--x:${k*46}px;--y:${ri*64}px;--h:${Math.max(r.v/sxMax*118,6).toFixed(1)}px;--c:${r.c};--i:${ri*4+k}"><i class="f t"></i><i class="f fr"></i><i class="f rt"></i><b class="bb">${r.v}</b></div>`).join("")).join("")}
           </div>
         </div>
-        <div class="sx-keys"><span><i style="background:${TYPE_BARS[0].c}"></i>${t("meterTypes")} ${TYPE_BARS.length}</span><span><i style="background:${PROJ_BARS[0].c}"></i>${t("projectsLbl")} ${PROJ_BARS.length}</span></div>
-        <div class="sx-top" style="--c:${TOPT.c}"><span class="dot"></span><div><div class="n">${TOPT.nm}</div><small>${t("topType")} · ${TOPT.pct}%</small></div></div>
+        <div class="sx-keys"><span><i style="background:${(TYPE_BARS[0]||{c:"#64748b"}).c}"></i>${t("meterTypes")} ${TYPE_BARS.length}</span><span><i style="background:${(PROJ_BARS[0]||{c:"#64748b"}).c}"></i>${t("projectsLbl")} ${PROJ_BARS.length}</span></div>
+        ${TOPT.nm ? '<div class="sx-top" style="--c:' + TOPT.c + '"><span class="dot"></span><div><div class="n">' + TOPT.nm + '</div><small>' + t("topType") + ' · ' + TOPT.pct + '%</small></div></div>' : ''}
       </div>
     </div>
   </div>
