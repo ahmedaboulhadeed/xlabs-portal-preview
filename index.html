@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "62";
+  var BUILD = "63";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2409,13 +2409,13 @@ const SNAP = params.get("snap") === "1";
 let lang = params.get("lang") || localStorage.getItem("xp-lang") || "en";
 let theme = params.get("theme") || localStorage.getItem("xp-theme") || "light";
 const DEFAULT_ACCOUNTS = [
-  {u:"mahmoud.fathy",   p:"Xlabs@2026", name:"Mahmoud Fathy",    roleAr:"أخصائي دعم فني", roleEn:"Support Agent", email:"mahmoud.fathy@xlabs.com.eg",   phone:"+20 100 245 8817"},
-  {u:"ahmed.samaha",    p:"Xlabs@2026", name:"Ahmed Samaha",     roleAr:"أخصائي دعم فني", roleEn:"Support Agent", email:"ahmed.samaha@xlabs.com.eg",    phone:"+20 101 338 4402"},
-  {u:"sama.mostafa",    p:"Xlabs@2026", name:"Sama Mostafa",     roleAr:"أخصائي دعم فني", roleEn:"Support Agent", email:"sama.mostafa@xlabs.com.eg",    phone:"+20 102 771 9065"},
-  {u:"ahmed.gaber",     p:"Xlabs@2026", name:"Ahmed Gaber",      roleAr:"ماستر أدمن",     roleEn:"Master Admin", master:true, email:"ahmed.gaber@xlabs.com.eg", phone:"+20 100 512 7734"},
-  {u:"karim.abdelazem", p:"Xlabs@2026", name:"Karim Abdelazem",  roleAr:"أخصائي دعم فني", roleEn:"Support Agent", email:"karim.abdelazem@xlabs.com.eg", phone:"+20 106 219 3358"},
-  {u:"mohammed.farag",  p:"Xlabs@2026", name:"Mohammed Farag",   roleAr:"أخصائي دعم فني", roleEn:"Support Agent", email:"mohammed.farag@xlabs.com.eg",  phone:"+20 109 604 1127"},
-  {u:"mohammed.sayed",  p:"Xlabs@2026", name:"Mohammed Sayed",   roleAr:"أخصائي دعم فني", roleEn:"Support Agent", email:"mohammed.sayed@xlabs.com.eg",  phone:"+20 111 480 6690"}
+  {u:"mahmoud.fathy",   p:"", name:"Mahmoud Fathy",    roleAr:"أخصائي دعم فني", roleEn:"Support Agent", email:"mahmoud.fathy@xlabs.com.eg",   phone:"+20 100 245 8817"},
+  {u:"ahmed.samaha",    p:"", name:"Ahmed Samaha",     roleAr:"أخصائي دعم فني", roleEn:"Support Agent", email:"ahmed.samaha@xlabs.com.eg",    phone:"+20 101 338 4402"},
+  {u:"sama.mostafa",    p:"", name:"Sama Mostafa",     roleAr:"أخصائي دعم فني", roleEn:"Support Agent", email:"sama.mostafa@xlabs.com.eg",    phone:"+20 102 771 9065"},
+  {u:"ahmed.gaber",     p:"", name:"Ahmed Gaber",      roleAr:"ماستر أدمن",     roleEn:"Master Admin", master:true, email:"ahmed.gaber@xlabs.com.eg", phone:"+20 100 512 7734"},
+  {u:"karim.abdelazem", p:"", name:"Karim Abdelazem",  roleAr:"أخصائي دعم فني", roleEn:"Support Agent", email:"karim.abdelazem@xlabs.com.eg", phone:"+20 106 219 3358"},
+  {u:"mohammed.farag",  p:"", name:"Mohammed Farag",   roleAr:"أخصائي دعم فني", roleEn:"Support Agent", email:"mohammed.farag@xlabs.com.eg",  phone:"+20 109 604 1127"},
+  {u:"mohammed.sayed",  p:"", name:"Mohammed Sayed",   roleAr:"أخصائي دعم فني", roleEn:"Support Agent", email:"mohammed.sayed@xlabs.com.eg",  phone:"+20 111 480 6690"}
 ];
 const ROLES = [
   {ar:"أخصائي دعم فني", en:"Support Agent"},
@@ -2943,8 +2943,12 @@ const mapCharge = r => ({
   created: fmtWhen(r.created_at), retried: r.retried_at ? fmtWhen(r.retried_at) : "—"
 });
 
+/* real Supabase Auth: the session token goes on every request, the publishable key alone
+   has no rights on the tables any more (anon is revoked, policies are authenticated-only) */
+const sbTok = () => { try{ const s = JSON.parse(localStorage.getItem("xp-auth") || "null");
+  return s && s.access_token && (Date.now() - (s.at || 0) < 3500 * 1000) ? s.access_token : ""; }catch(e){ return ""; } };
 const sbH = extra => Object.assign({
-  "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json"
+  "apikey": SB_KEY, "Authorization": "Bearer " + (sbTok() || SB_KEY), "Content-Type": "application/json"
 }, extra || {});
 
 async function sbGet(path){
@@ -3684,12 +3688,25 @@ function bindLogin(){
     btn.classList.add("loading"); btn.disabled = true;
     const go = async () => {
       let acc = null;
-      if(dbOnline){
-        const h = await sha256hex(p);
-        acc = ACCOUNTS.find(a => a.u === u && a.p === h);
-      } else {
-        acc = ACCOUNTS.find(a => a.u === u && a.p === p);
-      }
+      try{
+        const email = u.indexOf("@") >= 0 ? u : u + "@xlabs.com.eg";
+        const r = await fetch(SB_URL + "/auth/v1/token?grant_type=password", {
+          method: "POST",
+          headers: { "apikey": SB_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email, password: p })
+        });
+        if(r.ok){
+          const sess = await r.json();
+          localStorage.setItem("xp-auth", JSON.stringify({
+            access_token: sess.access_token, refresh_token: sess.refresh_token,
+            at: Date.now(), email: (sess.user && sess.user.email) || email
+          }));
+          const md = (sess.user && sess.user.user_metadata) || {};
+          acc = ACCOUNTS.find(a => a.u === (md.username || u))
+             || { u: md.username || u, name: md.name || u, roleAr: "أخصائي دعم فني", roleEn: "Support Agent",
+                  email: (sess.user && sess.user.email) || email };
+        }
+      }catch(e){ acc = null; }
       if(acc && acc.disabled && !acc.master){
         btn.classList.remove("loading"); btn.disabled = false;
         flashErr(t("loginDisabled"));
