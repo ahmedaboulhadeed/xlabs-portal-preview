@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "29";
+  var BUILD = "30";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2444,7 +2444,7 @@ function saveSession(){
   try{
     if(loggedIn && currentUser){
       localStorage.setItem(SESS_KEY, JSON.stringify({u: currentUser.u || "", name: currentUser.name, roleAr: currentUser.roleAr || "", roleEn: currentUser.roleEn || ""}));
-    } else localStorage.removeItem(SESS_KEY);
+    } else if(!loggedIn) localStorage.removeItem(SESS_KEY);
   }catch(e){}
 }
 function clearSession(){ try{ localStorage.removeItem(SESS_KEY); }catch(e){} }
@@ -2608,25 +2608,60 @@ function publishState(c){
   if(!c.email) return "stBlocked";
   return "stReady";
 }
-function bulkRows(){
-  const q = (bulkQ || "").trim().toLowerCase();
-  return Object.values(CUSTOMERS).filter(c => {
-    if(!q) return true;
-    return [c.nid, c.erp, c.nameAr, c.nameEn, c.email].join(" ").toLowerCase().indexOf(q) >= 0;
-  }).sort((a, b) => String(a.nid).localeCompare(String(b.nid)));
+/* ---- Publish Bulk: real rows, real per-field differences, nothing written back ----
+   MUMS is read-only with the account the portal signs in with, so this page previews
+   exactly what would be pushed and says so. It never pretends a push happened. */
+let BULK = { state: "idle", rows: [], at: null, err: "", total: 0 };
+const BULK_LIMIT = 40;
+function bulkStatus(r){
+  const emailBoth = r.fields.some(f => f.field === "email" && f.verdict === "missing_both");
+  if(emailBoth || !r.email) return { k: "blocked", ar: "متوقف: مفيش إيميل", en: "Blocked: no email" };
+  const emailErp = r.fields.some(f => f.field === "email" && f.verdict === "missing_erp");
+  if(emailErp) return { k: "review", ar: "مراجعة: الإيميل على البورتال بس", en: "Review: email only on the portal" };
+  const differs = r.fields.filter(f => f.verdict === "differs").map(f => f.field);
+  if(differs.length) return { k: "review", ar: "مراجعة: " + differs.length + " حقل مختلف", en: "Review: " + differs.length + " field(s) differ" };
+  return { k: "ready", ar: "جاهز للنشر", en: "Ready to push" };
 }
+async function loadBulk(){
+  BULK.state = "loading"; BULK.err = ""; render();
+  try{
+    const rows = await sbGet("customers?select=id,nid,erp,name_ar,name_en,email,project,mums_name,erp_name&nid=not.is.null&order=id.asc&limit=" + BULK_LIMIT);
+    const keys = rows.map(r => "c:" + r.id);
+    let fc = [];
+    if(keys.length) fc = await sbGet("field_compare?select=entity_key,field,verdict,mums_value,erp_value,portal_value,portal_source&entity_type=eq.customer&entity_key=in.(" + encodeURIComponent(keys.join(",")) + ")");
+    const byKey = {};
+    fc.forEach(f => { (byKey[f.entity_key] = byKey[f.entity_key] || []).push(f); });
+    BULK.rows = rows.map(r => ({
+      id: r.id, nid: r.nid, erp: r.erp || "", nameAr: r.name_ar || "", nameEn: r.name_en || "",
+      email: r.email || "", project: r.project || "", mumsName: r.mums_name || "", erpName: r.erp_name || "",
+      fields: (byKey["c:" + r.id] || []).filter(f => ["name", "national_id", "erp_code", "email"].indexOf(f.field) >= 0)
+    }));
+    BULK.total = (await sbCount("customers?select=id&nid=not.is.null")) || rows.length;
+    BULK.at = new Date(); BULK.state = "done";
+  }catch(e){ BULK.state = "error"; BULK.err = e.message || String(e); }
+  render();
+}
+const bulkFiltered = () => {
+  const q = (bulkQ || "").trim().toLowerCase();
+  if(!q) return BULK.rows;
+  return BULK.rows.filter(r => [r.nid, r.erp, r.nameAr, r.nameEn, r.email].join(" ").toLowerCase().indexOf(q) >= 0);
+};
 function exportPublishBulk(){
-  const rows = bulkRows();
-  const head = [t("kNid"), t("erpCode"), t("nameArH"), t("nameEnH"), t("emailLbl"), t("project"), t("kProperty"), t("metersN"), t("thMeter"), t("bulkStatus")];
+  const rows = bulkFiltered();
+  if(!rows.length){ toast(BI("مفيش صفوف للتصدير", "Nothing to export yet")); return; }
+  const head = ["National ID", "ERP ID", "Name (Next)", "Name (MUMS)", "Email", "Project", "Field", "MUMS value", "Next value", "Portal value", "Verdict", "Portal follows", "Push status"];
   const out = [head];
-  rows.forEach(c => out.push([
-    c.nid, c.erp, c.nameAr, c.nameEn, c.email || "",
-    c.project, c.property, String((c.meters || []).length),
-    (c.meters || []).map(m => m.serial).join(" | "),
-    t(publishState(c))
-  ]));
-  downloadXlsx("xlabs-publish-bulk-" + stamp() + ".xlsx", out);
-  toast(t("bulkNote"));
+  rows.forEach(r => {
+    const st = bulkStatus(r);
+    if(!r.fields.length){
+      out.push([r.nid, r.erp, r.erpName || r.nameEn, r.mumsName, r.email, r.project, "", "", "", "", "no comparison row", "", st.en]);
+    } else {
+      r.fields.forEach(f => out.push([r.nid, r.erp, r.erpName || r.nameEn, r.mumsName, r.email, r.project,
+        f.field, f.mums_value || "", f.erp_value || "", f.portal_value || "", f.verdict, f.portal_source || "", st.en]));
+    }
+  });
+  downloadXlsx("xlabs-publish-preview-" + stamp() + ".xlsx", out);
+  toast(BI("تم تصدير المعاينة", "Preview exported"));
 }
 function exportCustomer(c){
   if(!c) return;
@@ -4267,36 +4302,62 @@ function vSoon(icon, titleKey){
 
 let bulkQ = "";
 function vBulk(){
-  const rows = bulkRows();
-  const head = `<tr><th>${t("kNid")}</th><th>${t("erpCode")}</th><th>${t("nameArH")}</th><th>${t("nameEnH")}</th>
-    <th>${t("emailLbl")}</th><th>${t("project")}</th><th>${t("kProperty")}</th><th>${t("metersN")}</th><th>${t("bulkStatus")}</th></tr>`;
-  const body = rows.map(c => {
-    const st = publishState(c);
-    const cls = st === "stPublished" ? "resolved" : (st === "stBlocked" ? "rejected" : "assigned");
+  const rows = bulkFiltered();
+  const at = BULK.at ? BULK.at.toLocaleTimeString(lang === "ar" ? "ar-EG" : "en-GB") : "";
+  const banner = `<div class="card rise d1">
+    <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
+      <div style="flex:1 1 320px">
+        <div style="font-weight:800;margin-bottom:4px">${BI("MUMS للقراءة فقط بالحساب الحالي", "MUMS is read-only with this account")}</div>
+        <div style="color:var(--muted);font-weight:600;font-size:13px">${BI("الصفحة دي بتعرض بالظبط اللي هيتنشر ومقارنة كل حقل بين MUMS و Next. مفيش أي كتابة راجعة على MUMS، ومش بنقول إن حاجة اتنشرت وهي ما اتنشرتش.",
+          "This page shows exactly what would be pushed and the per-field difference between MUMS and Next. Nothing is written back to MUMS, and nothing is reported as published when it was not.")}</div>
+      </div>
+      <div style="text-align:end">
+        <div style="font-weight:900;font-size:22px">${BULK.total ? BULK.total.toLocaleString("en-US") : "—"}</div>
+        <div style="color:var(--muted);font-size:11px;font-weight:800;letter-spacing:1px">${BI("عميل برقم قومي", "customers with a national ID")}</div>
+      </div>
+    </div>
+  </div>`;
+  const head = `<tr><th>${t("kNid")}</th><th>${t("erpCode")}</th><th>${t("nameArH")}</th><th>MUMS</th><th>${t("emailLbl")}</th><th>${BI("مقارنة الحقول", "Field comparison")}</th><th>${t("bulkStatus")}</th></tr>`;
+  const body = rows.map(r => {
+    const st = bulkStatus(r);
+    const cls = st.k === "ready" ? "resolved" : (st.k === "blocked" ? "rejected" : "assigned");
+    const diffs = r.fields.filter(f => f.verdict === "differs");
+    const fc = r.fields.length
+      ? (diffs.length
+          ? diffs.map(f => `<div style="font-size:12px;font-weight:700">${esc(f.field)}: <span style="color:var(--muted)">${esc(f.mums_value || "—")}</span> → <b>${esc(f.erp_value || "—")}</b></div>`).join("")
+          : `<div style="font-size:12px;color:var(--muted);font-weight:700">${BI("مفيش اختلاف", "no difference")} (${r.fields.length})</div>`)
+      : `<div style="font-size:12px;color:var(--muted);font-weight:700">${BI("مفيش مقارنة", "no comparison")}</div>`;
     return `<tr>
-      <td class="tid">${esc(c.nid)}</td>
-      <td style="direction:ltr;text-align:start;font-weight:700">${esc(c.erp) || "—"}</td>
-      <td style="font-weight:700">${esc(c.nameAr)}</td>
-      <td style="font-weight:600">${esc(c.nameEn)}</td>
-      <td style="direction:ltr;text-align:start;color:var(--muted);font-weight:600">${esc(c.email) || "—"}</td>
-      <td style="font-weight:600">${esc(c.project)}</td>
-      <td style="direction:ltr;text-align:start;color:var(--muted);font-weight:600">${esc(c.property)}</td>
-      <td style="font-weight:800">${(c.meters || []).length}</td>
-      <td><span class="st ${cls}">${t(st)}</span></td>
+      <td class="tid">${esc(r.nid)}</td>
+      <td style="direction:ltr;text-align:start;font-weight:700">${esc(r.erp) || "—"}</td>
+      <td style="font-weight:700">${esc(r.nameAr) || "—"}</td>
+      <td style="font-weight:600;color:var(--muted)">${esc(r.mumsName) || "—"}</td>
+      <td style="direction:ltr;text-align:start;color:var(--muted);font-weight:600">${esc(r.email) || "—"}</td>
+      <td>${fc}</td>
+      <td><span class="st ${cls}">${lang === "ar" ? st.ar : st.en}</span></td>
     </tr>`;
   }).join("");
-  return `<div class="greet rise"><h1>${t("bulkTitle")}</h1><p>${t("bulkSub")}</p></div>
-  <div class="card">
+  const inner = BULK.state === "loading"
+    ? `<div class="lk-skel" style="padding:20px"><i style="width:40%"></i><i style="width:66%"></i><i style="width:52%"></i></div>`
+    : BULK.state === "error"
+      ? `<div class="issue-panel danger" style="margin:14px"><div class="ip-top"><div class="ip-ic">✕</div><div><div class="ip-title">${BI("تعذر تحميل المعاينة", "Could not load the preview")}</div><div style="font-weight:600;color:var(--muted)">${esc(BULK.err)}</div></div></div></div>`
+      : `<div class="table-scroll"><table><thead>${head}</thead><tbody>${body || `<tr><td colspan="7" style="color:var(--muted);font-weight:600">${t("empty")}</td></tr>`}</tbody></table></div>`;
+  return `<div class="greet rise"><h1>${t("bulkTitle")}</h1><p>${BI("معاينة حقيقية من قاعدة البيانات قبل أي نشر", "A real preview from the database before anything is pushed")}</p></div>
+  ${banner}
+  <div class="card rise d2">
     <div class="toolbar">
+      <button class="btn" id="bulk-refresh" type="button">↻ ${BI("تحديث", "Refresh")}</button>
       <button class="btn" id="bulk-export" type="button">⬇ ${t("exportXls")}</button>
       <div class="spacer"></div>
       <div class="search" style="flex:0 1 320px">🔍 <input id="bulk-q" placeholder="${t("bulkSearch")}" value="${esc(bulkQ)}"></div>
     </div>
-    <div class="table-scroll"><table><thead>${head}</thead><tbody>${body || `<tr><td colspan="9" style="color:var(--muted);font-weight:600">${t("empty")}</td></tr>`}</tbody></table></div>
-    <div class="hintline">${t("bulkNote")}</div>
+    ${inner}
+    <div class="hintline">${at ? BI("الأرقام محسوبة الساعة " + at, "Counted at " + at) : ""} ${BI("· أول " + BULK_LIMIT + " عميل عندهم رقم قومي", "· first " + BULK_LIMIT + " customers with a national ID")}</div>
   </div>`;
 }
 function bindBulk(){
+  if(BULK.state === "idle"){ loadBulk(); return; }
+  const rf = $("#bulk-refresh"); if(rf) rf.onclick = () => loadBulk();
   const ex = $("#bulk-export"); if(ex) ex.onclick = exportPublishBulk;
   const q = $("#bulk-q");
   if(q) q.oninput = () => { bulkQ = q.value; render(); const nq = $("#bulk-q"); if(nq){ nq.focus(); nq.setSelectionRange(nq.value.length, nq.value.length); } };
@@ -5342,6 +5403,9 @@ function render(){
   document.documentElement.dataset.theme = theme;
   const root = $("#root");
   if(!loggedIn){ root.innerHTML = vLogin(); bindLogin(); mountEyes(root); autoDir(root); return; }
+  /* a failed or slow query must never end the session: if the person is signed in
+     here but the stored session is missing, put it back rather than signing out */
+  try { if(currentUser && !localStorage.getItem(SESS_KEY)) saveSession(); } catch(e) {}
   let content;
   if(view === "tickets") content = vTickets();
   else if(view === "new") content = vNew();
