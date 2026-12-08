@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "70";
+  var BUILD = "71";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2026,7 +2026,7 @@ const I = {
     meter:"عداد", curMeter:"البيانات الحالية للعداد", lastReq:"بيانات آخر طلب",
     kName:"اسم العميل", kNid:"الرقم القومي", kProject:"المشروع", kProperty:"العقار", kSerial:"سيريال العداد", kMeterId:"معرف العداد",
     kModem:"سيريال المودم", kType:"نوع المودم", kBrand:"ماركة المودم", kIp:"عنوان IP", kSim:"الـ SIM",
-    cmpTitle:"مقارنة اسم العميل بين النظامين", noErpCode:"لا يوجد كود ERP مسجل", genEmail:"مولَّد من الرقم القومي",
+    cmpTitle:"مقارنة اسم العميل بين النظامين", noErpCode:"لا يوجد كود ERP مسجل", erpIsName:"خانة كود ERP فيها اسم عميل في MUMS", genEmail:"مولَّد من الرقم القومي",
     mtrAttached:"عدادات مربوطة بالعميل في MUMS", mtrUnassigned:"مُنشأة في MUMS وغير مربوطة بأي عميل", mtrUnknown:"حالة MUMS لسه ما اتقريتش",
     cmpSrc:"المرجع الصحيح", cmpNote:"ERPNext هو المصدر الذي يرسل بيانات العميل إلى MUMS، فاسمه هو المرجع. الجزء المختلف في اسم MUMS ملون.",
     cmpAction:"الإجراء المقترح: تحديث كود ERP بالنسخة الصحيحة من ERPNext.",
@@ -2104,7 +2104,7 @@ const I = {
     meter:"Meter", curMeter:"Current Meter Data", lastReq:"Last Meter Request Data",
     kName:"Customer Name", kNid:"National ID", kProject:"Project", kProperty:"Property", kSerial:"Meter Serial", kMeterId:"Meter ID",
     kModem:"Modem Serial", kType:"Modem Type", kBrand:"Modem Brand", kIp:"IP", kSim:"SIM",
-    cmpTitle:"Customer Name Comparison", noErpCode:"No ERP code on record", genEmail:"generated from the national ID",
+    cmpTitle:"Customer Name Comparison", noErpCode:"No ERP code on record", erpIsName:"the ERP code field holds a customer name in MUMS", genEmail:"generated from the national ID",
     mtrAttached:"Attached to this customer in MUMS", mtrUnassigned:"Created in MUMS, not assigned to any customer", mtrUnknown:"MUMS status not read yet",
     cmpSrc:"Source of truth", cmpNote:"ERPNext is the source that sends customer data to MUMS, so its name is the reference. The differing part of the MUMS name is highlighted.",
     cmpAction:"Suggested action: update the ERP code with the correct version from ERPNext.",
@@ -4838,7 +4838,7 @@ function lookupCard(rec){
   return `<div class="lkcard">
     <div class="lk-head">
       <div class="lk-av">${esc(init)}</div>
-      <div><div class="lk-name">${esc(nm)}</div><div class="lk-sub">${erpCodeOf(rec) ? esc(erpCodeOf(rec)) : `<i class="nc">${t("noErpCode")}</i>`}</div></div>
+      <div><div class="lk-name">${esc(nm)}</div><div class="lk-sub">${erpCodeOf(rec) ? esc(erpCodeOf(rec)) : (isNameNotCode(rec.erp) ? `<i class="nc">${t("erpIsName")}: ${esc(String(rec.erp).trim())}</i>` : `<i class="nc">${t("noErpCode")}</i>`)}</div></div>
       <div class="lk-srcs">${srcs}</div>
     </div>
     <div class="lk-grid">
