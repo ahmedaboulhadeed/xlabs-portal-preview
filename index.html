@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "57";
+  var BUILD = "58";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -5012,8 +5012,11 @@ function cmpRows(c){
   const ms = srcState(c, "mums"), ns = srcState(c, "erpnext");
   const mr = srcRec(c, "mums"), nr = srcRec(c, "erpnext");
   return SRC_FIELDS.map(([key, label]) => {
-    const norm = v => key === "erp" ? (isNameNotCode(v) ? "" : String(v || ""))
-                   : key === "email" ? realEmail(v) : String(v || "");
+    /* trim and collapse whitespace before comparing: two copies of the same name with a
+       stray space are not a disagreement */
+    const clean = v => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+    const norm = v => key === "erp" ? (isNameNotCode(v) ? "" : clean(v))
+                   : key === "email" ? realEmail(clean(v)) : clean(v);
     const pv = norm(c[key]);
     const mv = mr ? norm(mr[key]) : null;
     const nv = nr ? norm(nr[key]) : null;
