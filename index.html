@@ -13,7 +13,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "64";
+  var BUILD = "65";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2948,6 +2948,22 @@ const mapCharge = r => ({
    has no rights on the tables any more (anon is revoked, policies are authenticated-only) */
 const sbTok = () => { try{ const s = JSON.parse(localStorage.getItem("xp-auth") || "null");
   return s && s.access_token && (Date.now() - (s.at || 0) < 3500 * 1000) ? s.access_token : ""; }catch(e){ return ""; } };
+async function sbRefreshSession(){
+  try{
+    const raw = localStorage.getItem("xp-auth"); if(!raw) return false;
+    const s = JSON.parse(raw); if(!s || !s.refresh_token) return false;
+    if(Date.now() - (s.at || 0) < 40 * 60 * 1000) return true;
+    const r = await fetch(SB_URL + "/auth/v1/token?grant_type=refresh_token", {
+      method: "POST", headers: { "apikey": SB_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: s.refresh_token })
+    });
+    if(!r.ok) return false;
+    const n = await r.json();
+    localStorage.setItem("xp-auth", JSON.stringify({ access_token:n.access_token, refresh_token:n.refresh_token,
+      at: Date.now(), email: (n.user && n.user.email) || s.email }));
+    return true;
+  }catch(e){ return false; }
+}
 const sbH = extra => Object.assign({
   "apikey": SB_KEY, "Authorization": "Bearer " + (sbTok() || SB_KEY), "Content-Type": "application/json"
 }, extra || {});
@@ -3004,7 +3020,7 @@ const DASH_PROJECTS_ALL = ["Gardenia Station FM - 40020","Gardenia Water Network
 /* distinct properties on the meters table. The REST path can count rows but not count
    distinct values, and the SQL endpoint we hold is read-only so no aggregate function
    can be created; this figure is the source aggregate over the same export. */
-const PROPERTIES_DISTINCT = 43787;
+let PROPERTIES_DISTINCT = null;
 let SITE = { kiosk: null, prop: null, proj: null, projMeters: null, perProj: {}, started: false };
 /* the project and kiosk counts are the slow ones; keep the last answer for twenty
    minutes so a reload paints real numbers instead of waiting on a dozen queries */
@@ -3078,41 +3094,40 @@ async function loadDashBars(){
   try { render(); } catch(e) { console.warn("chart refresh", e && e.message); }
 }
 async function loadDash(){
-  /* five small reads in parallel: the totals are needed together, and serialising
-     them cost a round trip each */
-  /* Next is the base: the customers tile counts the records that carry a Next (ERPNext
-     export) id, so the 1,716 records that exist only in MUMS stay out of the total. */
-  const cu = await sbCount("customers?select=id&erp=not.is.null");
-  const mt = await sbCount("meters?select=nid&limit=1");
-  const tk = await sbCount("tickets?select=id&limit=1");
-  /* the charges card was removed: he does not need it */
-  const sum = await sbGet("field_compare_summary?select=entity_type,field,verdict,n").catch(() => null);
-  setTimeout(() => { loadDashBars(); }, 300);
-  /* a generated address is not a usable one: count null plus the @test.com placeholders */
-  const neReal = await sbCount("customers?select=id&or=(email.is.null,email.like.*@test.com)").catch(() => null);
-  if(cu === null && mt === null) return null;
-  /* a summary read that fails must not read as "zero differences" */
-  const sumOk = Array.isArray(sum) && sum.length > 0;
-  const rows = Array.isArray(sum) ? sum : [];
-  const pick = (et, f, v) => rows.filter(r => r.entity_type === et && (!f || r.field === f) && (!v || r.verdict === v)).reduce((n, r) => n + (r.n || 0), 0);
-  DASH = {
-    customers: cu, meters: mt, tickets: tk,
-    compare: sumOk ? rows.reduce((n, r) => n + (r.n || 0), 0) : null,
-    no_email: sumOk ? pick("customer", "email", "missing_both") : null,
-    no_email_real: null,
-    cust_diff: pick("customer", null, "differs"),
-    cust_match: pick("customer", null, "match"),
-    meter_rows: pick("meter", null, null)
-  };
-  /* four tiles: meters, customers, field comparisons, charges. The tickets tile comes
-     back when the real MUMS Ticket module figure exists. */
-  PORTAL_STATS[0].v = mt; PORTAL_STATS[1].v = cu;
-  DASH.no_email_real = neReal;
-  PORTAL_STATS[2].v = DASH.compare;
-  try { fixLandingNumbers(); } catch(e) {}
-  try { render(); } catch(e) {}
-  if(!SITE.started){ SITE.started = true; setTimeout(() => { loadSite(); }, 400); }
-  return DASH;
+  /* the live aggregates take longer than the API statement timeout (the twelve project
+     counts and the distinct-property count each ran 3-12s and one failure blanked the
+     tile), so they are computed once and stored in dash_counts / dash_breakdown and
+     read here in one small request. */
+  await sbRefreshSession();
+  try{
+    const [rows, bd] = await Promise.all([
+      sbGet("dash_counts?select=k,v"),
+      sbGet("dash_breakdown?select=kind,name,n")
+    ]);
+    const m = {}; (rows || []).forEach(r => { m[r.k] = r.v; });
+    DASH = { customers:(m.customers == null ? null : m.customers), meters:(m.meters == null ? null : m.meters),
+             tickets:(m.tickets == null ? null : m.tickets), compare:(m.field_compare == null ? null : m.field_compare),
+             no_email:null, no_email_real:(m.no_usable_email == null ? null : m.no_usable_email),
+             cust_diff:null, cust_match:null, meter_rows:null, bars:true };
+    if(m.properties != null) PROPERTIES_DISTINCT = m.properties;
+    SITE.kiosk = (m.kiosks == null ? null : m.kiosks);
+    SITE.proj = (m.projects == null ? null : m.projects);
+    SITE.projMissing = 0;
+    const tot = m.meters || 0;
+    TYPE_BARS.length = 0; PROJ_BARS.length = 0;
+    (bd || []).filter(r => r.kind === "utility").sort((a,b) => b.n - a.n).forEach((r,i) =>
+      TYPE_BARS.push({ nm:r.name, v:r.n, pct: tot ? Math.round(r.n / tot * 100) : 0, c: DASH_COLORS[i % DASH_COLORS.length] }));
+    (bd || []).filter(r => r.kind === "project").sort((a,b) => b.n - a.n).forEach((r,i) =>
+      PROJ_BARS.push({ nm:r.name, v:r.n, pct: tot ? Math.round(r.n / tot * 100) : 0, c: DASH_COLORS[i % DASH_COLORS.length] }));
+    SUCC_TOTAL = TYPE_BARS.reduce((a,b) => a + b.v, 0);
+    TOPT = TYPE_BARS[0] || { nm:"", v:0, pct:0, c:"#64748b" };
+    PORTAL_STATS[0].v = (m.meters == null ? null : m.meters);
+    PORTAL_STATS[1].v = (m.customers == null ? null : m.customers);
+    PORTAL_STATS[2].v = (m.field_compare == null ? null : m.field_compare);
+    try { fixLandingNumbers(); } catch(e) {}
+    try { render(); } catch(e) {}
+    return DASH;
+  }catch(e){ console.warn("dash", e && e.message); return null; }
 }
 
 async function sha256hex(str){
@@ -3713,7 +3728,7 @@ function bindLogin(){
         flashErr(t("loginDisabled"));
         return;
       }
-      if(acc){ currentUser = acc; runVerify(true).then(() => { enterApp(); try{ if(typeof loadDash === "function") loadDash(); }catch(e){} }); return; }
+      if(acc){ currentUser = acc; runVerify(true).then(() => { enterApp(); try{ if(typeof loadDash === "function") loadDash(); }catch(e){} setInterval(() => { sbRefreshSession(); }, 25 * 60 * 1000); }); return; }
       runVerify(false).then(() => {
         vfx.className = "vfx"; $("#authCard").classList.remove("vfying");
         btn.classList.remove("loading"); btn.disabled = false;
@@ -4004,7 +4019,7 @@ const PORTAL_STATS = [
 const lblOf = x => Array.isArray(x) ? (lang === "ar" ? x[0] : x[1]) : t(x);
 /* the three figures he circled, as tiles in the same row as the headline counts */
 const KPI_EXTRA = [
-  {ic:"grid",     get v(){ return SITE.kiosk; },  lbl:["كشك","Kiosks"],            cap:["تصدير Next","Next export"], c:"#7c3aed"},
+  {ic:"grid",     get v(){ return SITE.kiosk; },  lbl:["كشك","Kiosks"],            cap:["مفيش كشك مسجل في تصدير Next","no kiosk recorded in the Next export"], c:"#7c3aed"},
   {ic:"property", get v(){ return PROPERTIES_DISTINCT; }, lbl:["عقار/وحدة","Properties"], cap:["تصدير Next","Next export"], c:"#0891b2"},
   {ic:"project",  get v(){ return SITE.proj; },   lbl:["مشروع","Projects"],        cap:["تصدير Next","Next export"], c:"#d97706",
    get reason(){ return SITE.projMissing ? (lang === "ar" ? SITE.projMissing + " من 12 قراءة مشروع فشلت" : SITE.projMissing + " of 12 project reads failed") : null; }}
