@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "91";
+  var BUILD = "92";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2038,7 +2038,7 @@ const I = {
     themeToLight:"الوضع الفاتح", themeToDark:"الوضع الداكن",
     pickType:"اختر نوع المشكلة...", empty:"لا توجد نتائج",
     nidHint:"",
-    navInst:"التركيبات", navDeact:"إيقاف عداد", navBulk:"نشر جماعي", navCodes:"أكواد العدادات", codesTitle:"أكواد العدادات: Next مقابل MUMS", codesSub:"كل عداد الاتنين عندهم كود ليه، والكود مختلف. ده عرض للقراءة بس، مفيش أي كتابة.", codesWhat:"اللي المراجعة هتعمله", codesAction:"ياخد كود Next ويحطه في MUMS", codesNone:"مفيش اختلافات", codesLoading:"بيقرا…", codesReadOnly:"للقراءة بس", colNextCode:"كود Next", colMumsCode:"كود MUMS", grpFixed:"كان غلط في MUMS واتصلح", grpConflict:"الاتنين عندهم كود MT- حقيقي: محتاج قرار", grpMumsBetter:"MUMS عندها القيمة الأحسن: Next عندها السيريال بس", grpLabel:"مش أكواد خالص: أسماء مواقع وأرقام SEE", codesMatched:"من {a} عداد متطابق، {b} عندهم كود مختلف بين النظامين. الـ {b} كلهم تحت.", codesFixedNote:"MUMS كانت غلط، واتصلحت", codesMumsNote:"كود MUMS هو الصح، مفيش تغيير", codesLabelNote:"اسم موقع/رقم مش كود", navRetry:"إعادة الشحنات",
+    navInst:"التركيبات", navDeact:"إيقاف عداد", navBulk:"نشر جماعي", navCodes:"أكواد العدادات", codesTitle:"أكواد العدادات: Next مقابل MUMS", codesSub:"كل عداد الاتنين عندهم كود ليه، والكود مختلف. ده عرض للقراءة بس، مفيش أي كتابة.", codesWhat:"اللي المراجعة هتعمله", codesAction:"ياخد كود Next ويحطه في MUMS", codesNone:"مفيش اختلافات", codesLoading:"بيقرا…", codesReadOnly:"للقراءة بس", colNextCode:"كود Next", colMumsCode:"كود MUMS", grpFixed:"كان غلط في MUMS واتصلح", grpConflict:"الاتنين عندهم كود MT- حقيقي: محتاج قرار", grpMumsBetter:"MUMS عندها القيمة الأحسن: Next عندها السيريال بس", grpLabel:"مش أكواد خالص: أسماء مواقع وأرقام SEE", codesMatched:"من {a} عداد متطابق، {b} عندهم كود مختلف بين النظامين. كلهم متسجلين تحت.", codesFixedNote:"MUMS كانت غلط، واتصلحت", codesMumsNote:"كود MUMS هو الصح، مفيش تغيير", codesLabelNote:"اسم موقع/رقم مش كود", navRetry:"إعادة الشحنات",
     rejected:"مرفوضة", stRejected:"مرفوضة",
     mMeters:"عداد", mCustomers:"عميل", mProjects:"مشروع", mProperties:"عقار", mCharges:"شحنة",
     capMeters:"الأسطول المسجل", capCustomers:"الحسابات النشطة", capProjects:"مشاريع مفتوحة", capProperties:"المواقع والأصول", capCharges:"عمليات التحقق",
@@ -2116,7 +2116,7 @@ const I = {
     themeToLight:"Light mode", themeToDark:"Dark mode",
     pickType:"Choose an issue type...", empty:"No results",
     nidHint:"",
-    navInst:"Installations", navDeact:"Deactivate Meter", navBulk:"Publish Bulk", navCodes:"Meter codes", codesTitle:"Meter codes: Next beside MUMS", codesSub:"Every meter where both systems hold a code and the two codes differ. Read-only: nothing is written from here.", codesWhat:"What Reconcile would do", codesAction:"take the Next code and set it in MUMS", codesNone:"No differences", codesLoading:"Reading…", codesReadOnly:"Read-only", colNextCode:"Next code", colMumsCode:"MUMS code", grpFixed:"Was wrong in MUMS and has since been corrected", grpConflict:"Both hold a real MT- code: needs a decision", grpMumsBetter:"MUMS holds the better value: Next only has the serial", grpLabel:"Not codes at all: site labels and SEE- numbers", codesMatched:"Of {a} matched meters, {b} hold a different code in the two systems. All {b} are below.", codesFixedNote:"was wrong in MUMS, since corrected", codesMumsNote:"MUMS is the better value, nothing to change", codesLabelNote:"a site label or a number, not a code", navRetry:"Retry Charges",
+    navInst:"Installations", navDeact:"Deactivate Meter", navBulk:"Publish Bulk", navCodes:"Meter codes", codesTitle:"Meter codes: Next beside MUMS", codesSub:"Every meter where both systems hold a code and the two codes differ. Read-only: nothing is written from here.", codesWhat:"What Reconcile would do", codesAction:"take the Next code and set it in MUMS", codesNone:"No differences", codesLoading:"Reading…", codesReadOnly:"Read-only", colNextCode:"Next code", colMumsCode:"MUMS code", grpFixed:"Was wrong in MUMS and has since been corrected", grpConflict:"Both hold a real MT- code: needs a decision", grpMumsBetter:"MUMS holds the better value: Next only has the serial", grpLabel:"Not codes at all: site labels and SEE- numbers", codesMatched:"Of {a} matched meters, {b} hold a different code in the two systems. Every one is listed below.", codesFixedNote:"was wrong in MUMS, since corrected", codesMumsNote:"MUMS is the better value, nothing to change", codesLabelNote:"a site label or a number, not a code", navRetry:"Retry Charges",
     rejected:"REJECTED", stRejected:"Rejected",
     mMeters:"Meters", mCustomers:"Customers", mProjects:"Projects", mProperties:"Properties", mCharges:"Charges",
     capMeters:"Registered fleet", capCustomers:"Active accounts", capProjects:"Open rollouts", capProperties:"Sites & assets", capCharges:"Verification transactions",
