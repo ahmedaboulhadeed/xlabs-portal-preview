@@ -13,7 +13,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "65";
+  var BUILD = "66";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -3119,7 +3119,11 @@ async function loadDash(){
       TYPE_BARS.push({ nm:r.name, v:r.n, pct: tot ? Math.round(r.n / tot * 100) : 0, c: DASH_COLORS[i % DASH_COLORS.length] }));
     (bd || []).filter(r => r.kind === "project").sort((a,b) => b.n - a.n).forEach((r,i) =>
       PROJ_BARS.push({ nm:r.name, v:r.n, pct: tot ? Math.round(r.n / tot * 100) : 0, c: DASH_COLORS[i % DASH_COLORS.length] }));
-    SUCC_TOTAL = TYPE_BARS.reduce((a,b) => a + b.v, 0);
+    /* the bars must add up to the meters tile: rows with no utility type get their own bar */
+    const barSum = TYPE_BARS.reduce((a,b) => a + b.v, 0);
+    if(tot > barSum) TYPE_BARS.push({ nm:(lang === "ar" ? "غير محدد" : "Unspecified"), v:(tot - barSum),
+      pct: Math.round((tot - barSum) / tot * 100), c:"#64748b" });
+    SUCC_TOTAL = (m.meters == null ? barSum : m.meters);
     TOPT = TYPE_BARS[0] || { nm:"", v:0, pct:0, c:"#64748b" };
     PORTAL_STATS[0].v = (m.meters == null ? null : m.meters);
     PORTAL_STATS[1].v = (m.customers == null ? null : m.customers);
