@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "100";
+  var BUILD = "101";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2053,7 +2053,7 @@ const I = {
     suName:"الاسم الكامل", suNamePh:"أدخل اسمك الكامل", suEmail:"البريد الإلكتروني", suEmailPh:"أدخل بريدك الإلكتروني", suBtn:"إنشاء الحساب",
     ovHelloT:"أهلاً بك!", ovHelloSub:"ليس لديك حساب بعد؟ أنشئ حسابك وابدأ الآن.", ovHelloBtn:"إنشاء حساب",
     ovBackT:"مرحباً بعودتك!", ovBackSub:"لديك حساب بالفعل؟ سجّل الدخول للمتابعة.", ovBackBtn:"تسجيل الدخول",
-    loginErr:"اسم المستخدم أو كلمة المرور غير صحيحة.", loginNoUser:"مفيش حساب بالاسم ده. راجع اسم المستخدم.", loginDisabled:"الحساب ده موقوف. راجع الماستر أدمن.",
+    loginErr:"اسم المستخدم أو كلمة المرور غير صحيحة.", loginNoUser:"مفيش حساب بالاسم أو الإيميل ده.", loginDisabled:"الحساب ده موقوف. راجع الماستر أدمن.", loginWrongPass:"كلمة المرور غلط للحساب ده. الإيميل صح.", loginServer:"خدمة الدخول مش بترد حاليًا. المشكلة مش في حسابك، جرّب تاني بعد شوية.", loginNet:"مش قادر أوصل لخدمة الدخول. اتأكد من الاتصال وجرّب تاني.", loginTooMany:"محاولات كتير في وقت قصير. استنى دقيقة وجرّب تاني.", loginNotConfirmed:"الحساب ده لسه مش متأكد. كلّم الماستر أدمن.",
     navAutomation:"الأتمتة", autoTitle:"الأتمتة", autoSub:"مهام بتشتغل لوحدها في الخلفية. شغّل أي واحدة يدويًا للعرض.",
     aRetryT:"إعادة الشحنات الفاشلة", aRetryD:"تفحص عمليات ADD_CHARGE الفاشلة وتعيد إرسالها تلقائيًا.", aRetryS:"كل 15 دقيقة", aRetryStat:"إجمالي اللي اتصلح",
     aSyncT:"فحص مزامنة العملاء", aSyncD:"تقارن بيانات ERPNext مع MUMS وتفتح تيكت تلقائيًا عند اختلاف الاسم أو غياب الإيميل.", aSyncS:"كل ساعة", aSyncStat:"تيكت اتفتحت",
@@ -2131,7 +2131,7 @@ const I = {
     suName:"Full Name", suNamePh:"Enter your full name", suEmail:"Email", suEmailPh:"Enter your email", suBtn:"Sign Up",
     ovHelloT:"Hello, Friend!", ovHelloSub:"No account yet? Create one and get started.", ovHelloBtn:"Sign Up",
     ovBackT:"Welcome Back!", ovBackSub:"Already have an account? Sign in to continue.", ovBackBtn:"Sign In",
-    loginErr:"Invalid username or password.", loginNoUser:"No account with that username.", loginDisabled:"This account is disabled. Contact the master admin.",
+    loginErr:"Invalid username or password.", loginNoUser:"No account with that username or email.", loginDisabled:"This account is disabled. Contact the master admin.", loginWrongPass:"Wrong password for this account. The email is right.", loginServer:"The sign-in service is not answering right now. Your account is not the problem. Try again in a few minutes.", loginNet:"Could not reach the sign-in service. Check your connection and try again.", loginTooMany:"Too many attempts in a short time. Wait a minute and try again.", loginNotConfirmed:"This account is not confirmed yet. Contact the master admin.",
     navAutomation:"Automation", autoTitle:"Automation", autoSub:"Background jobs that run on their own. Trigger any of them manually for the demo.",
     aRetryT:"Failed charge retry", aRetryD:"Scans failed ADD_CHARGE operations and resends them automatically.", aRetryS:"Every 15 min", aRetryStat:"Total fixed",
     aSyncT:"Customer sync check", aSyncD:"Compares ERPNext with MUMS and auto-opens a ticket on name mismatch or missing email.", aSyncS:"Hourly", aSyncStat:"Tickets created",
@@ -3745,7 +3745,7 @@ function bindLogin(){
     const btn = $("#lg-go");
     btn.classList.add("loading"); btn.disabled = true;
     const go = async () => {
-      let acc = null;
+      let acc = null, authErr = null;
       try{
         const email = u.indexOf("@") >= 0 ? u : u + "@xlabs.com.eg";
         const r = await fetch(SB_URL + "/auth/v1/token?grant_type=password", {
@@ -3763,8 +3763,16 @@ function bindLogin(){
           acc = ACCOUNTS.find(a => a.u === (md.username || u))
              || { u: md.username || u, name: md.name || u, roleAr: "أخصائي دعم فني", roleEn: "Support Agent",
                   email: (sess.user && sess.user.email) || email };
+        } else {
+          let eb = null;
+          try{ eb = await r.json(); }catch(e2){}
+          const code = (eb && (eb.error_code || eb.code)) || "";
+          if(r.status >= 500 || code === "unexpected_failure") authErr = "server";
+          else if(r.status === 429) authErr = "many";
+          else if(code === "email_not_confirmed") authErr = "confirm";
+          else authErr = "credentials";
         }
-      }catch(e){ acc = null; }
+      }catch(e){ acc = null; authErr = "net"; }
       if(acc && acc.disabled && !acc.master){
         btn.classList.remove("loading"); btn.disabled = false;
         flashErr(t("loginDisabled"));
@@ -3776,13 +3784,21 @@ function bindLogin(){
            asking: run the whole boot again now that there is a session */
         try{ bootFromDb().then(() => render()).catch(() => {}); }catch(e){}
         setInterval(() => { sbRefreshSession(); }, 25 * 60 * 1000); }); return; }
+      if(authErr === "server" || authErr === "net" || authErr === "many" || authErr === "confirm"){
+        /* the service failed, not the person: no wrong-credentials animation, no field blamed */
+        if(vfx) vfx.className = "vfx";
+        const ac0 = $("#authCard"); if(ac0) ac0.classList.remove("vfying");
+        btn.classList.remove("loading"); btn.disabled = false;
+        flashErr(t(authErr === "server" ? "loginServer" : authErr === "net" ? "loginNet" : authErr === "many" ? "loginTooMany" : "loginNotConfirmed"));
+        return;
+      }
       runVerify(false).then(() => {
         vfx.className = "vfx"; $("#authCard").classList.remove("vfying");
         btn.classList.remove("loading"); btn.disabled = false;
         setFerr("lg-u", ""); setFerr("lg-p", "");
-        const known = ACCOUNTS.some(a => a.u === u);
+        const known = ACCOUNTS.some(a => a.u === u || (a.email || "").toLowerCase() === u);
         const target = known ? "lg-p" : "lg-u";
-        setFerr(target, known ? t("loginErr") : t("loginNoUser"));
+        setFerr(target, known ? t("loginWrongPass") : t("loginNoUser"));
         const f = $("#" + target).closest(".field");
         f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake");
       });
