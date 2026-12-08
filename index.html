@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "49";
+  var BUILD = "50";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -1867,18 +1867,22 @@ input[type="password"]::-ms-reveal,input[type="password"]::-ms-clear{display:non
 /* the sign-out control must not sit in the scrolling nav list */
 .sidebar{display:flex;flex-direction:column}
 .sb-foot{margin-top:auto;padding-top:10px;border-top:1px solid var(--side-line);position:sticky;bottom:0;z-index:6}
-.sb-foot #logout{width:100%;display:flex;align-items:center;justify-content:flex-start;gap:10px;
-  background:transparent;border:1px solid transparent;box-shadow:none;border-radius:10px;
-  padding:9px 11px;color:var(--side-muted);font-size:12.5px;font-weight:600;letter-spacing:.1px;
-  transition:background .22s,color .22s,border-color .22s}
+.sb-foot #logout{width:100%;display:flex;align-items:center;justify-content:flex-start;gap:9px;
+  background:none;border:0;box-shadow:none;border-radius:8px;padding:8px 12px;
+  color:var(--side-ink);font-size:12.5px;font-weight:600;letter-spacing:0;
+  transition:background .22s,color .22s}
 .sb-foot #logout .ic{display:inline-flex;align-items:center;justify-content:center;
-  width:18px;height:18px;flex:0 0 18px;font-size:14px;line-height:1;opacity:.9}
-.sb-foot #logout:hover{background:var(--side-danger-hover-bg);color:var(--side-danger-hover-ink);
-  border-color:color-mix(in srgb,var(--side-danger) 26%,transparent)}
-.sb-foot #logout:hover .ic,.sb-foot #logout:active .ic{opacity:1}
-.sb-foot #logout:active{color:var(--side-danger);background:color-mix(in srgb,var(--side-danger) 14%,transparent);
-  border-color:color-mix(in srgb,var(--side-danger) 32%,transparent)}
-.sb-foot #logout:focus-visible{outline:2px solid color-mix(in srgb,var(--side-danger) 45%,transparent);outline-offset:2px}
+  width:16px;height:16px;flex:0 0 16px;font-size:13px;line-height:1;opacity:.85;transition:color .22s}
+.sb-foot #logout:hover{color:var(--side-danger-hover-ink);background:color-mix(in srgb,var(--side-danger) 9%,transparent)}
+.sb-foot #logout:hover .ic{color:var(--side-danger-hover-ink);opacity:1}
+.sb-foot #logout:active{color:var(--side-danger);background:color-mix(in srgb,var(--side-danger) 14%,transparent)}
+.sb-foot #logout:active .ic{color:var(--side-danger)}
+.sb-foot #logout:focus-visible{outline:2px solid color-mix(in srgb,var(--side-danger) 40%,transparent);outline-offset:2px}
+.sb-cap{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--side-muted);
+  padding:0 12px 7px;font-weight:700}
+[data-theme="dark"] .sb-foot #logout{color:#c3d2e6}
+[data-theme="dark"] .sb-foot #logout:hover{color:#ff9d96;background:color-mix(in srgb,#ff7b72 12%,transparent)}
+[data-theme="dark"] .sb-foot #logout:active{color:#ff8a80;background:color-mix(in srgb,#ff7b72 18%,transparent)}
 </style>
 </head>
 <body>
@@ -3099,7 +3103,7 @@ async function loadDash(){
   const rows = Array.isArray(sum) ? sum : [];
   const pick = (et, f, v) => rows.filter(r => r.entity_type === et && (!f || r.field === f) && (!v || r.verdict === v)).reduce((n, r) => n + (r.n || 0), 0);
   DASH = {
-    customers: cu, meters: mt, tickets: tk, charges: ch,
+    customers: cu, meters: mt, tickets: tk,
     compare: sumOk ? rows.reduce((n, r) => n + (r.n || 0), 0) : null,
     no_email: sumOk ? pick("customer", "email", "missing_both") : null,
     cust_diff: pick("customer", null, "differs"),
@@ -5265,7 +5269,8 @@ function shell(content, fresh){
       <div class="nav-label">${t("navLbl")}</div>
       <nav class="nav">${navHtml}</nav>
       <div class="side-bottom"><nav class="nav">
-        <button type="button" class="danger" id="logout"><span class="ic">⎋</span>${t("navLogout")}</button>
+        <div class="sb-cap">PORTAL ADMIN SYSTEM</div>
+        <button type="button" id="logout"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg></span>${t("navLogout")}</button>
       </nav></div>
     </aside>
     <main class="main">
