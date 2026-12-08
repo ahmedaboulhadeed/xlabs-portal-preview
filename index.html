@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "84";
+  var BUILD = "85";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2922,7 +2922,7 @@ Object.assign(I.ar, {
   srcTitle:"مقارنة المصادر", srcSub:"السجل اللي عندنا جنب اللي في MUMS وERPNext، والفرق واضح.",
   srcPortal:"البوابة", reconBtn:"راجع ووحّد", reconReading:"بيقرا من المصادر…", reconTitle:"نتيجة المراجعة", reconChanged:"اللي اتغير", reconLeft:"اللي اتساب زي ما هو", reconBlocked:"اللي لسه مانع النشر", reconNone:"مفيش", reconReadyYes:"جاهز للنشر", reconReadyNo:"مش جاهز: {x}", reconWrotePortal:"التغييرات دي في قاعدة بيانات البوابة بس. مفيش أي كتابة على MUMS.", reconKeptReal:"سيب الإيميل الحقيقي زي ما هو", reconKeptGen:"سيب الإيميل المولّد زي ما هو", reconGenEmail:"عمل إيميل من الرقم القومي", reconErpKeptCode:"البوابة عندها كود ERP بالفعل", reconErpCopied:"نقل كود ERP من {s}", reconErpReplacedName:"وكان في خانة الكود اسم، اتحل بكود", reconErpDisagree:"المصادر مختلفة: MUMS بتقول {a} وملف Next بيقول {b}. مفيش حاجة اتاختارت.", reconErpName:"مفيش كود ERP في أي مصدر: MUMS حاطة اسم في خانة الكود", reconErpBothCodes:"البوابة عندها كود والمصادر عندها كود تاني، اتساب اللي في البوابة", reconSrcUnread:"مش قادرين نتأكد: المصدر مش متصل ({s})", reconNoMeter:"مفيش عداد على العميل في MUMS", srcMums:"MUMS", srcErpnext:"ERPNext", srcField:"الحقل", srcVerdict:"الحكم",
   srcNotConnected:"غير متصل", srcConnected:"متصل", srcUnknown:"المصدر مش متصل", srcMatch:"مطابق", srcDiff:"مختلف", srcConflict:"المصادر مختلفة", srcNowhere:"مفيش في أي مكان",
-  srcEmpty:"ناقص في البوابة", srcEmptyShort:"ناقص", srcNotConnectedShort:"مش متصل", srcNotFoundShort:"مش موجود", srcNotReadYet:"لسه ما اتقريتش", srcErpName:"اسم في خانة الكود، مش كود", modemIsSerial:"MUMS مسجل سيريال المودم زي سيريال العداد",
+  srcEmpty:"ناقص في البوابة", srcEmptyShort:"ناقص", srcNotConnectedShort:"مش متصل", srcNotFoundShort:"مش موجود", srcNotReadYet:"لسه ما اتقريتش", srcErpName:"اسم في خانة الكود، مش كود", modemIsSerial:"MUMS مسجل سيريال المودم زي سيريال العداد", fromExport:"من ملف Next", reconSrcNoRecord:"مفيش سجل للعميل في {s}",
   srcDemo:"بيانات تجريبية", srcDemoOn:"اعرض بيانات تجريبية", srcDemoOff:"اقفل البيانات التجريبية",
   srcDemoNote:"دي بيانات تجريبية للشكل بس، مش جاية من MUMS ولا ERPNext. أي إصلاح بيحصل دلوقتي بيتكتب في قاعدة البيانات.",
   pubReady:"السجل جاهز يترفع على الموقع", pubBlocked:"السجل مش هيتقبل على الموقع:",
@@ -2948,7 +2948,7 @@ Object.assign(I.en, {
   srcTitle:"Source comparison", srcSub:"The record we hold beside what MUMS and ERPNext have, with the differences called out.",
   srcPortal:"Portal", reconBtn:"Reconcile", reconReading:"Reading the sources…", reconTitle:"Reconcile result", reconChanged:"Changed", reconLeft:"Left as it is", reconBlocked:"Still blocking publish", reconNone:"Nothing", reconReadyYes:"Ready to publish", reconReadyNo:"Not ready: {x}", reconWrotePortal:"These changes are in the portal database only. Nothing was written to MUMS.", reconKeptReal:"kept the real address as it is", reconKeptGen:"kept the generated address as it is", reconGenEmail:"generated the address from the national ID", reconErpKeptCode:"the portal already holds an ERP code", reconErpCopied:"copied the ERP code from {s}", reconErpReplacedName:"replacing a name that sat in the code field", reconErpDisagree:"the sources disagree: MUMS says {a} and the Next export says {b}. Nothing was picked.", reconErpName:"no ERP code in any source: MUMS holds a name in the code field", reconErpBothCodes:"the portal holds a code and a source holds a different one; the portal value was left alone", reconSrcUnread:"cannot confirm: the source is not connected ({s})", reconNoMeter:"no meter on this customer in MUMS", srcMums:"MUMS", srcErpnext:"ERPNext", srcField:"Field", srcVerdict:"Verdict",
   srcNotConnected:"Not connected", srcConnected:"Connected", srcUnknown:"Source not connected", srcMatch:"Matches", srcDiff:"Differs", srcConflict:"Sources disagree", srcNowhere:"No value anywhere",
-  srcEmpty:"Missing in portal", srcEmptyShort:"missing", srcNotConnectedShort:"not connected", srcNotFoundShort:"not found", srcNotReadYet:"not read yet", srcErpName:"Name in the code field, not a code", modemIsSerial:"MUMS records the modem serial as the meter serial",
+  srcEmpty:"Missing in portal", srcEmptyShort:"missing", srcNotConnectedShort:"not connected", srcNotFoundShort:"not found", srcNotReadYet:"not read yet", srcErpName:"Name in the code field, not a code", modemIsSerial:"MUMS records the modem serial as the meter serial", fromExport:"from the Next export", reconSrcNoRecord:"no customer record in {s}",
   srcDemo:"Sample data", srcDemoOn:"Show sample data", srcDemoOff:"Hide sample data",
   srcDemoNote:"Sample data for the shape only, not from MUMS or ERPNext. Any fix applied now is still written to the database.",
   pubReady:"The record can publish to the site", pubBlocked:"The record will not upload:",
@@ -4883,7 +4883,13 @@ function lookupCard(rec){
           <td class="mono">${v(u.erp_code || m.mumsErpCode)}</td><td>${v(u.property_name || m.mumsUnit)}</td><td>${v(u.warehouse)}</td>
           <td>${u.assigned === true ? "✓" : (u.assigned === false ? "—" : v(""))}</td>
           <td class="mono">${hw("sim","sim")}</td><td class="mono">${hw("modem","modem")}</td>
-          <td class="mono">${hw("model","model")}</td><td class="mono">${hw("ip","ip")}</td></tr>`;
+          <td class="mono">${hw("model","model")}</td><td class="mono">${(() => {
+            const lv = L.ip, uv = u.ip;
+            if(lv !== null && lv !== undefined && lv !== "") return esc(lv);
+            if(uv !== null && uv !== undefined && uv !== "") return esc(uv);
+            if(m.ip) return `${esc(m.ip)} <span class="nc" style="font-size:11px;font-style:italic">${t("fromExport")}</span>`;
+            return L.loaded ? `<i class="nc">${t("notOnMeterRec")}</i>` : `<i class="nc">${t("notReadYet")}</i>`;
+          })()}</td></tr>`;
       }).join("")}
     </tbody></table></div>` : ""}
     ${(() => {
@@ -5294,16 +5300,19 @@ async function reconcileCustomer(){
 
   /* --- 2. the ERP code: say what each side holds, and only write when it is unambiguous --- */
   const ms = srcState(c, "mums"), ns = srcState(c, "erpnext");
-  const unread = [];
-  if(ms !== "ok") unread.push("MUMS");
-  if(ns !== "ok") unread.push(t("srcErpnext"));
+  const unread = [], noRec = [];
+  [[ "MUMS", ms ], [ t("srcErpnext"), ns ]].forEach(([nm, st]) => {
+    if(st === "ok") return;
+    if(st === "notFound") noRec.push(nm); else unread.push(nm);
+  });
   const pv = String(c.erp || "").trim();
   const mv = erp ? erp.md.v : "";
   const nv = erp ? erp.nd.v : "";
   const kind = v => !v ? "none" : (isNameNotCode(v) ? "name" : "code");
   const pk = kind(pv), mk = kind(mv), nk = kind(nv);
-  if(unread.length){
-    add(blockers, t("reconSrcUnread").replace("{s}", unread.join(" / ")), "");
+  if(unread.length) add(blockers, t("reconSrcUnread").replace("{s}", unread.join(" / ")), "");
+  if(noRec.length) add(blockers, t("reconSrcNoRecord").replace("{s}", noRec.join(" / ")), "");
+  if(unread.length || noRec.length){
     if(pk === "code") add(left, t("reconErpKeptCode"), pv);
   } else if(pk === "code"){
     add(left, t("reconErpKeptCode"), pv);
