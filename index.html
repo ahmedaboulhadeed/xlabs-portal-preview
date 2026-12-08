@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "69";
+  var BUILD = "70";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2364,6 +2364,10 @@ async function lookupCustomer(nid){
         const raw = await sbSend("GET", "mums_meters_raw?select=serial,type,status,erp_code,warehouse,property_name,assigned,sim,modem,model&serial=in.(" + serials.join(",") + ")");
         const byRaw = {}; (raw || []).forEach(x => { byRaw[x.serial] = x; });
         recs.forEach(r => r.meters.forEach(m => { m.mums = byRaw[m.serial] || null; }));
+        const rows2 = await sbSend("GET", "customers?select=nid,email,mums_email,mums_erp_code&nid=eq." + encodeURIComponent(nid));
+        const byNid = {}; (rows2 || []).forEach(x => { byNid[x.nid] = x; });
+        recs.forEach(r => { const x = byNid[r.nid];
+          if(x){ r.email = r.email || x.email || ""; r.mumsEmail = x.mums_email || ""; r.mumsErpCode = x.mums_erp_code || ""; } });
       }
     }catch(e){ /* leave the status blank: the UI then says the MUMS status was not read */ }
     const rec = recs[0];
@@ -2382,9 +2386,10 @@ const realEmail = v => isPlaceholderEmail(v) ? "" : String(v || "");
 const isNameNotCode = v => /[\u0600-\u06FF]/.test(String(v || ""));
 const emailProvenance = rec => {
   const em = String((rec && rec.email) || "").trim();
+  const mu = String((rec && rec.mumsEmail) || "").trim();
   if(!em) return { v:"", src:"", gen:false };
-  const fromMums = String((rec && rec.mumsEmail) || "").trim() === em;
-  return { v: em, src: fromMums ? "MUMS" : "Next export", gen: isPlaceholderEmail(em) };
+  const src = mu && mu === em ? "MUMS" : (mu && mu !== em ? "Next export · MUMS has a different address" : "Next export");
+  return { v: em, src: src, gen: isPlaceholderEmail(em) };
 };
 const erpCodeOf = c => { const v = String((c && c.erp) || "").trim(); return isNameNotCode(v) ? "" : v; };
 let lookup = {nid:"", state:"idle", rec:null};
