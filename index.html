@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "82";
+  var BUILD = "83";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2927,7 +2927,7 @@ Object.assign(I.ar, {
   srcDemoNote:"دي بيانات تجريبية للشكل بس، مش جاية من MUMS ولا ERPNext. أي إصلاح بيحصل دلوقتي بيتكتب في قاعدة البيانات.",
   pubReady:"السجل جاهز يترفع على الموقع", pubBlocked:"السجل مش هيتقبل على الموقع:",
   pubBlockEmpty:"الإيميل ناقص", pubBlockEmail:"الإيميل اللي في البوابة مش إيميل العميل",
-  pubBlockErp:"كود ERP مختلف عن المصدر", pubMissing:"الرفع مش مضمون: مفيش سجل في {s}",
+  pubBlockErp:"كود ERP مختلف عن المصدر", pubBlockErpName:"مفيش كود ERP: خانة الكود فيها اسم في MUMS", pubMissing:"الرفع مش مضمون: مفيش سجل في {s}",
   pubConfirm:"السجل محتاج تأكيد قبل الرفع:", pubConfirmEmail:"MUMS وERPNext مش متفقة على الإيميل، والبوابة ماشية على {s}", pubConfirmErp:"MUMS وERPNext مش متفقة على كود ERP، والبوابة ماشية على {s}", pubUnknown:"مش قادرين نتأكد من الرفع لحد ما المصادر تتوصل",
   fixBtn:"صلّح الفروق", fixPreview:"ده اللي هيتغير", fixConfirm:"نفّذ الإصلاح", fixCancel:"إلغاء",
   fixPick:"اختار القيمة", fixSource:"المصدر", fixAfter:"بعد الإصلاح", fixNone:"مفيش فروق في الحقول محتاجة مطابقة",
@@ -2936,7 +2936,7 @@ Object.assign(I.ar, {
   srcLoad:"اقرأ من المصادر", srcLoading:"بيقرأ من المصادر…",
   exTitle:"العميل موجود في كل مصدر؟", exFound:"السجل موجود", exMissing:"مفيش سجل بالرقم القومي ده",
   exUnknown:"غير متصل، مش قادرين نتأكد", exMissingLine:"مفيش سجل للعميل ده في {s}. مفيش حاجة نقارن بيها.",
-  keyTitle:"الإيميل وكود ERP: موجودين ولا مفقودين؟", presPresent:"موجود", presAbsent:"مفيش", presUnknown:"مش معروف", presNoRecord:"مفيش سجل",
+  keyTitle:"الإيميل وكود ERP: موجودين ولا مفقودين؟", presPresent:"موجود", presAbsent:"مفيش قيمة هناك", presUnknown:"مش معروف", presNoRecord:"مفيش سجل",
   presNoEmail:"مفيش إيميل في أي مكان: البوابة وMUMS وERPNext كلهم مفيش عندهم إيميل للعميل ده. السجل مش هيتقبل على الموقع لحد ما نجيب إيميل من العميل، والنظام مش هيخترع واحد.",
   presNoErp:"مفيش كود ERP في أي مكان: لا في البوابة ولا MUMS ولا ERPNext. الكود لازم ييجي من ERPNext، والنظام مش هيخترع واحد.",
   presPortalMissingEmail:"البوابة مفيهاش إيميل، و{s} عنده إيميل.", presPortalMissingErp:"البوابة مفيهاش كود ERP، و{s} عنده كود.",
@@ -2953,7 +2953,7 @@ Object.assign(I.en, {
   srcDemoNote:"Sample data for the shape only, not from MUMS or ERPNext. Any fix applied now is still written to the database.",
   pubReady:"The record can publish to the site", pubBlocked:"The record will not upload:",
   pubBlockEmpty:"Email is missing", pubBlockEmail:"The portal email is not the customer's own email",
-  pubBlockErp:"ERP code differs from the source", pubMissing:"Upload cannot be confirmed: no record in {s}",
+  pubBlockErp:"ERP code differs from the source", pubBlockErpName:"no ERP code: the code field holds a name in MUMS", pubMissing:"Upload cannot be confirmed: no record in {s}",
   pubConfirm:"The record needs a confirmation before it uploads:", pubConfirmEmail:"MUMS and ERPNext disagree on the email; the portal follows {s}", pubConfirmErp:"MUMS and ERPNext disagree on the ERP code; the portal follows {s}", pubUnknown:"Cannot confirm upload readiness until the sources are connected",
   fixBtn:"Fix the differences", fixPreview:"This is what will change", fixConfirm:"Apply the fix", fixCancel:"Cancel",
   fixPick:"Pick the value", fixSource:"Source", fixAfter:"After the fix", fixNone:"No field differences to reconcile",
@@ -2962,7 +2962,7 @@ Object.assign(I.en, {
   srcLoad:"Read from the sources", srcLoading:"Reading from the sources…",
   exTitle:"Does this customer exist in each source?", exFound:"Record found", exMissing:"No record for this national ID",
   exUnknown:"Not connected, cannot tell", exMissingLine:"No record for this customer in {s}. There is nothing to compare against.",
-  keyTitle:"Email and ERP code: present or missing?", presPresent:"present", presAbsent:"none", presUnknown:"unknown", presNoRecord:"no record",
+  keyTitle:"Email and ERP code: present or missing?", presPresent:"present", presAbsent:"no value there", presUnknown:"unknown", presNoRecord:"no record",
   presNoEmail:"No email anywhere: the portal, MUMS and ERPNext all have no email for this customer. The record cannot upload until the customer gives one, and the system will not make one up.",
   presNoErp:"No ERP code anywhere: not on the portal, not in MUMS, not in ERPNext. It has to come from ERPNext; the system will not make one up.",
   presPortalMissingEmail:"The portal has no email; {s} has one.", presPortalMissingErp:"The portal has no ERP code; {s} has one.",
@@ -5204,6 +5204,7 @@ function publishBlockers(c){
   if(!String(c.email || "").trim()) out.push("pubBlockEmpty");
   else if(em && (em.verdict === "srcDiff" || em.verdict === "srcEmpty")) out.push("pubBlockEmail");
   if(erp && (erp.verdict === "srcDiff" || erp.verdict === "srcEmpty")) out.push("pubBlockErp");
+  if(erp && erp.verdict === "srcErpName") out.push("pubBlockErpName");
   return out;
 }
 /* a customer missing from a source is not a field difference: nothing can be
