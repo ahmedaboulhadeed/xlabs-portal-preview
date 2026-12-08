@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "35";
+  var BUILD = "36";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2985,7 +2985,11 @@ async function sbCount(path, tries){
     try{
       const r = await fetch(SB_URL + "/rest/v1/" + path, { headers: sbH({ "Prefer": "count=exact", "Range": "0-0" }) });
       const cr = r.headers.get("content-range") || "";
-      const n = parseInt((cr.split("/")[1] || ""), 10);
+      /* an empty result comes back as "*\/0" with no range, and a plain count of
+         zero must read as zero rather than as a failed query */
+      const tail = (cr.split("/")[1] || "").trim();
+      if(tail === "0") return 0;
+      const n = parseInt(tail, 10);
       if(!isNaN(n)) return n;
     }catch(e){}
     await new Promise(res => setTimeout(res, 350 + i * 450));
