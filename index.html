@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "58";
+  var BUILD = "59";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -1846,6 +1846,7 @@ input::-moz-selection,textarea::-moz-selection{background:var(--sel-bg);color:va
 .sx-box .rt{left:28px;top:0;width:var(--h);height:28px;transform-origin:left;transform:rotateY(-90deg);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 45%,#000),color-mix(in srgb,var(--c) 62%,#000))}
 .sx-box .bb{position:absolute;left:14px;top:14px;display:inline-block;font-size:12px;font-weight:900;color:var(--ink);white-space:nowrap;text-shadow:0 0 8px color-mix(in srgb,var(--c) 80%,transparent),0 1px 2px rgba(0,0,0,.35);font-variant-numeric:tabular-nums;transform:translate(-50%,-50%) translateZ(calc(var(--h) + 22px)) rotateZ(38deg) rotateX(-60deg);animation:sxBB .5s ease-out calc(1.2s + var(--i) * .05s) 1 both}
 [data-theme=light] .sx-box .bb{color:#0f2744;text-shadow:0 0 6px #fff}
+.barnone{padding:22px 4px;color:var(--muted);font-size:12.5px;font-weight:650}
 .sx-keys{display:flex;justify-content:center;gap:16px;font-size:9.5px;font-weight:800;letter-spacing:1.2px;color:var(--muted);text-transform:uppercase}
 .sx-keys i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-inline-end:5px;vertical-align:-1px}
 @keyframes sxBB{from{opacity:0;transform:translate(-50%,-50%) translateZ(calc(var(--h) + 2px)) rotateZ(38deg) rotateX(-60deg)}to{opacity:1;transform:translate(-50%,-50%) translateZ(calc(var(--h) + 22px)) rotateZ(38deg) rotateX(-60deg)}}
@@ -2891,8 +2892,8 @@ Object.assign(I.ar, {
   pubBlockErp:"كود ERP مختلف عن المصدر", pubMissing:"الرفع مش مضمون: مفيش سجل في {s}",
   pubConfirm:"السجل محتاج تأكيد قبل الرفع:", pubConfirmEmail:"MUMS وERPNext مش متفقة على الإيميل، والبوابة ماشية على {s}", pubConfirmErp:"MUMS وERPNext مش متفقة على كود ERP، والبوابة ماشية على {s}", pubUnknown:"مش قادرين نتأكد من الرفع لحد ما المصادر تتوصل",
   fixBtn:"صلّح الفروق", fixPreview:"ده اللي هيتغير", fixConfirm:"نفّذ الإصلاح", fixCancel:"إلغاء",
-  fixPick:"اختار القيمة", fixSource:"المصدر", fixAfter:"بعد الإصلاح", fixNone:"مفيش فروق محتاجة إصلاح",
-  syncHint:"الإصلاح بيتكتب في قاعدة البيانات، وبيتبعت لـ MUMS وERPNext أول ما الاتصال يتوفر.", srcBoth:"الاتنين متفقين", fixApplied:"تم تحديث السجل من المصادر",
+  fixPick:"اختار القيمة", fixSource:"المصدر", fixAfter:"بعد الإصلاح", fixNone:"مفيش فروق في الحقول محتاجة مطابقة",
+  syncHint:"التغيير بيتحفظ في قاعدة بيانات البورتال بس. مفيش كتابة على MUMS ولا ERPNext من هنا.", srcBoth:"الاتنين متفقين", fixApplied:"تم تحديث السجل من المصادر",
   fixLogSrc:"مقارنة المصادر {nid}: {f} من \"{b}\" إلى \"{a}\" (المصدر {s})",
   srcLoad:"اقرأ من المصادر", srcLoading:"بيقرأ من المصادر…",
   exTitle:"العميل موجود في كل مصدر؟", exFound:"السجل موجود", exMissing:"مفيش سجل بالرقم القومي ده",
@@ -2917,8 +2918,8 @@ Object.assign(I.en, {
   pubBlockErp:"ERP code differs from the source", pubMissing:"Upload cannot be confirmed: no record in {s}",
   pubConfirm:"The record needs a confirmation before it uploads:", pubConfirmEmail:"MUMS and ERPNext disagree on the email; the portal follows {s}", pubConfirmErp:"MUMS and ERPNext disagree on the ERP code; the portal follows {s}", pubUnknown:"Cannot confirm upload readiness until the sources are connected",
   fixBtn:"Fix the differences", fixPreview:"This is what will change", fixConfirm:"Apply the fix", fixCancel:"Cancel",
-  fixPick:"Pick the value", fixSource:"Source", fixAfter:"After the fix", fixNone:"Nothing to fix",
-  syncHint:"The fix is written to the database and pushed to MUMS and ERPNext once the connection is live.", srcBoth:"Both agree", fixApplied:"Record updated from the sources",
+  fixPick:"Pick the value", fixSource:"Source", fixAfter:"After the fix", fixNone:"No field differences to reconcile",
+  syncHint:"The change is saved in the portal database only. Nothing is written to MUMS or ERPNext from here.", srcBoth:"Both agree", fixApplied:"Record updated from the sources",
   fixLogSrc:"Source comparison {nid}: {f} from \"{b}\" to \"{a}\" (source {s})",
   srcLoad:"Read from the sources", srcLoading:"Reading from the sources…",
   exTitle:"Does this customer exist in each source?", exFound:"Record found", exMissing:"No record for this national ID",
@@ -3054,6 +3055,7 @@ async function loadDashBars(){
   const known = pjAll.filter(c => c !== null);
   SITE.perProj = {};
   DASH_PROJECTS_ALL.forEach((nm, i) => { SITE.perProj[nm] = pjAll[i]; });
+  SITE.projMissing = DASH_PROJECTS_ALL.length - known.length;
   SITE.proj = known.length === DASH_PROJECTS_ALL.length ? known.filter(c => c > 0).length : null;
   SITE.projMeters = SITE.proj === null ? null : known.reduce((n, c) => n + c, 0);
   siteCacheWrite();
@@ -3986,13 +3988,14 @@ const lblOf = x => Array.isArray(x) ? (lang === "ar" ? x[0] : x[1]) : t(x);
 const KPI_EXTRA = [
   {ic:"grid",     get v(){ return SITE.kiosk; },  lbl:["كشك","Kiosks"],            cap:["تصدير Next","Next export"], c:"#7c3aed"},
   {ic:"property", get v(){ return PROPERTIES_DISTINCT; }, lbl:["عقار/وحدة","Properties"], cap:["تصدير Next","Next export"], c:"#0891b2"},
-  {ic:"project",  get v(){ return SITE.proj; },   lbl:["مشروع","Projects"],        cap:["تصدير Next","Next export"], c:"#d97706"}
+  {ic:"project",  get v(){ return SITE.proj; },   lbl:["مشروع","Projects"],        cap:["تصدير Next","Next export"], c:"#d97706",
+   get reason(){ return SITE.projMissing ? (lang === "ar" ? SITE.projMissing + " من 12 قراءة مشروع فشلت" : SITE.projMissing + " of 12 project reads failed") : null; }}
 ];
 let TYPE_BARS = [];
 let PROJ_BARS = [];
 let TOPT = {nm:"", v:0, pct:0, c:"#64748b"};
 let SUCC_TOTAL = 0;
-const barRows = rows => rows.map(r => `<div class="brow" style="--c:${r.c}">
+const barRows = rows => !rows.length ? `<div class="barnone">${BI("التفصيل ده لسه ما اتقريش من قاعدة البيانات","This breakdown has not been read from the database yet")}</div>` : rows.map(r => `<div class="brow" style="--c:${r.c}">
     <span class="nm"><span class="dotb"></span>${esc(r.nm)}</span><span class="val">${r.v}</span>
     <div class="b3scene"><div class="b3floor"></div><div class="bfill" data-w="${r.pct}"><i class="f-sh"></i><i class="f-top"></i><i class="f-side"></i></div></div>
     <span class="pct">${r.pct}%</span>
@@ -4306,7 +4309,7 @@ function vDashboard(){
     <div class="kpi tilt rise d${i+1}${p.v === null ? " na" : ""}" style="--c:${p.c}">
       <div class="kpi-top"><span class="kpi-ic">${icon(p.ic)}</span><span class="kpi-tr">${p.v === null ? '<span class="kdelta na">' + BI("غير متاح","unavailable") + '</span>' : '<span class="kdelta up">' + BI("مباشر","live") + '</span>'}</span></div>
       <div class="kpi-v">${p.v === null ? '<span class="kpi-nav">—</span>' : '<span data-count="' + p.v + '">0</span>'}<em>${lblOf(p.lbl)}</em></div>
-      <div class="kpi-k">${p.v === null ? BI("تعذر قراءة الرقم دلوقتي","could not be read just now") : lblOf(p.cap)}</div>
+      <div class="kpi-k">${p.v === null ? (p.reason ? p.reason : BI("تعذر قراءة الرقم دلوقتي","could not be read just now")) : lblOf(p.cap)}</div>
     </div>`).join("")}
   </div>
   <div class="tstrip rise d2">${strip.map(x => `<div class="tchip${x.v === "—" ? " na" : ""}" style="--c:${x.c}"><span class="d"></span><b>${x.v}</b>${t(x.k)}</div>`).join("")}</div>
@@ -4328,7 +4331,7 @@ function vDashboard(){
             ${[TYPE_BARS,PROJ_BARS].map((rows,ri) => rows.slice(0,6).map((r,k) => `<div class="sx-box" title="${r.nm}: ${r.v}" style="--x:${k*46}px;--y:${ri*64}px;--h:${Math.max(r.v/sxMax*118,16).toFixed(1)}px;--c:${r.c};--i:${ri*4+k}"><i class="f t"></i><i class="f fr"></i><i class="f rt"></i><b class="bb">${r.v}</b></div>`).join("")).join("")}
           </div>
         </div>
-        <div class="sx-keys"><span><i style="background:${(TYPE_BARS[0]||{c:"#64748b"}).c}"></i>${t("meterTypes")} ${TYPE_BARS.length}</span><span><i style="background:${(PROJ_BARS[0]||{c:"#64748b"}).c}"></i>${t("projectsLbl")} ${PROJ_BARS.length}</span></div>
+        <div class="sx-keys"><span><i style="background:${(TYPE_BARS[0]||{c:"#64748b"}).c}"></i>${t("meterTypes")} ${TYPE_BARS.length ? TYPE_BARS.length : "—"}</span><span><i style="background:${(PROJ_BARS[0]||{c:"#64748b"}).c}"></i>${t("projectsLbl")} ${PROJ_BARS.length ? PROJ_BARS.length : "—"}</span></div>
         ${TOPT.nm ? '<div class="sx-top" style="--c:' + TOPT.c + '"><span class="dot"></span><div><div class="n">' + TOPT.nm + '</div><small>' + t("topType") + ' · ' + TOPT.pct + '%</small></div></div>' : ''}
       </div>
     </div>
