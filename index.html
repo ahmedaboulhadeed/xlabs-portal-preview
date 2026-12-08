@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "50";
+  var BUILD = "51";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2069,10 +2069,10 @@ const I = {
     updType:"نوع التحديث", updEmail:"تحديث الإيميل", updErp:"تحديث كود ERP",
     newVal:"القيمة الجديدة", save:"حفظ التحديث", changedChip:"سيتم تغييره",
     tCreated:"تم إنشاء التيكت بنجاح", tSaved:"تم حفظ التحديث", tLogout:"تم تسجيل الخروج",
-    errNid:"أدخل الرقم القومي أولاً", errNotFound:"لا يوجد عميل بهذا الرقم. جرّب: 28801011234567 أو 29002020987654 أو 30103034567891 أو N000123456",
+    errNid:"أدخل الرقم القومي أولاً", errNotFound:"مفيش عميل على البورتال بالرقم القومي ده.",
     themeToLight:"الوضع الفاتح", themeToDark:"الوضع الداكن",
     pickType:"اختر نوع المشكلة...", empty:"لا توجد نتائج",
-    nidHint:"للتجربة: 28801011234567 · 29002020987654 · 30103034567891 · N000123456 (بدون عدادات)",
+    nidHint:"",
     navInst:"التركيبات", navDeact:"إيقاف عداد", navBulk:"نشر جماعي", navRetry:"إعادة الشحنات",
     rejected:"مرفوضة", stRejected:"مرفوضة",
     mMeters:"عداد", mCustomers:"عميل", mProjects:"مشروع", mProperties:"عقار", mCharges:"شحنة",
@@ -2146,7 +2146,7 @@ const I = {
     updType:"Update Type", updEmail:"Update Email", updErp:"Update ERP Code",
     newVal:"New Value", save:"Save Update", changedChip:"Will change",
     tCreated:"Ticket created successfully", tSaved:"Update saved", tLogout:"Logged out",
-    errNid:"Enter the national ID first", errNotFound:"No customer with this ID. Try: 28801011234567, 29002020987654, 30103034567891 or N000123456",
+    errNid:"Enter the national ID first", errNotFound:"No customer on the portal matches this National ID.",
     themeToLight:"Light mode", themeToDark:"Dark mode",
     pickType:"Choose an issue type...", empty:"No results",
     nidHint:"Try: 28801011234567 · 29002020987654 · 30103034567891 · N000123456 (no meters)",
@@ -2369,13 +2369,14 @@ function recFromRow(nid, row){
     issue: issueFromRow(row)
   };
 }
+/* no sample record can stand in any more: a lookup either finds the customer in the
+   database or it reports that nothing matched */
 function demoLookup(nid){
-  return Promise.resolve(toRecord(nid, CUSTOMERS[nid]));
+  return Promise.resolve({found:false, nid: nid});
 }
 /* the real lookup: the database answers, the sample set only stands in when it cannot */
 async function lookupCustomer(nid){
   const q = normNid(nid) || nid;
-  if(SNAP || !dbOnline) return demoLookup(nid);
   try{
     const rows = await sbSend("POST", "rpc/xlabs_customer", {p_q: q, p_limit: 25});
     if(!Array.isArray(rows) || !rows.length) return {found:false, nid: nid};
