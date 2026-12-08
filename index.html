@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "79";
+  var BUILD = "80";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -5263,7 +5263,7 @@ function intelPanel(c){
     const cls = r.verdict === "srcMatch" ? "ok" : (r.verdict === "srcUnknown" ? "unk" : (r.verdict === "srcConflict" ? "warn" : "bad"));
     const cell = (d, st) => st === "notFound" ? `<i class="nf">${t("srcNotFoundShort")}</i>`
       : st !== "ok" ? `<i class="nc">${t("srcNotConnectedShort")}</i>`
-      : (d.v ? `${esc(d.v)}${d.note ? ` <i class="nc">(${d.note})</i>` : ""}` : `<span class="dash">—</span>`);
+      : (d.v ? `${esc(d.v)}${d.note ? `<div class="nc" style="font-size:11px;font-style:italic;margin-top:2px">${d.note}</div>` : ""}` : `<span class="dash">—</span>`);
     return `<tr class="${cls}"><td class="fld">${t(r.label)}</td>
       <td class="v">${cell(r.pd, "ok")}</td>
       <td class="v">${cell(r.md, r.ms)}</td><td class="v">${cell(r.nd, r.ns)}</td>
