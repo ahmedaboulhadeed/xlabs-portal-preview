@@ -6,13 +6,14 @@
 <meta http-equiv="cache-control" content="no-store, no-cache, must-revalidate">
 <meta http-equiv="pragma" content="no-cache">
 <style>/* a cached copy must not paint old numbers: it shows the gate until the build matches */
-html[data-stale="1"] #root{visibility:hidden}</style>
+html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!important}
+</style>
 <script>
 /* build guard: runs before anything paints. If this file came out of the browser
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "63";
+  var BUILD = "64";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2043,7 +2044,7 @@ const I = {
     thDur:"مدة الإنشاء", ticketsSnap:"ملخص التيكتات",
     soonT:"شاشة توضيحية", soonD:"دي شاشة توضيحية في النسخة الأولى ببيانات وهمية، وهتتبني كاملة في النسخة الجاية.",
     loginUser:"اسم المستخدم", loginPass:"كلمة المرور", loginUserPh:"أدخل اسم المستخدم", loginPassPh:"أدخل كلمة المرور",
-    loginBtn:"تسجيل الدخول", loginHint:"سجّل دخولك بحساب البورتال.",
+    loginBtn:"تسجيل الدخول", suClosed:"التسجيل مقفول. الحسابات بتتعمل من الأدمن.", loginHint:"سجّل دخولك بحساب البورتال.",
     siTitle:"تسجيل الدخول", siWelcome:"أهلاً بعودتك", siWelcomeSub:"سجّل دخولك للمتابعة إلى دعم XLabs", rememberMe:"افتكرني", suTitle:"إنشاء حساب", forgot:"نسيت كلمة المرور؟",
     suName:"الاسم الكامل", suNamePh:"أدخل اسمك الكامل", suEmail:"البريد الإلكتروني", suEmailPh:"أدخل بريدك الإلكتروني", suBtn:"إنشاء الحساب",
     ovHelloT:"أهلاً بك!", ovHelloSub:"ليس لديك حساب بعد؟ أنشئ حسابك وابدأ الآن.", ovHelloBtn:"إنشاء حساب",
@@ -2121,7 +2122,7 @@ const I = {
     thDur:"Creation Duration", ticketsSnap:"Tickets snapshot",
     soonT:"Demo screen", soonD:"This is a placeholder in the first version with fake data. It will be fully built in the next iteration.",
     loginUser:"Username", loginPass:"Password", loginUserPh:"Enter your username", loginPassPh:"Enter your password",
-    loginBtn:"Login", loginHint:"Sign in with your portal account.",
+    loginBtn:"Login", suClosed:"Sign-up is closed. Accounts are created by an administrator.", loginHint:"Sign in with your portal account.",
     siTitle:"Sign In", siWelcome:"Welcome back", siWelcomeSub:"Sign in to continue to XLabs Support", rememberMe:"Remember me", suTitle:"Create Account", forgot:"Forgot your password?",
     suName:"Full Name", suNamePh:"Enter your full name", suEmail:"Email", suEmailPh:"Enter your email", suBtn:"Sign Up",
     ovHelloT:"Hello, Friend!", ovHelloSub:"No account yet? Create one and get started.", ovHelloBtn:"Sign Up",
@@ -3712,7 +3713,7 @@ function bindLogin(){
         flashErr(t("loginDisabled"));
         return;
       }
-      if(acc){ currentUser = acc; runVerify(true).then(() => { enterApp(); }); return; }
+      if(acc){ currentUser = acc; runVerify(true).then(() => { enterApp(); try{ if(typeof loadDash === "function") loadDash(); }catch(e){} }); return; }
       runVerify(false).then(() => {
         vfx.className = "vfx"; $("#authCard").classList.remove("vfying");
         btn.classList.remove("loading"); btn.disabled = false;
@@ -3726,15 +3727,7 @@ function bindLogin(){
     };
     setTimeout(go, SNAP ? 0 : 820);
   };
-  const doSignup = () => {
-    const n = $("#su-n").value.trim();
-    const btn = $("#su-go");
-    btn.classList.add("loading"); btn.disabled = true;
-    setTimeout(() => {
-      currentUser = {name: n || "Demo User", roleAr: "حساب تجريبي", roleEn: "Demo Account"};
-      enterApp();
-    }, SNAP ? 0 : 800);
-  };
+  const doSignup = () => { setFerr("su-n", t("suClosed")); };
   const card = $("#authCard");
   const on = () => card.classList.add("active");
   const off = () => { card.classList.add("ready"); card.classList.remove("active"); };
