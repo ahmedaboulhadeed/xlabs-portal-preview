@@ -2295,10 +2295,43 @@ function toRecord(nid, c){
     issue: issue
   };
 }
-function lookupCustomer(nid){
-  const demo = () => toRecord(nid, CUSTOMERS[nid]);
-  if(SNAP) return Promise.resolve(demo());
-  return new Promise(res => setTimeout(() => res(demo()), 650));
+function issueFromRow(row){
+  if(!row.erp) return "erp_not_found";
+  if(!row.email) return "no_email";
+  return "ok";
+}
+function recFromRow(nid, row){
+  const sources = [];
+  if(row.mums_id) sources.push("MUMS");
+  if(row.erp) sources.push("ERPNext");
+  return {
+    found: true, nid: nid,
+    nameEn: row.name_en || "", nameAr: row.name_ar || "",
+    erp: row.erp || "", project: row.project || "", property: row.property || "",
+    email: row.email || "", hasEmail: !!row.email,
+    meters: (row.meters || []).map(m => ({serial: m.serial, meterId: m.meter_id || "", type: m.mtype || "", brand: m.brand || ""})),
+    sources: sources,
+    issue: issueFromRow(row)
+  };
+}
+function demoLookup(nid){
+  return Promise.resolve(toRecord(nid, CUSTOMERS[nid]));
+}
+/* the real lookup: the database answers, the sample set only stands in when it cannot */
+async function lookupCustomer(nid){
+  const q = normNid(nid) || nid;
+  if(SNAP || !dbOnline) return demoLookup(nid);
+  try{
+    const rows = await sbSend("POST", "rpc/xlabs_customer", {p_q: q, p_limit: 25});
+    if(!Array.isArray(rows) || !rows.length) return {found:false, nid: nid};
+    const recs = rows.map(r => recFromRow(nid, r));
+    const rec = recs[0];
+    rec.matches = recs;
+    return rec;
+  }catch(e){
+    console.warn("lookup fell back to sample data:", e && e.message);
+    return demoLookup(nid);
+  }
 }
 let lookup = {nid:"", state:"idle", rec:null};
 
@@ -2325,6 +2358,11 @@ const I21 = {
   }
 };
 Object.keys(I21).forEach(l => Object.assign(I[l], I21[l]));
+const I21b = {
+  en:{ lkMulti:"customers share this national ID", lookupDemo:"Records come from the database (MUMS and the ERPNext export). Sample data stands in only when the database cannot be reached." },
+  ar:{ lkMulti:"عميل مسجلين على نفس الرقم القومي", lookupDemo:"البيانات جاية من قاعدة البيانات (MUMS وتصدير ERPNext). البيانات التجريبية بتظهر بس لو قاعدة البيانات مش متاحة." }
+};
+Object.keys(I21b).forEach(l => Object.assign(I[l], I21b[l]));
 
 
 
@@ -2908,19 +2946,15 @@ async function dbLog(actor, action, ticketId){
 /* load everything once at boot; if the backend is unreachable the page keeps its demo data */
 async function bootFromDb(){
   try{
-    const [u, c, m, tk, lg, au] = await Promise.all([
+    /* customers and meters are far too many to load into the page: they are read
+       per lookup through rpc/xlabs_customer and rpc/xlabs_meter instead. */
+    const [u, tk, lg, au] = await Promise.all([
       sbGet("users?select=*&order=username.asc"),
-      sbGet("customers?select=*&order=nid.asc"),
-      sbGet("meters?select=*&order=serial.asc"),
-      sbGet("tickets?select=*&order=created_at.desc"),
+      sbGet("tickets?select=*&order=created_at.desc&limit=200"),
       sbGet("activity_log?select=*&order=at.desc&limit=300"),
       sbGet("automation?select=*&id=eq.1")
     ]);
-    const metersByNid = {};
-    m.forEach(r => { (metersByNid[r.nid] = metersByNid[r.nid] || []).push(mapMeter(r)); });
-    const custMap = {};
-    c.forEach(r => { const o = mapCust(r); o.meters = metersByNid[o.nid] || []; custMap[o.nid] = o; });
-    CUSTOMERS = custMap;
+    CUSTOMERS = {};
     ACCOUNTS = u.map(mapUser);
     /* the session is keyed by username, so a reload keeps the same person signed in */
     if(loggedIn && currentUser && currentUser.u){
@@ -4468,7 +4502,7 @@ function bindNew(){
 }
 
 function lookupCard(rec){
-  const nm = lang === "ar" ? rec.nameAr : rec.nameEn;
+  const nm = lang === "ar" ? (rec.nameAr || rec.nameEn) : (rec.nameEn || rec.nameAr);
   const init = (rec.nameEn || rec.nameAr || "?").split(/\s+/).map(w => w[0]).slice(0,2).join("").toUpperCase();
   const srcs = ["MUMS","ERPNext"].map(s2 => `<span class="lk-src ${rec.sources.indexOf(s2)>=0?"on":"off"}">${s2 === "ERPNext" ? "Next / ERP" : s2}</span>`).join("");
   const first = rec.meters[0];
@@ -4501,7 +4535,10 @@ function vLookup(){
       <span class="ip-pill">${t("i_not_found")}</span>
       <div class="ip-title">${t("lookupNotFound")}</div></div></div></div>`;
   } else if(lookup.state === "done" && rec){
-    body = lookupCard(rec);
+    const ms = (rec.matches && rec.matches.length) ? rec.matches : [rec];
+    body = ms.length > 1
+      ? `<div class="hintline" style="margin-bottom:10px">${ms.length} ${t("lkMulti")}</div>` + ms.map(r => lookupCard(r)).join("")
+      : lookupCard(rec);
   } else {
     body = `<div class="issue-empty">⌕ ${t("lookupEmpty")}</div>`;
   }
@@ -4539,7 +4576,7 @@ function bindLookup(){
   if(open) open.onclick = () => {
     const rec = lookup.rec;
     form = {type:"", itype:"", nid:rec.nid, publish:(lang === "ar" ? rec.nameAr : rec.nameEn),
-      meter:(rec.meters[0] || {}).serial || "", cust:CUSTOMERS[rec.nid] || null,
+      meter:(rec.meters[0] || {}).serial || "", cust:CUSTOMERS[rec.nid] || rec,
       desc:"", issueKey:rec.issue, caseId:rec.nid};
     view = "new"; location.hash = "new"; freshView = true; render();
   };
@@ -4632,33 +4669,36 @@ function bindUpdate(){
      { erp, email, nameAr, nameEn, project, property, meters: ["serial", ...] } */
 const SRC_SYSTEMS = [
   { id:"mums", name:"MUMS",
-    connected: () => false,
+    connected: () => dbOnline,
     async lookup(nid){
       if(!this.connected()) return { ok:false, reason:"srcNotConnected" };
-      /* MUMS: the API is unknown until we see the instance. If it turns out to be
-         screen-only, this adapter cannot read it and the panel has to say so
-         plainly instead of guessing a value. */
-      return { ok:false, reason:"srcNotConnected" };
+      try{
+        const rows = await sbGet("customers?select=mums_id,mums_name,mums_nid,mums_email,mums_contact,mums_erp_code&nid=eq." + encodeURIComponent(nid) + "&mums_id=not.is.null&limit=1");
+        if(!rows.length) return { ok:false, reason:"srcNotFound" };
+        const r = rows[0];
+        return { ok:true, record:{ erp: r.mums_erp_code || "", email: r.mums_email || "",
+          nameAr: r.mums_name || "", nameEn: "", project: "", property: "" } };
+      }catch(e){ return { ok:false, reason:"srcNotConnected" }; }
     },
     async push(record, changes){
-      if(!this.connected()) return { ok:false, reason:"srcNotConnected", count:0 };
-      return { ok:false, reason:"srcNotConnected", count:0 };
+      /* MUMS is connected read-only: nothing is ever written back from here */
+      return { ok:false, reason:"srcReadOnly", count:0 };
     } },
   { id:"erpnext", name:"ERPNext",
-    connected: () => false,
+    connected: () => dbOnline,
     async lookup(nid){
       if(!this.connected()) return { ok:false, reason:"srcNotConnected" };
-      /* ERPNext (Frappe) is expected to expose a REST API with token auth:
-         header `Authorization: token <api_key>:<api_secret>`, then
-         GET /api/resource/Customer/<id> and map the doc into the shape above.
-         A lead to check against the real instance, not a confirmed contract:
-         doctype, field names and lookup key all need verifying on arrival. */
-      return { ok:false, reason:"srcNotConnected" };
+      try{
+        const rows = await sbGet("customers?select=erp,erp_name,erp_nid,name_en,project,property&nid=eq." + encodeURIComponent(nid) + "&erp=not.is.null&limit=1");
+        if(!rows.length) return { ok:false, reason:"srcNotFound" };
+        const r = rows[0];
+        return { ok:true, record:{ erp: r.erp || "", email: "",
+          nameAr: r.erp_name || "", nameEn: r.name_en || "",
+          project: r.project || "", property: r.property || "" } };
+      }catch(e){ return { ok:false, reason:"srcNotConnected" }; }
     },
     async push(record, changes){
-      if(!this.connected()) return { ok:false, reason:"srcNotConnected", count:0 };
-      /* same host: PUT /api/resource/Customer/<id> with the applied fields */
-      return { ok:false, reason:"srcNotConnected", count:0 };
+      return { ok:false, reason:"srcReadOnly", count:0 };
     } }
 ];
 
