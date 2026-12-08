@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "28";
+  var BUILD = "29";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -1846,7 +1846,13 @@ input::-moz-selection,textarea::-moz-selection{background:var(--sel-bg);color:va
 </style>
 <style>/* hide the browser's own password reveal and clear icons so only the site's themed eye shows */
 input[type="password"]::-ms-reveal,input[type="password"]::-ms-clear{display:none}
-</style></head>
+</style><style>
+/* the sign-out control must not sit in the scrolling nav list */
+.sidebar{display:flex;flex-direction:column}
+.sb-foot{margin-top:auto;padding-top:10px;border-top:1px solid var(--side-line);position:sticky;bottom:0;z-index:6}
+.sb-foot #logout{width:100%}
+</style>
+</head>
 <body>
 <style>
 /* ===== inner-page loader: particle assembly (final) ===== */
@@ -2962,12 +2968,15 @@ async function loadDashBars(){
   try { render(); } catch(e) { console.warn("chart refresh", e && e.message); }
 }
 async function loadDash(){
-  /* one at a time: a burst of a dozen counts at once gets some of them refused */
-  const cu = await sbCount("customers?select=id&limit=1");
-  const mt = await sbCount("meters?select=nid&limit=1");
-  const tk = await sbCount("tickets?select=id&limit=1");
-  const ch = await sbCount("charges?select=id&limit=1");
-  const sum = await sbGet("field_compare_summary?select=entity_type,field,verdict,n").catch(() => []);
+  /* five small reads in parallel: the totals are needed together, and serialising
+     them cost a round trip each */
+  const [cu, mt, tk, ch, sum] = await Promise.all([
+    sbCount("customers?select=id&limit=1"),
+    sbCount("meters?select=nid&limit=1"),
+    sbCount("tickets?select=id&limit=1"),
+    sbCount("charges?select=id&limit=1"),
+    sbGet("field_compare_summary?select=entity_type,field,verdict,n").catch(() => [])
+  ]);
   setTimeout(() => { loadDashBars(); }, 300);
   if(cu === null && mt === null) return null;
   const rows = sum || [];
@@ -5349,13 +5358,25 @@ function render(){
   else if(view === "dashboard") content = vDashboard();
   else { view = "404"; content = vError(); }
   root.innerHTML = shell(content, fresh);
+  /* keep sign-out out of the scrolling nav: move it to a footer pinned at the bottom */
+  (function(){
+    const lo = document.querySelector("#logout"), sb = document.querySelector(".sidebar");
+    if(lo && sb && !sb.querySelector(".sb-foot")){
+      const f = document.createElement("div");
+      f.className = "sb-foot";
+      sb.appendChild(f);
+      f.appendChild(lo);
+    }
+  })();
   autoDir(root);
   root.classList.toggle("no-rowanim", !fresh);
   if(view === "tickets" && newTicketId) setTimeout(() => { newTicketId = null; }, 2800);
   document.querySelectorAll("#root [data-view]").forEach(b => b.onclick = () => { view = b.dataset.view; freshView = true; location.hash = view; navBoot(render); });
   $("#themeTog").onclick = () => { theme = theme === "dark" ? "light" : "dark"; localStorage.setItem("xp-theme", theme); document.documentElement.dataset.theme = theme; const tg = $("#themeTog"); tg.setAttribute("aria-checked", String(theme === "dark")); tg.setAttribute("aria-label", theme === "dark" ? t("themeToLight") : t("themeToDark")); syncLogos(); };
   $("#langTog").onclick = () => { lang = lang === "ar" ? "en" : "ar"; localStorage.setItem("xp-lang", lang); render(); };
-  $("#logout").onclick = () => { loggedIn = false; clearSession(); try{ history.replaceState({}, "", location.pathname + location.search); }catch(e){} render(); toast(t("tLogout")); };
+  $("#logout").onclick = () => {
+    if(!window.confirm(lang === "ar" ? "تسجيل الخروج من البورتال؟" : "Sign out of the portal?")) return;
+    loggedIn = false; clearSession(); try{ history.replaceState({}, "", location.pathname + location.search); }catch(e){} render(); toast(t("tLogout")); };
   const bh = $("#brand-home");
   if(bh) bh.onclick = () => { view = "dashboard"; freshView = true; location.hash = "dashboard"; render(); };
   const ni = $("#nav-inst");
