@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "83";
+  var BUILD = "84";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -4882,13 +4882,18 @@ function lookupCard(rec){
         return `<tr><td class="mono">${esc(m.serial)}</td><td>${v(u.type || m.type)}</td><td>${v(u.status || m.mumsStatus)}</td>
           <td class="mono">${v(u.erp_code || m.mumsErpCode)}</td><td>${v(u.property_name || m.mumsUnit)}</td><td>${v(u.warehouse)}</td>
           <td>${u.assigned === true ? "✓" : (u.assigned === false ? "—" : v(""))}</td>
-          <td class="mono">${hw("sim","sim")}</td><td class="mono">${hw("modem","modem")}${(() => {
-            const mv = (L.modem !== null && L.modem !== undefined && L.modem !== "") ? L.modem : u.modem;
-            return (mv && String(mv) === String(m.serial)) ? `<div class="nc" style="font-size:11px;font-style:italic;margin-top:2px">${t("modemIsSerial")}</div>` : "";
-          })()}</td>
+          <td class="mono">${hw("sim","sim")}</td><td class="mono">${hw("modem","modem")}</td>
           <td class="mono">${hw("model","model")}</td><td class="mono">${hw("ip","ip")}</td></tr>`;
       }).join("")}
     </tbody></table></div>` : ""}
+    ${(() => {
+      const same = (rec.meters || []).filter(m => {
+        const u = m.mums || {}; const L = Object.assign({ loaded: !!m.mums }, m.linked || {});
+        const mv = (L.modem !== null && L.modem !== undefined && L.modem !== "") ? L.modem : u.modem;
+        return mv && String(mv) === String(m.serial);
+      }).map(m => m.serial);
+      return same.length ? `<div class="hintline" style="padding:0 14px 6px"><i class="nc">${t("modemIsSerial")} · <span class="mono">${same.map(esc).join(", ")}</span></i></div>` : "";
+    })()}
     <div class="lk-foot"><button class="btn" id="lk-open" type="button">${t("lookupOpen")}</button></div>
   </div>`;
 }
