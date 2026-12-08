@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "76";
+  var BUILD = "77";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -4869,7 +4869,9 @@ function lookupCard(rec){
       <th>${t("mSim")}</th><th>${t("mModem")}</th><th>${t("mModel")}</th><th>${t("mIp")}</th></tr></thead><tbody>
       ${rec.meters.slice().sort((a,b) => String(a.serial).localeCompare(String(b.serial))).map(m => {
         const u = m.mums || {};
-        const L = m.linked || {};                      /* SIM / modem / model / IP entities, when the ingest links them */
+        /* the linked-entity payload when the ingest provides one; once the MUMS meter record
+           itself has been read, a null there is a real absence and not a missing read */
+        const L = Object.assign({ loaded: !!m.mums }, m.linked || {});
         const v = x => (x === null || x === undefined || x === "") ? `<i class="nc">${t("notInMums")}</i>` : esc(x);
         /* one place for the linked entity, one for the meter record itself, never a blank */
         const hw = (linkedKey, recKey) => {
