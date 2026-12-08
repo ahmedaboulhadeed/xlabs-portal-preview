@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "42";
+  var BUILD = "43";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2001,18 +2001,10 @@ let CUSTOMERS = {
     ]}
 };
 const LONG_RESP = "هذا العميل لم يتم إرسال أي Meter Request خاص به حتى الآن. برجاء التأكد من صحة البيانات على سيستم erpNext ثم إرسالها لنا عن طريق meter request من erpNext إلى سيستم MUMS حتى نتأكد من ربطه بشكل صحيح";
-let TICKETS = [
-  {id:"6752", type:"reset",   nid:"29507060101953", cust:"إسراء محمد", custEn:"Esraa Mohamed", desc:"Reset Password", resp:LONG_RESP, status:"rejected", created:"01/12/2026 01:36 PM", meter:"", by:"esraa", assignee:"AI", resolved:"—", dur:"—"},
-  {id:"6751", type:"reset",   nid:"28211190105918", cust:"إيمان رضا", custEn:"Eman Reda", desc:"Reset Password", resp:"هذا العميل ليس موجود على البورتال، برجاء إعادة رفعه أولاً", status:"assigned", created:"01/12/2026 01:10 PM", meter:"", by:"eman224", assignee:"AI", resolved:"—", dur:"—"},
-  {id:"6749", type:"reset",   nid:"27906170101627", cust:"عمرو سامي", custEn:"Amr Samy", desc:"Reset Password", resp:LONG_RESP, status:"rejected", created:"01/12/2026 12:35 PM", meter:"", by:"amr", assignee:"AI", resolved:"—", dur:"—"},
-  {id:"6740", type:"reset",   nid:"28407140104351", cust:"إيمان رضا", custEn:"Eman Reda", desc:"Reset Password", resp:"", status:"pending", created:"01/12/2026 09:47 AM", meter:"", by:"eman224", assignee:"AI", resolved:"—", dur:"—"},
-  {id:"6739", type:"reset",   nid:"28407140104351", cust:"إيمان رضا", custEn:"Eman Reda", desc:"Reset Password", resp:"", status:"pending", created:"01/12/2026 09:46 AM", meter:"", by:"eman224", assignee:"AI", resolved:"—", dur:"—"},
-  {id:"6738", type:"publish", nid:"28303011805815", cust:"مصطفى رضا", custEn:"Mostafa Reda", desc:"Publish customer on portal", resp:"", status:"assigned", created:"01/12/2026 05:55 AM", meter:"", by:"mostafa.reda", assignee:"mostafa.reda", resolved:"—", dur:"—"},
-  {id:"6737", type:"missing_email", nid:"29002020987654", cust:"منى عبد الرحمن علي", custEn:"Mona Abdelrahman Ali", desc:"Customer has no email on record", resp:"Email collected from customer", status:"assigned", created:"30/11/2026 02:20 PM", meter:"00047450010", by:"ahmed.gaber", assignee:"ahmed.gaber", resolved:"—", dur:"—"},
-  {id:"6736", type:"name_mismatch", nid:"30103034567891", cust:"خالد إبراهيم حسن", custEn:"Khaled Ibrahim Hassan", desc:"ERPNext name differs from MUMS at publish", resp:"ERP code updated", status:"resolved", created:"29/11/2026 11:05 AM", meter:"00047451277", by:"ahmed.gaber", assignee:"ahmed.gaber", resolved:"29/11/2026 01:40 PM", dur:"1 m 40s"},
-  {id:"6735", type:"missing_email", nid:"N000123456", cust:"سارة فؤاد عثمان", custEn:"Sara Fouad Osman", desc:"Publish blocked, missing email", resp:"Email updated successfully", status:"resolved", created:"28/11/2026 10:12 AM", meter:"", by:"ahmed.gaber", assignee:"ahmed.gaber", resolved:"28/11/2026 12:01 PM", dur:"1 m 12s"},
-  {id:"6734", type:"publish", nid:"28801011234567", cust:"أحمد محمود السيد", custEn:"Ahmed Mahmoud Elsayed", desc:"Publish customer on portal", resp:"Published successfully", status:"resolved", created:"27/11/2026 09:30 AM", meter:"00047449901", by:"ahmed.gaber", assignee:"ahmed.gaber", resolved:"27/11/2026 09:52 AM", dur:"58s"}
-];
+/* the ticket list is read from the portal's tickets table on load; the invented sample
+   rows that used to sit here are gone. The two rows in the table today are the real
+   MUMS Ticket module records (open test tickets on meter 20015435). */
+let TICKETS = [];
 let LOGS = [
   {time:"01/12/2026 09:47 AM", user:"eman224",     action:"Ticket #6740 created (Reset Password)"},
   {time:"01/12/2026 09:46 AM", user:"eman224",     action:"Ticket #6739 created (Reset Password)"},
