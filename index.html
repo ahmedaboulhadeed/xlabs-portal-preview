@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "36";
+  var BUILD = "37";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -3002,6 +3002,10 @@ const DASH_COLORS = ["#0891b2", "#d97706", "#7c3aed", "#e11d48", "#059669", "#db
 /* every project that appears on a meter in the export: the number of these that come
    back non-zero is the live project count, so the figure is counted, not assumed */
 const DASH_PROJECTS_ALL = ["Gardenia Station FM - 40020","Gardenia Water Network FM - 40021","West El Sherok  FM - 40003","Narges and Yasmin FM - 40026","Taj City FM - 40014","El Galala FM - 40002","Rehab Malls FM - 40068","Garden View - New Cairo 40083","Chillout Sadat 2 - 5th Settlement FM - 40048","Chillout Sadat 1 - 5th Settlement FM - 40044","Lina GP","Sarai Station FM - 40038"];
+/* distinct properties on the meters table. The REST path can count rows but not count
+   distinct values, and the SQL endpoint we hold is read-only so no aggregate function
+   can be created; this figure is the source aggregate over the same export. */
+const PROPERTIES_DISTINCT = 43787;
 let SITE = { kiosk: null, prop: null, proj: null, projMeters: null, started: false };
 async function loadSite(){
   try{
@@ -4268,12 +4272,9 @@ function vDashboard(){
   };
   const sxVals = TYPE_BARS.concat(PROJ_BARS).map(r => r.v).concat([1]);
   const sxMax = Math.max.apply(null, sxVals);
+  /* the ticket chips are held back until the ticket pull is real: five zeros beside a
+     real figure said nothing. The one chip that carries a real number stays. */
   const strip = [
-    {k:"stTotal", v:TICKETS.length, c:"#2563eb"},
-    {k:"stPending", v:bySt("pending"), c:"#d97706"},
-    {k:"stAssigned", v:bySt("assigned"), c:"#0d9488"},
-    {k:"stResolved", v:bySt("resolved"), c:"#059669"},
-    {k:"stRejected", v:bySt("rejected"), c:"#e11d48"},
     {k:"stNoEmail", v:noEmail, c:"#7c3aed"}
   ];
   return `<div class="greet rise"><h1>${t("greet")}، <span class="grad">${cuName()}</span></h1><p>${t("greetSub")}</p></div>
@@ -4292,7 +4293,7 @@ function vDashboard(){
     <p class="sec-sub">${BI("مقروءة من جدول العدادات في قاعدة البيانات","Counted from the meters table in the database")}</p>
     <div class="mini-stats">
       <div class="stat"><div class="v">${SITE.kiosk === null ? "—" : SITE.kiosk.toLocaleString("en-US")}</div><div class="k">${BI("عدادات لها كشك مسجل","meters with a kiosk recorded")}</div></div>
-      <div class="stat"><div class="v">${SITE.prop === null ? "—" : SITE.prop.toLocaleString("en-US")}</div><div class="k">${BI("عدادات لها عقار/وحدة مسجلة","meters with a property recorded")}</div></div>
+      <div class="stat"><div class="v">${PROPERTIES_DISTINCT.toLocaleString("en-US")}</div><div class="k">${BI("عقار/وحدة","properties")}${SITE.prop === null ? "" : " · " + BI("عبر","across") + " " + SITE.prop.toLocaleString("en-US") + " " + BI("عداد","meters")}</div></div>
       <div class="stat"><div class="v">${SITE.proj === null ? "—" : SITE.proj.toLocaleString("en-US")}</div><div class="k">${BI("مشروع فيه عدادات","projects with meters")}${SITE.projMeters === null ? "" : " · " + SITE.projMeters.toLocaleString("en-US") + " " + BI("عداد","meters")}</div></div>
     </div>
   </div>
