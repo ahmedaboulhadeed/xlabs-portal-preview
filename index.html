@@ -13,7 +13,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "67";
+  var BUILD = "68";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -3733,7 +3733,14 @@ function bindLogin(){
         flashErr(t("loginDisabled"));
         return;
       }
-      if(acc){ currentUser = acc; runVerify(true).then(() => { enterApp(); try{ if(typeof loadDash === "function") loadDash(); }catch(e){} setInterval(() => { sbRefreshSession(); }, 25 * 60 * 1000); }); return; }
+      if(acc){ currentUser = acc; runVerify(true).then(() => { enterApp(); try{ if(typeof loadDash === "function") loadDash(); }catch(e){}
+        /* the boot read runs before anyone is signed in, so tickets and the log come back
+           empty and stayed empty for the whole session: read them again with the session */
+        try{
+          sbGet("tickets?select=*&order=created_at.desc&limit=200").then(tk => { TICKETS = tk.map(mapTicket); render(); }).catch(() => {});
+          sbGet("activity_log?select=*&order=at.desc&limit=300").then(lg => { LOGS = lg.map(mapLog); render(); }).catch(() => {});
+        }catch(e){}
+        setInterval(() => { sbRefreshSession(); }, 25 * 60 * 1000); }); return; }
       runVerify(false).then(() => {
         vfx.className = "vfx"; $("#authCard").classList.remove("vfying");
         btn.classList.remove("loading"); btn.disabled = false;
