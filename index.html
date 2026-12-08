@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "59";
+  var BUILD = "60";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -3049,8 +3049,10 @@ async function loadDashBars(){
   }
   /* the twelve project counts go out together: run one after another they were still
      landing when the tiles first painted, which left the project tile on a dash */
+  /* one project read must not take the whole tile down: each count settles on its own,
+     and a failed read is reported as a failed read, never as zero projects */
   const pjAll = await Promise.all(DASH_PROJECTS_ALL.map(nm =>
-    sbCount("meters?select=nid&project=eq." + encodeURIComponent(nm))));
+    sbCount("meters?select=nid&project=eq." + encodeURIComponent(nm)).catch(() => null)));
   const pj = DASH_PROJECTS.map(nm => pjAll[DASH_PROJECTS_ALL.indexOf(nm)]);
   const known = pjAll.filter(c => c !== null);
   SITE.perProj = {};
