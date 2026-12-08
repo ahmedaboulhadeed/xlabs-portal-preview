@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "102";
+  var BUILD = "103";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2490,11 +2490,18 @@ function saveSession(){
     } else if(!loggedIn) localStorage.removeItem(SESS_KEY);
   }catch(e){}
 }
-function clearSession(){ try{ localStorage.removeItem(SESS_KEY); }catch(e){} }
+function clearSession(){
+  try{ localStorage.removeItem(SESS_KEY); }catch(e){}
+  /* the Supabase token is a session too: left behind, it signs the next person in */
+  try{ localStorage.removeItem("xp-auth"); }catch(e){}
+}
 function restoreSession(){
   try{
     const raw = localStorage.getItem(SESS_KEY); if(!raw) return false;
     const o = JSON.parse(raw); if(!o || (!o.u && !o.name)) return false;
+    let au = null; try{ au = JSON.parse(localStorage.getItem("xp-auth") || "null"); }catch(e2){}
+    /* no token means the session cannot be proven: drop it rather than show a shell */
+    if(!au || !au.access_token || !au.refresh_token){ clearSession(); return false; }
     currentUser = ACCOUNTS.find(a => o.u && a.u === o.u) || ACCOUNTS.find(a => a.name === o.name)
       || {u:o.u || "", name:o.name, roleAr:o.roleAr || "", roleEn:o.roleEn || ""};
     loggedIn = true; return true;
@@ -2985,11 +2992,11 @@ const mapCharge = r => ({
    has no rights on the tables any more (anon is revoked, policies are authenticated-only) */
 const sbTok = () => { try{ const s = JSON.parse(localStorage.getItem("xp-auth") || "null");
   return s && s.access_token && (Date.now() - (s.at || 0) < 3500 * 1000) ? s.access_token : ""; }catch(e){ return ""; } };
-async function sbRefreshSession(){
+async function sbRefreshSession(force){
   try{
     const raw = localStorage.getItem("xp-auth"); if(!raw) return false;
     const s = JSON.parse(raw); if(!s || !s.refresh_token) return false;
-    if(Date.now() - (s.at || 0) < 40 * 60 * 1000) return true;
+    if(!force && Date.now() - (s.at || 0) < 40 * 60 * 1000) return true;
     const r = await fetch(SB_URL + "/auth/v1/token?grant_type=refresh_token", {
       method: "POST", headers: { "apikey": SB_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: s.refresh_token })
@@ -3000,6 +3007,25 @@ async function sbRefreshSession(){
       at: Date.now(), email: (n.user && n.user.email) || s.email }));
     return true;
   }catch(e){ return false; }
+}
+/* sign out locally: both keys and the in-memory user, then land on the login form */
+function sbSignOutLocal(){
+  loggedIn = false; currentUser = null; clearSession();
+  try{ history.replaceState({}, "", location.pathname + location.search); }catch(e){}
+  try{ view = "dashboard"; }catch(e){}
+  render();
+}
+/* is the stored session still accepted by the project? ask, refresh once, then give up */
+async function sbValidateSession(){
+  if(!loggedIn) return false;
+  let s = null; try{ s = JSON.parse(localStorage.getItem("xp-auth") || "null"); }catch(e){}
+  if(!s || !s.access_token){ sbSignOutLocal(); return false; }
+  try{
+    const r = await fetch(SB_URL + "/auth/v1/user", { headers: { "apikey": SB_KEY, "Authorization": "Bearer " + s.access_token } });
+    if(r.ok) return true;
+  }catch(e){}
+  try{ if(await sbRefreshSession(true)) return true; }catch(e){}
+  sbSignOutLocal(); return false;
 }
 const sbH = extra => Object.assign({
   "apikey": SB_KEY, "Authorization": "Bearer " + (sbTok() || SB_KEY), "Content-Type": "application/json"
@@ -5889,7 +5915,7 @@ function render(){
   if(!loggedIn){ root.innerHTML = vLogin(); bindLogin(); mountEyes(root); autoDir(root); return; }
   /* a failed or slow query must never end the session: if the person is signed in
      here but the stored session is missing, put it back rather than signing out */
-  try { if(currentUser && !localStorage.getItem(SESS_KEY)) saveSession(); } catch(e) {}
+  try { if(loggedIn && currentUser && !localStorage.getItem(SESS_KEY)) saveSession(); } catch(e) {}
   let content;
   if(view === "tickets") content = vTickets();
   else if(view === "new") content = vNew();
@@ -5923,9 +5949,7 @@ function render(){
   document.querySelectorAll("#root [data-view]").forEach(b => b.onclick = () => { view = b.dataset.view; freshView = true; location.hash = view; navBoot(render); });
   $("#themeTog").onclick = () => { theme = theme === "dark" ? "light" : "dark"; localStorage.setItem("xp-theme", theme); document.documentElement.dataset.theme = theme; const tg = $("#themeTog"); tg.setAttribute("aria-checked", String(theme === "dark")); tg.setAttribute("aria-label", theme === "dark" ? t("themeToLight") : t("themeToDark")); syncLogos(); };
   $("#langTog").onclick = () => { lang = lang === "ar" ? "en" : "ar"; localStorage.setItem("xp-lang", lang); render(); };
-  $("#logout").onclick = () => {
-    if(!window.confirm(lang === "ar" ? "تسجيل الخروج من البورتال؟" : "Sign out of the portal?")) return;
-    loggedIn = false; clearSession(); try{ history.replaceState({}, "", location.pathname + location.search); }catch(e){} render(); toast(t("tLogout")); };
+  $("#logout").onclick = () => { sbSignOutLocal(); toast(t("tLogout")); };
   const bh = $("#brand-home");
   if(bh) bh.onclick = () => { view = "dashboard"; freshView = true; location.hash = "dashboard"; render(); };
   const ni = $("#nav-inst");
@@ -6078,8 +6102,11 @@ function gateBoot(){
     setTimeout(() => { if(my !== gateSeq) return; g.className = ""; document.documentElement.classList.remove("gate-out"); }, 700);
   }, 960);
 }
-render();
-gateBoot();
+(async () => {
+  /* a stored session is only painted if the project still accepts it */
+  if(loggedIn && !SNAP){ try{ await sbValidateSession(); }catch(e){} }
+  render(); gateBoot();
+})();
 /* pull the real data once, then paint again */
 bootFromDb().then(ok => {
   if(!ok) return;
