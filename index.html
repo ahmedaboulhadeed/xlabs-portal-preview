@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "61";
+  var BUILD = "62";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2001,7 +2001,7 @@ const I = {
     navDash:"لوحة التحكم", navTickets:"إدارة التيكتات", navNew:"تيكت جديد", navUpdate:"تحديث بيانات عميل", navLogs:"السجلات", navLogout:"تسجيل الخروج",
     searchPh:"ابحث في الصفحات...",
     greet:"أهلاً بعودتك", greetSub:"تابع التيكتات والعملاء والعدادات من مكان واحد.",
-    stTotal:"إجمالي التيكتات", stPending:"معلقة", stAssigned:"مسندة", stResolved:"محلولة", stNoEmail:"عملاء بدون إيميل", dTotal:"الإجمالي", rpTitle:"المحلولة مقابل المعلقة", rpSub:"حالة التيكتات دلوقتي",
+    stTotal:"إجمالي التيكتات", stPending:"معلقة", stAssigned:"مسندة", stResolved:"محلولة", stNoEmail:"عميل بدون إيميل صالح (ناقص أو مولَّد)", dTotal:"الإجمالي", rpTitle:"المحلولة مقابل المعلقة", rpSub:"حالة التيكتات دلوقتي",
     stNoEmailHint:"متعثرين عن النشر على البورتال",
     recentTickets:"أحدث التيكتات", allTickets:"كل التيكتات",
     thNum:"#", thId:"رقم التيكت", thType:"نوع المشكلة", thDesc:"الوصف", thStatus:"الحالة", thResp:"رد الدعم",
@@ -2021,7 +2021,7 @@ const I = {
     meter:"عداد", curMeter:"البيانات الحالية للعداد", lastReq:"بيانات آخر طلب",
     kName:"اسم العميل", kNid:"الرقم القومي", kProject:"المشروع", kProperty:"العقار", kSerial:"سيريال العداد", kMeterId:"معرف العداد",
     kModem:"سيريال المودم", kType:"نوع المودم", kBrand:"ماركة المودم", kIp:"عنوان IP", kSim:"الـ SIM",
-    cmpTitle:"مقارنة اسم العميل بين النظامين", noErpCode:"لا يوجد كود ERP مسجل",
+    cmpTitle:"مقارنة اسم العميل بين النظامين", noErpCode:"لا يوجد كود ERP مسجل", genEmail:"مولَّد من الرقم القومي",
     mtrAttached:"عدادات مربوطة بالعميل في MUMS", mtrUnassigned:"مُنشأة في MUMS وغير مربوطة بأي عميل", mtrUnknown:"حالة MUMS لسه ما اتقريتش",
     cmpSrc:"المرجع الصحيح", cmpNote:"ERPNext هو المصدر الذي يرسل بيانات العميل إلى MUMS، فاسمه هو المرجع. الجزء المختلف في اسم MUMS ملون.",
     cmpAction:"الإجراء المقترح: تحديث كود ERP بالنسخة الصحيحة من ERPNext.",
@@ -2079,7 +2079,7 @@ const I = {
     navDash:"Dashboard", navTickets:"Tickets Management", navNew:"New Ticket", navUpdate:"Update Customer", navLogs:"Logs", navLogout:"Logout",
     searchPh:"Search pages...",
     greet:"Welcome back", greetSub:"Monitor tickets, customers and meters, all in one place.",
-    stTotal:"Total Tickets", stPending:"Pending", stAssigned:"Assigned", stResolved:"Resolved", stNoEmail:"Customers Without Email", dTotal:"TOTAL", rpTitle:"Resolved vs pending", rpSub:"Tickets by status right now",
+    stTotal:"Total Tickets", stPending:"Pending", stAssigned:"Assigned", stResolved:"Resolved", stNoEmail:"customers with no usable email (missing or generated)", dTotal:"TOTAL", rpTitle:"Resolved vs pending", rpSub:"Tickets by status right now",
     stNoEmailHint:"Blocked from portal publishing",
     recentTickets:"Recent Tickets", allTickets:"All Tickets",
     thNum:"#", thId:"Ticket ID", thType:"Issue Type", thDesc:"Description", thStatus:"Status", thResp:"Support Response",
@@ -2099,7 +2099,7 @@ const I = {
     meter:"Meter", curMeter:"Current Meter Data", lastReq:"Last Meter Request Data",
     kName:"Customer Name", kNid:"National ID", kProject:"Project", kProperty:"Property", kSerial:"Meter Serial", kMeterId:"Meter ID",
     kModem:"Modem Serial", kType:"Modem Type", kBrand:"Modem Brand", kIp:"IP", kSim:"SIM",
-    cmpTitle:"Customer Name Comparison", noErpCode:"No ERP code on record",
+    cmpTitle:"Customer Name Comparison", noErpCode:"No ERP code on record", genEmail:"generated from the national ID",
     mtrAttached:"Attached to this customer in MUMS", mtrUnassigned:"Created in MUMS, not assigned to any customer", mtrUnknown:"MUMS status not read yet",
     cmpSrc:"Source of truth", cmpNote:"ERPNext is the source that sends customer data to MUMS, so its name is the reference. The differing part of the MUMS name is highlighted.",
     cmpAction:"Suggested action: update the ERP code with the correct version from ERPNext.",
@@ -3083,6 +3083,8 @@ async function loadDash(){
   /* the charges card was removed: he does not need it */
   const sum = await sbGet("field_compare_summary?select=entity_type,field,verdict,n").catch(() => null);
   setTimeout(() => { loadDashBars(); }, 300);
+  /* a generated address is not a usable one: count null plus the @test.com placeholders */
+  const neReal = await sbCount("customers?select=id&or=(email.is.null,email.like.*@test.com)").catch(() => null);
   if(cu === null && mt === null) return null;
   /* a summary read that fails must not read as "zero differences" */
   const sumOk = Array.isArray(sum) && sum.length > 0;
@@ -3092,6 +3094,7 @@ async function loadDash(){
     customers: cu, meters: mt, tickets: tk,
     compare: sumOk ? rows.reduce((n, r) => n + (r.n || 0), 0) : null,
     no_email: sumOk ? pick("customer", "email", "missing_both") : null,
+    no_email_real: null,
     cust_diff: pick("customer", null, "differs"),
     cust_match: pick("customer", null, "match"),
     meter_rows: pick("meter", null, null)
@@ -3099,6 +3102,7 @@ async function loadDash(){
   /* four tiles: meters, customers, field comparisons, charges. The tickets tile comes
      back when the real MUMS Ticket module figure exists. */
   PORTAL_STATS[0].v = mt; PORTAL_STATS[1].v = cu;
+  DASH.no_email_real = neReal;
   PORTAL_STATS[2].v = DASH.compare;
   try { fixLandingNumbers(); } catch(e) {}
   try { render(); } catch(e) {}
@@ -4306,7 +4310,7 @@ function vDashboard(){
   /* the ticket chips are held back until the ticket pull is real: five zeros beside a
      real figure said nothing. The one chip that carries a real number stays. */
   const strip = [
-    {k:"stNoEmail", v:(noEmail == null ? "—" : noEmail), c:"#7c3aed"}
+    {k:"stNoEmail", v:((DASH && DASH.no_email_real != null) ? DASH.no_email_real : "—"), c:"#7c3aed"}
   ];
   return `<div class="greet rise"><h1>${t("greet")}، <span class="grad">${cuName()}</span></h1><p>${t("greetSub")}</p></div>
   <div class="kpis">${KPI_EXTRA.concat(PORTAL_STATS).map((p,i) => `
@@ -4777,7 +4781,7 @@ function lookupCard(rec){
     <div class="lk-grid">
       <div class="lk-cell"><span>${t("kNid")}</span><b>${esc(rec.nid)}</b></div>
       <div class="lk-cell"><span>${t("lookupMeter")}</span><b>${first ? esc(first.serial) : "—"}</b></div>
-      <div class="lk-cell"><span>${t("lookupEmail")}</span><b class="${realEmail(rec.email) ? "" : "no"}">${realEmail(rec.email) ? esc(realEmail(rec.email)) : t("lookupNoEmail")}</b></div>
+      <div class="lk-cell"><span>${t("lookupEmail")}</span><b class="${rec.email ? "" : "no"}">${rec.email ? esc(rec.email) : t("lookupNoEmail")}${isPlaceholderEmail(rec.email) ? ` <i class="nc">· ${t("genEmail")}</i>` : ""}</b></div>
       <div class="lk-cell"><span>${t("lookupProject")}</span><b>${esc(rec.project)}</b></div>
     </div>
     ${extra}
@@ -4873,7 +4877,7 @@ function updFields(c){
       <div class="field"><label>${t("erpCode")}</label>
         <input value="${esc(erpCodeOf(c))}" placeholder="${t("noErpCode")}" disabled class="${!isEmail && dirty ? "changed":""}" style="direction:ltr;text-align:start"></div>
       <div class="field"><label>${t("emailLbl")}</label>
-        <input value="${c.email ? esc(c.email) : t("noEmail")}" disabled class="${isEmail && dirty ? "changed":""}" style="direction:ltr;text-align:start"></div>
+        <input value="${c.email ? esc(c.email) + (isPlaceholderEmail(c.email) ? " · " + t("genEmail") : "") : t("noEmail")}" disabled class="${isEmail && dirty ? "changed":""}" style="direction:ltr;text-align:start"></div>
     </div>
     ${(() => {
       const ms = c.meters || [];
