@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "46";
+  var BUILD = "47";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -3007,12 +3007,11 @@ const PROPERTIES_DISTINCT = 43787;
 let SITE = { kiosk: null, prop: null, proj: null, projMeters: null, perProj: {}, started: false };
 async function loadSite(){
   try{
-    SITE.kiosk = await sbCount("meters?select=nid&kiosk=not.is.null", 3);
-    if(SITE.kiosk === null){
-      setTimeout(async () => {
-        SITE.kiosk = await sbCount("meters?select=nid&kiosk=not.is.null", 3);
-        try { render(); } catch(e) {}
-      }, 5000);
+    SITE.kiosk = await sbCount("meters?select=nid&kiosk=not.is.null", 2);
+    for(let k = 0; k < 5 && SITE.kiosk === null; k++){
+      await new Promise(res => setTimeout(res, 4000));
+      SITE.kiosk = await sbCount("meters?select=nid&kiosk=not.is.null", 2);
+      try { render(); } catch(e) {}
     }
     SITE.prop = await sbCount("meters?select=nid&unit_name=not.is.null");
 
@@ -3072,14 +3071,16 @@ async function loadDash(){
   const mt = await sbCount("meters?select=nid&limit=1");
   const tk = await sbCount("tickets?select=id&limit=1");
   const ch = await sbCount("charges?select=id&limit=1");
-  const sum = await sbGet("field_compare_summary?select=entity_type,field,verdict,n").catch(() => []);
+  const sum = await sbGet("field_compare_summary?select=entity_type,field,verdict,n").catch(() => null);
   setTimeout(() => { loadDashBars(); }, 300);
   if(cu === null && mt === null) return null;
-  const rows = sum || [];
+  /* a failed summary read must not read as a comparison of zero */
+  const sumOk = Array.isArray(sum) && sum.length > 0;
+  const rows = Array.isArray(sum) ? sum : [];
   const pick = (et, f, v) => rows.filter(r => r.entity_type === et && (!f || r.field === f) && (!v || r.verdict === v)).reduce((n, r) => n + (r.n || 0), 0);
   DASH = {
     customers: cu, meters: mt, tickets: tk, charges: ch,
-    compare: rows.reduce((n, r) => n + (r.n || 0), 0),
+    compare: sumOk ? rows.reduce((n, r) => n + (r.n || 0), 0) : null,
     no_email: pick("customer", "email", "missing_both"),
     cust_diff: pick("customer", null, "differs"),
     cust_match: pick("customer", null, "match"),
