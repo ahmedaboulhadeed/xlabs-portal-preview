@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "74";
+  var BUILD = "75";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2417,7 +2417,7 @@ const I21 = {
     lookupNotFound:"No customer on the portal matches this National ID.",
     lookupMeter:"Meter serial", lookupEmail:"Email", lookupProject:"Project",
     lookupHasEmail:"On file", lookupNoEmail:"No email on record",
-    lookupMeters:"All meters", notInMums:"not recorded in MUMS", mType:"Type", mStatus:"Status", mUnit:"Unit / property", mWh:"Warehouse", mAssigned:"Assigned", mSim:"SIM", mModem:"Modem", mModel:"Model", lookupOpen:"Create ticket for this customer",
+    lookupMeters:"All meters", notInMums:"not recorded in MUMS", notOnMeterRec:"not recorded on the meter record in MUMS", notReadYet:"not read yet", mIp:"IP", mType:"Type", mStatus:"Status", mUnit:"Unit / property", mWh:"Warehouse", mAssigned:"Assigned", mSim:"SIM", mModem:"Modem", mModel:"Model", lookupOpen:"Create ticket for this customer",
     lookupDemo:"Demo data only. Records come from the local sample set until the live API is connected."
   },
   ar:{
@@ -2427,7 +2427,7 @@ const I21 = {
     lookupNotFound:"مفيش عميل على البورتال بالرقم القومي ده.",
     lookupMeter:"سيريال العداد", lookupEmail:"الإيميل", lookupProject:"المشروع",
     lookupHasEmail:"موجود", lookupNoEmail:"مفيش إيميل مسجل",
-    lookupMeters:"كل العدادات", notInMums:"مش مسجل في MUMS", mType:"النوع", mStatus:"الحالة", mUnit:"الوحدة/العقار", mWh:"المخزن", mAssigned:"مسند", mSim:"SIM", mModem:"مودم", mModel:"الموديل", lookupOpen:"أنشئ تيكت للعميل ده",
+    lookupMeters:"كل العدادات", notInMums:"مش مسجل في MUMS", notOnMeterRec:"مش مسجل على سجل العداد في MUMS", notReadYet:"لسه ما اتقريش", mIp:"IP", mType:"النوع", mStatus:"الحالة", mUnit:"الوحدة/العقار", mWh:"المخزن", mAssigned:"مسند", mSim:"SIM", mModem:"مودم", mModel:"الموديل", lookupOpen:"أنشئ تيكت للعميل ده",
     lookupDemo:"بيانات تجريبية فقط. السجلات من عينة محلية لحد ما الـ API الحقيقي يتربط."
   }
 };
@@ -4866,10 +4866,19 @@ function lookupCard(rec){
     ${rec.meters.length ? `<div class="mumsdet"><table class="mumstbl"><thead><tr>
       <th>${t("kSerial")}</th><th>${t("mType")}</th><th>${t("mStatus")}</th><th>${t("erpCode")}</th>
       <th>${t("mUnit")}</th><th>${t("mWh")}</th><th>${t("mAssigned")}</th>
-      <th>${t("mSim")}</th><th>${t("mModem")}</th><th>${t("mModel")}</th></tr></thead><tbody>
+      <th>${t("mSim")}</th><th>${t("mModem")}</th><th>${t("mModel")}</th><th>${t("mIp")}</th></tr></thead><tbody>
       ${rec.meters.slice().sort((a,b) => String(a.serial).localeCompare(String(b.serial))).map(m => {
         const u = m.mums || {};
+        const L = m.linked || {};                      /* SIM / modem / model / IP entities, when the ingest links them */
         const v = x => (x === null || x === undefined || x === "") ? `<i class="nc">${t("notInMums")}</i>` : esc(x);
+        /* one place for the linked entity, one for the meter record itself, never a blank */
+        const hw = (linkedKey, recKey) => {
+          const lv = L[linkedKey];
+          if(lv !== null && lv !== undefined && lv !== "") return esc(lv);
+          const rv = u[recKey];
+          if(rv !== null && rv !== undefined && rv !== "") return esc(rv);
+          return L.loaded ? `<i class="nc">${t("notOnMeterRec")}</i>` : `<i class="nc">${t("notReadYet")}</i>`;
+        };
         return `<tr><td class="mono">${esc(m.serial)}</td><td>${v(u.type || m.type)}</td><td>${v(u.status || m.mumsStatus)}</td>
           <td class="mono">${v(u.erp_code || m.mumsErpCode)}</td><td>${v(u.property_name || m.mumsUnit)}</td><td>${v(u.warehouse)}</td>
           <td>${u.assigned === true ? "✓" : (u.assigned === false ? "—" : v(""))}</td>
