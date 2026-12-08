@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "56";
+  var BUILD = "57";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2394,8 +2394,8 @@ const I21 = {
 };
 Object.keys(I21).forEach(l => Object.assign(I[l], I21[l]));
 const I21b = {
-  en:{ lkMulti:"customers share this national ID", lookupDemo:"Records come from the database (MUMS and the ERPNext export). Sample data stands in only when the database cannot be reached." },
-  ar:{ lkMulti:"عميل مسجلين على نفس الرقم القومي", lookupDemo:"البيانات جاية من قاعدة البيانات (MUMS وتصدير ERPNext). البيانات التجريبية بتظهر بس لو قاعدة البيانات مش متاحة." }
+  en:{ lkMulti:"customers share this national ID", lookupDemo:"Records come from the portal database: the ERPNext export for the customer and meter master, and MUMS wherever the connection is live." },
+  ar:{ lkMulti:"عميل مسجلين على نفس الرقم القومي", lookupDemo:"البيانات جاية من قاعدة بيانات البورتال: تصدير ERPNext لبيانات العملاء والعدادات، وMUMS لما الاتصال يكون شغّال." }
 };
 Object.keys(I21b).forEach(l => Object.assign(I[l], I21b[l]));
 
