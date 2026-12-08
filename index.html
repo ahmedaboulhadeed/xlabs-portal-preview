@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "88";
+  var BUILD = "89";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2038,7 +2038,7 @@ const I = {
     themeToLight:"الوضع الفاتح", themeToDark:"الوضع الداكن",
     pickType:"اختر نوع المشكلة...", empty:"لا توجد نتائج",
     nidHint:"",
-    navInst:"التركيبات", navDeact:"إيقاف عداد", navBulk:"نشر جماعي", navRetry:"إعادة الشحنات",
+    navInst:"التركيبات", navDeact:"إيقاف عداد", navBulk:"نشر جماعي", navCodes:"أكواد العدادات", codesTitle:"أكواد العدادات: Next مقابل MUMS", codesSub:"كل عداد الاتنين عندهم كود ليه، والكود مختلف. ده عرض للقراءة بس، مفيش أي كتابة.", codesWhat:"اللي المراجعة هتعمله", codesAction:"ياخد كود Next ويحطه في MUMS", codesNone:"مفيش اختلافات", codesLoading:"بيقرا…", codesReadOnly:"للقراءة بس", colNextCode:"كود Next", colMumsCode:"كود MUMS", navRetry:"إعادة الشحنات",
     rejected:"مرفوضة", stRejected:"مرفوضة",
     mMeters:"عداد", mCustomers:"عميل", mProjects:"مشروع", mProperties:"عقار", mCharges:"شحنة",
     capMeters:"الأسطول المسجل", capCustomers:"الحسابات النشطة", capProjects:"مشاريع مفتوحة", capProperties:"المواقع والأصول", capCharges:"عمليات التحقق",
@@ -2116,7 +2116,7 @@ const I = {
     themeToLight:"Light mode", themeToDark:"Dark mode",
     pickType:"Choose an issue type...", empty:"No results",
     nidHint:"",
-    navInst:"Installations", navDeact:"Deactivate Meter", navBulk:"Publish Bulk", navRetry:"Retry Charges",
+    navInst:"Installations", navDeact:"Deactivate Meter", navBulk:"Publish Bulk", navCodes:"Meter codes", codesTitle:"Meter codes: Next beside MUMS", codesSub:"Every meter where both systems hold a code and the two codes differ. Read-only: nothing is written from here.", codesWhat:"What Reconcile would do", codesAction:"take the Next code and set it in MUMS", codesNone:"No differences", codesLoading:"Reading…", codesReadOnly:"Read-only", colNextCode:"Next code", colMumsCode:"MUMS code", navRetry:"Retry Charges",
     rejected:"REJECTED", stRejected:"Rejected",
     mMeters:"Meters", mCustomers:"Customers", mProjects:"Projects", mProperties:"Properties", mCharges:"Charges",
     capMeters:"Registered fleet", capCustomers:"Active accounts", capProjects:"Open rollouts", capProperties:"Sites & assets", capCharges:"Verification transactions",
@@ -2920,9 +2920,9 @@ Object.assign(I.en, {
 /* source comparison: portal vs MUMS vs ERPNext */
 Object.assign(I.ar, {
   srcTitle:"مقارنة المصادر", srcSub:"السجل اللي عندنا جنب اللي في MUMS وERPNext، والفرق واضح.",
-  srcPortal:"البوابة", reconBtn:"راجع ووحّد", reconReading:"بيقرا من المصادر…", reconTitle:"نتيجة المراجعة", reconChanged:"اللي اتغير", reconLeft:"اللي اتساب زي ما هو", reconBlocked:"اللي لسه مانع النشر", reconNone:"مفيش", reconReadyYes:"جاهز للنشر", reconReadyNo:"مش جاهز: {x}", reconWrotePortal:"التغييرات دي في قاعدة بيانات البوابة بس. مفيش أي كتابة على MUMS.", reconKeptReal:"سيب الإيميل الحقيقي زي ما هو", reconKeptGen:"سيب الإيميل المولّد زي ما هو", reconGenEmail:"عمل إيميل من الرقم القومي", reconErpKeptCode:"البوابة عندها كود ERP بالفعل", reconErpCopied:"نقل كود ERP من {s}", reconErpReplacedName:"وكان في خانة الكود اسم، اتحل بكود", reconErpDisagree:"المصادر مختلفة: MUMS بتقول {a} وملف Next بيقول {b}. مفيش حاجة اتاختارت.", reconErpName:"مفيش كود ERP في أي مصدر: MUMS حاطة اسم في خانة الكود", reconErpBothCodes:"البوابة عندها كود والمصادر عندها كود تاني، اتساب اللي في البوابة", reconSrcUnread:"مش قادرين نتأكد: المصدر مش متصل ({s})", reconNoMeter:"مفيش عداد على العميل في MUMS", reconStaged:"مجهز للنقل على MUMS، ولسه ماتكتبش", reconStagedItem:"erpCode من {a} إلى {b} من ملف Next", reconPendingNote:"الكتابة بتحصل من السيرفر، مفيش أي حاجة اتبعتت لـ MUMS.", srcMums:"MUMS", srcErpnext:"ERPNext", srcField:"الحقل", srcVerdict:"الحكم",
+  srcPortal:"البوابة", reconBtn:"راجع ووحّد", reconReading:"بيقرا من المصادر…", reconTitle:"نتيجة المراجعة", reconChanged:"اللي اتغير", reconLeft:"اللي اتساب زي ما هو", reconBlocked:"اللي لسه مانع النشر", reconNone:"مفيش", reconReadyYes:"جاهز للنشر", reconReadyNo:"مش جاهز: {x}", reconWrotePortal:"التغييرات دي في قاعدة بيانات البوابة بس. مفيش أي كتابة على MUMS.", reconKeptReal:"سيب الإيميل الحقيقي زي ما هو", reconKeptGen:"سيب الإيميل المولّد زي ما هو", reconGenEmail:"عمل إيميل من الرقم القومي", reconErpKeptCode:"البوابة عندها كود ERP بالفعل", reconErpCopied:"نقل كود ERP من {s}", reconErpReplacedName:"وكان في خانة الكود اسم، اتحل بكود", reconErpDisagree:"المصادر مختلفة: MUMS بتقول {a} وملف Next بيقول {b}. مفيش حاجة اتاختارت.", reconErpName:"MUMS خانة الكود فيها اسم، وملف ERP مفيهوش كود عميل", reconErpBothCodes:"البوابة عندها كود والمصادر عندها كود تاني، اتساب اللي في البوابة", reconSrcUnread:"مش قادرين نتأكد: المصدر مش متصل ({s})", reconNoMeter:"مفيش عداد على العميل في MUMS", reconStaged:"مجهز للنقل على MUMS، ولسه ماتكتبش", reconStagedItem:"erpCode من {a} إلى {b} من ملف Next", reconPendingNote:"الكتابة بتحصل من السيرفر، مفيش أي حاجة اتبعتت لـ MUMS.", srcMums:"MUMS", srcErpnext:"ERPNext", srcField:"الحقل", srcVerdict:"الحكم",
   srcNotConnected:"غير متصل", srcConnected:"متصل", srcUnknown:"المصدر مش متصل", srcMatch:"مطابق", srcDiff:"مختلف", srcConflict:"المصادر مختلفة", srcNowhere:"مفيش في أي مكان",
-  srcEmpty:"ناقص في البوابة", srcEmptyShort:"ناقص", srcNotConnectedShort:"مش متصل", srcNotFoundShort:"مش موجود", srcNotReadYet:"لسه ما اتقريتش", srcErpName:"اسم في خانة الكود، مش كود", modemIsSerial:"MUMS مسجل سيريال المودم زي سيريال العداد", fromExport:"من ملف Next", ipFromExport:"عنوان IP من ملف Next، مش على سجل العداد في MUMS", reconSrcNoRecord:"مفيش سجل للعميل في {s}",
+  srcEmpty:"ناقص في البوابة", srcEmptyShort:"ناقص", srcNotConnectedShort:"مش متصل", srcNotFoundShort:"مش موجود", srcNotReadYet:"لسه ما اتقريتش", srcErpName:"خانة الكود فيها اسم في MUMS، وملف ERP مفيهوش كود عميل", modemIsSerial:"MUMS مسجل سيريال المودم زي سيريال العداد", fromExport:"من ملف Next", ipFromExport:"عنوان IP من ملف Next، مش على سجل العداد في MUMS", reconSrcNoRecord:"مفيش سجل للعميل في {s}",
   srcDemo:"بيانات تجريبية", srcDemoOn:"اعرض بيانات تجريبية", srcDemoOff:"اقفل البيانات التجريبية",
   srcDemoNote:"دي بيانات تجريبية للشكل بس، مش جاية من MUMS ولا ERPNext. أي إصلاح بيحصل دلوقتي بيتكتب في قاعدة البيانات.",
   pubReady:"السجل جاهز يترفع على الموقع", pubBlocked:"السجل مش هيتقبل على الموقع:",
@@ -2946,9 +2946,9 @@ Object.assign(I.ar, {
 });
 Object.assign(I.en, {
   srcTitle:"Source comparison", srcSub:"The record we hold beside what MUMS and ERPNext have, with the differences called out.",
-  srcPortal:"Portal", reconBtn:"Reconcile", reconReading:"Reading the sources…", reconTitle:"Reconcile result", reconChanged:"Changed", reconLeft:"Left as it is", reconBlocked:"Still blocking publish", reconNone:"Nothing", reconReadyYes:"Ready to publish", reconReadyNo:"Not ready: {x}", reconWrotePortal:"These changes are in the portal database only. Nothing was written to MUMS.", reconKeptReal:"kept the real address as it is", reconKeptGen:"kept the generated address as it is", reconGenEmail:"generated the address from the national ID", reconErpKeptCode:"the portal already holds an ERP code", reconErpCopied:"copied the ERP code from {s}", reconErpReplacedName:"replacing a name that sat in the code field", reconErpDisagree:"the sources disagree: MUMS says {a} and the Next export says {b}. Nothing was picked.", reconErpName:"no ERP code in any source: MUMS holds a name in the code field", reconErpBothCodes:"the portal holds a code and a source holds a different one; the portal value was left alone", reconSrcUnread:"cannot confirm: the source is not connected ({s})", reconNoMeter:"no meter on this customer in MUMS", reconStaged:"Staged for MUMS, not written yet", reconStagedItem:"erpCode from {a} to {b} from the Next export", reconPendingNote:"The write runs on the server; nothing has been sent to MUMS.", srcMums:"MUMS", srcErpnext:"ERPNext", srcField:"Field", srcVerdict:"Verdict",
+  srcPortal:"Portal", reconBtn:"Reconcile", reconReading:"Reading the sources…", reconTitle:"Reconcile result", reconChanged:"Changed", reconLeft:"Left as it is", reconBlocked:"Still blocking publish", reconNone:"Nothing", reconReadyYes:"Ready to publish", reconReadyNo:"Not ready: {x}", reconWrotePortal:"These changes are in the portal database only. Nothing was written to MUMS.", reconKeptReal:"kept the real address as it is", reconKeptGen:"kept the generated address as it is", reconGenEmail:"generated the address from the national ID", reconErpKeptCode:"the portal already holds an ERP code", reconErpCopied:"copied the ERP code from {s}", reconErpReplacedName:"replacing a name that sat in the code field", reconErpDisagree:"the sources disagree: MUMS says {a} and the Next export says {b}. Nothing was picked.", reconErpName:"MUMS holds a name in the code field and the ERP export supplies no customer code", reconErpBothCodes:"the portal holds a code and a source holds a different one; the portal value was left alone", reconSrcUnread:"cannot confirm: the source is not connected ({s})", reconNoMeter:"no meter on this customer in MUMS", reconStaged:"Staged for MUMS, not written yet", reconStagedItem:"erpCode from {a} to {b} from the Next export", reconPendingNote:"The write runs on the server; nothing has been sent to MUMS.", srcMums:"MUMS", srcErpnext:"ERPNext", srcField:"Field", srcVerdict:"Verdict",
   srcNotConnected:"Not connected", srcConnected:"Connected", srcUnknown:"Source not connected", srcMatch:"Matches", srcDiff:"Differs", srcConflict:"Sources disagree", srcNowhere:"No value anywhere",
-  srcEmpty:"Missing in portal", srcEmptyShort:"missing", srcNotConnectedShort:"not connected", srcNotFoundShort:"not found", srcNotReadYet:"not read yet", srcErpName:"Name in the code field, not a code", modemIsSerial:"MUMS records the modem serial as the meter serial", fromExport:"from the Next export", ipFromExport:"IP from the Next export, not on the meter record in MUMS", reconSrcNoRecord:"no customer record in {s}",
+  srcEmpty:"Missing in portal", srcEmptyShort:"missing", srcNotConnectedShort:"not connected", srcNotFoundShort:"not found", srcNotReadYet:"not read yet", srcErpName:"Name in the code field in MUMS; the ERP export supplies no customer code", modemIsSerial:"MUMS records the modem serial as the meter serial", fromExport:"from the Next export", ipFromExport:"IP from the Next export, not on the meter record in MUMS", reconSrcNoRecord:"no customer record in {s}",
   srcDemo:"Sample data", srcDemoOn:"Show sample data", srcDemoOff:"Hide sample data",
   srcDemoNote:"Sample data for the shape only, not from MUMS or ERPNext. Any fix applied now is still written to the database.",
   pubReady:"The record can publish to the site", pubBlocked:"The record will not upload:",
@@ -4458,6 +4458,46 @@ function vSoon(icon, titleKey){
 }
 
 let bulkQ = "";
+/* ---- meter codes: the meters where Next and MUMS hold different codes ----
+   read-only, one page, the whole list: 25 rows is small enough to show in full */
+let CODES = { state:"idle", rows:[], counts:null, err:"" };
+async function loadCodes(){
+  CODES = { state:"loading", rows:[], counts:null, err:"" }; render();
+  try{
+    const rows = await sbSend("POST", "rpc/xlabs_meter_code_conflicts", {});
+    let counts = null;
+    try{ const c = await sbSend("POST", "rpc/xlabs_meter_code_counts", {}); counts = Array.isArray(c) ? c[0] : c; }catch(e){}
+    CODES = { state:"done", rows: Array.isArray(rows) ? rows : [], counts, err:"" };
+  }catch(e){ CODES = { state:"error", rows:[], counts:null, err:(e && e.message) || "read failed" }; }
+  render();
+}
+function vCodes(){
+  if(CODES.state === "idle") setTimeout(loadCodes, 30);
+  const c = CODES;
+  const n = c.rows.length;
+  const head = `<div class="pg-head"><div><h1>${t("codesTitle")}</h1><p>${t("codesSub")}</p></div></div>`;
+  const counts = c.counts ? `<div class="pf-note" style="margin:0 0 10px">${c.counts.matched} ${t("codesReadOnly")} · ${c.counts.differing} ${t("codesWhat")}</div>` : "";
+  if(c.state === "loading" || c.state === "idle"){
+    return `<div class="card">${head}<div class="lk-skel"><i style="width:40%"></i><i style="width:66%"></i><i style="width:52%"></i></div></div>`;
+  }
+  if(c.state === "error"){
+    return `<div class="card">${head}<div class="publine bad"><b>${esc(c.err)}</b></div></div>`;
+  }
+  if(!n) return `<div class="card">${head}<div class="publine ok"><b>${t("codesNone")}</b></div></div>`;
+  return `<div class="card">${head}${counts}
+    <table class="tbl"><thead><tr>
+      <th>${t("mtrSerial")}</th><th>${t("colNextCode")}</th><th>${t("colMumsCode")}</th><th>${t("project")}</th><th>${t("codesWhat")}</th>
+    </tr></thead><tbody>
+    ${c.rows.map(r => `<tr>
+      <td class="mono">${esc(r.serial || "")}</td>
+      <td class="mono" dir="ltr">${esc(r.next_code || "")}</td>
+      <td class="mono" dir="ltr">${esc(r.mums_code || "")}</td>
+      <td>${esc(r.project || "")}</td>
+      <td class="nc">${t("codesAction")}</td></tr>`).join("")}
+    </tbody></table>
+    <div class="hintline">${t("codesReadOnly")} · ${t("reconPendingNote")}</div>
+  </div>`;
+}
 function vBulk(){
   const rows = bulkFiltered();
   const at = BULK.at ? BULK.at.toLocaleTimeString(lang === "ar" ? "ar-EG" : "en-GB") : "";
@@ -5225,7 +5265,8 @@ function publishBlockers(c){
   if(!String(c.email || "").trim()) out.push("pubBlockEmpty");
   else if(em && (em.verdict === "srcDiff" || em.verdict === "srcEmpty")) out.push("pubBlockEmail");
   if(erp && (erp.verdict === "srcDiff" || erp.verdict === "srcEmpty")) out.push("pubBlockErp");
-  if(erp && erp.verdict === "srcErpName") out.push("pubBlockErpName");
+  /* a name in the code field is a fact about the data, not a blocker: the ERP export
+     supplies no customer code, so there is nothing to reconcile at customer level */
   return out;
 }
 /* a customer missing from a source is not a field difference: nothing can be
@@ -5351,9 +5392,10 @@ async function reconcileCustomer(){
     patch.erp = code;
     add(changed, t("reconErpCopied").replace("{s}", src) + (pk === "name" ? ", " + t("reconErpReplacedName") : ""), code);
   } else if(mk === "name" || nk === "name"){
-    add(blockers, t("reconErpName"), (mk === "name" ? mv : nv));
+    /* reported as what the sources hold, not as a failure to fix */
+    add(left, t("reconErpName"), (mk === "name" ? mv : nv));
   } else {
-    add(blockers, t("reconErpName"), "");
+    add(left, t("reconErpName"), "");
   }
   if(!(c.meters || []).length) add(blockers, t("reconNoMeter"), "");
 
@@ -5520,6 +5562,7 @@ function shell(content, fresh){
     <button type="button" id="nav-inst" class="${childViews.includes(view)?"active":""}"><span class="ic">${icon("meter")}</span>${t("navInst")}<span style="margin-inline-start:auto;font-size:10px">${instOpen?"▾":"▸"}</span></button>
     ${instOpen ? `<div class="submenu">
       ${item("deactivate","⊘",t("navDeact"))}
+      ${item("codes","≡",t("navCodes"))}
       ${item("update","✎",t("navUpdate"))}
       ${item("bulk","⇪",t("navBulk"))}
     </div>` : ""}
@@ -5777,6 +5820,7 @@ function render(){
   else if(view === "profile") content = vProfile();
   else if(view === "settings") content = vSettings();
   else if(view === "deactivate") content = vSoon("⊘","navDeact");
+  else if(view === "codes") content = vCodes();
   else if(view === "bulk") content = vBulk();
   else if(view === "retry") content = vRetry();
   else if(view === "dashboard") content = vDashboard();
