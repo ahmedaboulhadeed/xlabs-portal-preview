@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "86";
+  var BUILD = "87";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2922,7 +2922,7 @@ Object.assign(I.ar, {
   srcTitle:"مقارنة المصادر", srcSub:"السجل اللي عندنا جنب اللي في MUMS وERPNext، والفرق واضح.",
   srcPortal:"البوابة", reconBtn:"راجع ووحّد", reconReading:"بيقرا من المصادر…", reconTitle:"نتيجة المراجعة", reconChanged:"اللي اتغير", reconLeft:"اللي اتساب زي ما هو", reconBlocked:"اللي لسه مانع النشر", reconNone:"مفيش", reconReadyYes:"جاهز للنشر", reconReadyNo:"مش جاهز: {x}", reconWrotePortal:"التغييرات دي في قاعدة بيانات البوابة بس. مفيش أي كتابة على MUMS.", reconKeptReal:"سيب الإيميل الحقيقي زي ما هو", reconKeptGen:"سيب الإيميل المولّد زي ما هو", reconGenEmail:"عمل إيميل من الرقم القومي", reconErpKeptCode:"البوابة عندها كود ERP بالفعل", reconErpCopied:"نقل كود ERP من {s}", reconErpReplacedName:"وكان في خانة الكود اسم، اتحل بكود", reconErpDisagree:"المصادر مختلفة: MUMS بتقول {a} وملف Next بيقول {b}. مفيش حاجة اتاختارت.", reconErpName:"مفيش كود ERP في أي مصدر: MUMS حاطة اسم في خانة الكود", reconErpBothCodes:"البوابة عندها كود والمصادر عندها كود تاني، اتساب اللي في البوابة", reconSrcUnread:"مش قادرين نتأكد: المصدر مش متصل ({s})", reconNoMeter:"مفيش عداد على العميل في MUMS", srcMums:"MUMS", srcErpnext:"ERPNext", srcField:"الحقل", srcVerdict:"الحكم",
   srcNotConnected:"غير متصل", srcConnected:"متصل", srcUnknown:"المصدر مش متصل", srcMatch:"مطابق", srcDiff:"مختلف", srcConflict:"المصادر مختلفة", srcNowhere:"مفيش في أي مكان",
-  srcEmpty:"ناقص في البوابة", srcEmptyShort:"ناقص", srcNotConnectedShort:"مش متصل", srcNotFoundShort:"مش موجود", srcNotReadYet:"لسه ما اتقريتش", srcErpName:"اسم في خانة الكود، مش كود", modemIsSerial:"MUMS مسجل سيريال المودم زي سيريال العداد", fromExport:"من ملف Next", reconSrcNoRecord:"مفيش سجل للعميل في {s}",
+  srcEmpty:"ناقص في البوابة", srcEmptyShort:"ناقص", srcNotConnectedShort:"مش متصل", srcNotFoundShort:"مش موجود", srcNotReadYet:"لسه ما اتقريتش", srcErpName:"اسم في خانة الكود، مش كود", modemIsSerial:"MUMS مسجل سيريال المودم زي سيريال العداد", fromExport:"من ملف Next", ipFromExport:"عنوان IP من ملف Next، مش على سجل العداد في MUMS", reconSrcNoRecord:"مفيش سجل للعميل في {s}",
   srcDemo:"بيانات تجريبية", srcDemoOn:"اعرض بيانات تجريبية", srcDemoOff:"اقفل البيانات التجريبية",
   srcDemoNote:"دي بيانات تجريبية للشكل بس، مش جاية من MUMS ولا ERPNext. أي إصلاح بيحصل دلوقتي بيتكتب في قاعدة البيانات.",
   pubReady:"السجل جاهز يترفع على الموقع", pubBlocked:"السجل مش هيتقبل على الموقع:",
@@ -2948,7 +2948,7 @@ Object.assign(I.en, {
   srcTitle:"Source comparison", srcSub:"The record we hold beside what MUMS and ERPNext have, with the differences called out.",
   srcPortal:"Portal", reconBtn:"Reconcile", reconReading:"Reading the sources…", reconTitle:"Reconcile result", reconChanged:"Changed", reconLeft:"Left as it is", reconBlocked:"Still blocking publish", reconNone:"Nothing", reconReadyYes:"Ready to publish", reconReadyNo:"Not ready: {x}", reconWrotePortal:"These changes are in the portal database only. Nothing was written to MUMS.", reconKeptReal:"kept the real address as it is", reconKeptGen:"kept the generated address as it is", reconGenEmail:"generated the address from the national ID", reconErpKeptCode:"the portal already holds an ERP code", reconErpCopied:"copied the ERP code from {s}", reconErpReplacedName:"replacing a name that sat in the code field", reconErpDisagree:"the sources disagree: MUMS says {a} and the Next export says {b}. Nothing was picked.", reconErpName:"no ERP code in any source: MUMS holds a name in the code field", reconErpBothCodes:"the portal holds a code and a source holds a different one; the portal value was left alone", reconSrcUnread:"cannot confirm: the source is not connected ({s})", reconNoMeter:"no meter on this customer in MUMS", srcMums:"MUMS", srcErpnext:"ERPNext", srcField:"Field", srcVerdict:"Verdict",
   srcNotConnected:"Not connected", srcConnected:"Connected", srcUnknown:"Source not connected", srcMatch:"Matches", srcDiff:"Differs", srcConflict:"Sources disagree", srcNowhere:"No value anywhere",
-  srcEmpty:"Missing in portal", srcEmptyShort:"missing", srcNotConnectedShort:"not connected", srcNotFoundShort:"not found", srcNotReadYet:"not read yet", srcErpName:"Name in the code field, not a code", modemIsSerial:"MUMS records the modem serial as the meter serial", fromExport:"from the Next export", reconSrcNoRecord:"no customer record in {s}",
+  srcEmpty:"Missing in portal", srcEmptyShort:"missing", srcNotConnectedShort:"not connected", srcNotFoundShort:"not found", srcNotReadYet:"not read yet", srcErpName:"Name in the code field, not a code", modemIsSerial:"MUMS records the modem serial as the meter serial", fromExport:"from the Next export", ipFromExport:"IP from the Next export, not on the meter record in MUMS", reconSrcNoRecord:"no customer record in {s}",
   srcDemo:"Sample data", srcDemoOn:"Show sample data", srcDemoOff:"Hide sample data",
   srcDemoNote:"Sample data for the shape only, not from MUMS or ERPNext. Any fix applied now is still written to the database.",
   pubReady:"The record can publish to the site", pubBlocked:"The record will not upload:",
@@ -4888,18 +4888,27 @@ function lookupCard(rec){
             if(lv !== null && lv !== undefined && lv !== "") return esc(lv);
             if(uv !== null && uv !== undefined && uv !== "") return esc(uv);
             const xi = m.exportIp || m.ip;
-            if(xi) return `${esc(xi)} <span class="nc" style="font-size:11px;font-style:italic">${t("fromExport")}</span>`;
+            if(xi) return esc(xi);
             return L.loaded ? `<i class="nc">${t("notOnMeterRec")}</i>` : `<i class="nc">${t("notReadYet")}</i>`;
           })()}</td></tr>`;
       }).join("")}
     </tbody></table></div>` : ""}
     ${(() => {
+      const lines = [];
       const same = (rec.meters || []).filter(m => {
         const u = m.mums || {}; const L = Object.assign({ loaded: !!m.mums }, m.linked || {});
         const mv = (L.modem !== null && L.modem !== undefined && L.modem !== "") ? L.modem : u.modem;
         return mv && String(mv) === String(m.serial);
       }).map(m => m.serial);
-      return same.length ? `<div class="hintline" style="padding:0 14px 6px"><i class="nc">${t("modemIsSerial")} · <span class="mono">${same.map(esc).join(", ")}</span></i></div>` : "";
+      if(same.length) lines.push(`${t("modemIsSerial")} · <span class="mono">${same.map(esc).join(", ")}</span>`);
+      /* an address we hold is never hidden: name the source that holds it */
+      const fromExport = (rec.meters || []).filter(m => {
+        const u = m.mums || {}; const L = Object.assign({ loaded: !!m.mums }, m.linked || {});
+        const held = (L.ip !== null && L.ip !== undefined && L.ip !== "") ? L.ip : u.ip;
+        return !held && (m.exportIp || m.ip);
+      }).map(m => `${esc(m.serial)} <span class="mono">${esc(m.exportIp || m.ip)}</span>`);
+      if(fromExport.length) lines.push(`${t("ipFromExport")} · ${fromExport.join(", ")}`);
+      return lines.length ? `<div class="hintline" style="padding:0 14px 6px"><i class="nc">${lines.join("<br>")}</i></div>` : "";
     })()}
     <div class="lk-foot"><button class="btn" id="lk-open" type="button">${t("lookupOpen")}</button></div>
   </div>`;
