@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "78";
+  var BUILD = "79";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2026,7 +2026,7 @@ const I = {
     meter:"عداد", curMeter:"البيانات الحالية للعداد", lastReq:"بيانات آخر طلب",
     kName:"اسم العميل", kNid:"الرقم القومي", kProject:"المشروع", kProperty:"العقار", kSerial:"سيريال العداد", kMeterId:"معرف العداد",
     kModem:"سيريال المودم", kType:"نوع المودم", kBrand:"ماركة المودم", kIp:"عنوان IP", kSim:"الـ SIM",
-    cmpTitle:"مقارنة اسم العميل بين النظامين", noErpCode:"لا يوجد كود ERP مسجل", erpIsName:"خانة كود ERP فيها اسم عميل في MUMS", genEmail:"مولَّد من الرقم القومي",
+    cmpTitle:"مقارنة اسم العميل بين النظامين", noErpCode:"لا يوجد كود ERP مسجل", erpIsName:"خانة كود ERP فيها اسم عميل في MUMS", erpIsNameShort:"اسم عميل في خانة كود", genEmail:"مولَّد من الرقم القومي",
     mtrAttached:"عدادات مربوطة بالعميل في MUMS", mtrUnassigned:"مُنشأة في MUMS وغير مربوطة بأي عميل", mtrUnknown:"حالة MUMS لسه ما اتقريتش",
     cmpSrc:"المرجع الصحيح", cmpNote:"ERPNext هو المصدر الذي يرسل بيانات العميل إلى MUMS، فاسمه هو المرجع. الجزء المختلف في اسم MUMS ملون.",
     cmpAction:"الإجراء المقترح: تحديث كود ERP بالنسخة الصحيحة من ERPNext.",
@@ -2104,7 +2104,7 @@ const I = {
     meter:"Meter", curMeter:"Current Meter Data", lastReq:"Last Meter Request Data",
     kName:"Customer Name", kNid:"National ID", kProject:"Project", kProperty:"Property", kSerial:"Meter Serial", kMeterId:"Meter ID",
     kModem:"Modem Serial", kType:"Modem Type", kBrand:"Modem Brand", kIp:"IP", kSim:"SIM",
-    cmpTitle:"Customer Name Comparison", noErpCode:"No ERP code on record", erpIsName:"the ERP code field holds a customer name in MUMS", genEmail:"generated from the national ID",
+    cmpTitle:"Customer Name Comparison", noErpCode:"No ERP code on record", erpIsName:"the ERP code field holds a customer name in MUMS", erpIsNameShort:"customer name in a code field", genEmail:"generated from the national ID",
     mtrAttached:"Attached to this customer in MUMS", mtrUnassigned:"Created in MUMS, not assigned to any customer", mtrUnknown:"MUMS status not read yet",
     cmpSrc:"Source of truth", cmpNote:"ERPNext is the source that sends customer data to MUMS, so its name is the reference. The differing part of the MUMS name is highlighted.",
     cmpAction:"Suggested action: update the ERP code with the correct version from ERPNext.",
@@ -5132,6 +5132,8 @@ function cmpRows(c){
     const clean = v => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
     const norm = v => key === "erp" ? (isNameNotCode(v) ? "" : clean(v))
                    : key === "email" ? realEmail(clean(v)) : clean(v);
+    const rawP = String(c[key] == null ? "" : c[key]).trim();
+    const rawM = mr ? String(mr[key] == null ? "" : mr[key]).trim() : null;
     const pv = norm(c[key]);
     const mv = mr ? norm(mr[key]) : null;
     const nv = nr ? norm(nr[key]) : null;
@@ -5148,9 +5150,23 @@ function cmpRows(c){
       /* both sources answered and none of the three holds a value at all */
       if(ms === "ok" && ns === "ok" && !pv && !mv && !nv) verdict = "srcNowhere";
     }
+    /* a name in the code field and a national-ID address are real values the portal holds:
+       when the source holds the same text, that is a match, not a gap */
+    if(key === "erp" && isNameNotCode(rawP) && rawM && isNameNotCode(rawM) && rawP === rawM) verdict = "srcMatch";
+    if(key === "email" && isPlaceholderEmail(rawP) && rawM && isPlaceholderEmail(rawM) && rawP.toLowerCase() === rawM.toLowerCase()) verdict = "srcMatch";
     /* only one source answered: the verdict says which one it was compared against */
     const only = (ms === "ok" && ns !== "ok") ? "MUMS" : (ns === "ok" && ms !== "ok") ? "ERPNext" : "";
-    return { key, label, pv, mv, nv, ms, ns, verdict, only };
+    /* what each side actually holds, and how to name it, so no cell ever reads
+       "missing" for a value that is there under another shape */
+    const disp = (raw) => {
+      const v = String(raw == null ? "" : raw).trim();
+      if(!v) return { v:"", note:"" };
+      if(key === "erp" && isNameNotCode(v)) return { v, note:t("erpIsNameShort") };
+      if(key === "email" && isPlaceholderEmail(v)) return { v, note:t("genEmail") };
+      return { v, note:"" };
+    };
+    return { key, label, pv, mv, nv, ms, ns, verdict, only,
+      pd:disp(rawP), md:disp(rawM), nd:disp(nr ? nr[key] : null) };
   });
 }
 /* when the portal already follows one source, that is the default pick */
@@ -5245,12 +5261,12 @@ function intelPanel(c){
   const chips = SRC_SYSTEMS.map(sy => `<span class="srcchip ${sy.connected() ? "on" : "off"}">${sy.name} · ${sy.connected() ? t("srcConnected") : t("srcNotConnected")}</span>`).join("");
   const body = rows.map(r => {
     const cls = r.verdict === "srcMatch" ? "ok" : (r.verdict === "srcUnknown" ? "unk" : (r.verdict === "srcConflict" ? "warn" : "bad"));
-    const cell = (v, st) => st === "notFound" ? `<i class="nf">${t("srcNotFoundShort")}</i>`
+    const cell = (d, st) => st === "notFound" ? `<i class="nf">${t("srcNotFoundShort")}</i>`
       : st !== "ok" ? `<i class="nc">${t("srcNotConnectedShort")}</i>`
-      : (v ? esc(v) : `<span class="dash">—</span>`);
+      : (d.v ? `${esc(d.v)}${d.note ? ` <i class="nc">(${d.note})</i>` : ""}` : `<span class="dash">—</span>`);
     return `<tr class="${cls}"><td class="fld">${t(r.label)}</td>
-      <td class="v">${r.pv ? esc(r.pv) : `<i class="nc">${t("srcEmptyShort")}</i>`}</td>
-      <td class="v">${cell(r.mv, r.ms)}</td><td class="v">${cell(r.nv, r.ns)}</td>
+      <td class="v">${cell(r.pd, "ok")}</td>
+      <td class="v">${cell(r.md, r.ms)}</td><td class="v">${cell(r.nd, r.ns)}</td>
       <td class="vd"><span class="vtag ${cls}">${t(r.verdict)}${r.only ? " · " + r.only : ""}</span></td></tr>`;
   }).join("");
   const blockers = publishBlockers(c);
@@ -5278,16 +5294,16 @@ function intelPanel(c){
     const r = rows.find(x => x.key === key);
     const pillTxt = (state, v) => state === "notFound" ? t("presNoRecord")
       : state !== "ok" ? t("presUnknown") : (v ? t("presPresent") : t("presAbsent"));
-    const pill = (name, state, v) => `<span class="pd ${state === "notFound" ? "no" : (state !== "ok" ? "unk" : (v ? "yes" : "no"))}">${name} · ${pillTxt(state, v)}</span>`;
+    const pill = (name, state, v, note) => `<span class="pd ${state === "notFound" ? "no" : (state !== "ok" ? "unk" : (v ? "yes" : "no"))}">${name} · ${pillTxt(state, v)}${note ? " · " + note : ""}</span>`;
     const allKnown = r.ms === "ok" && r.ns === "ok";
-    const nowhere = allKnown && !r.pv && !r.mv && !r.nv;
-    const portalMissing = !r.pv && (r.mv || r.nv);
+    const nowhere = allKnown && !r.pd.v && !r.md.v && !r.nd.v;
+    const portalMissing = !r.pd.v && (r.md.v || r.nd.v);
     const srcHas = r.mv ? "MUMS" : (r.nv ? "ERPNext" : "");
     let line = "";
     if(nowhere) line = `<div class="keyline bad">${t(key === "email" ? "presNoEmail" : "presNoErp")}</div>`;
     else if(portalMissing) line = `<div class="keyline warn">${t(key === "email" ? "presPortalMissingEmail" : "presPortalMissingErp").replace("{s}", srcHas)}</div>`;
     return `<div class="keyrow"><span class="keylab">${t(r.label)}</span>
-      <div class="pds">${pill(t("srcPortal"), "ok", r.pv)}${pill("MUMS", r.ms, r.mv)}${pill("ERPNext", r.ns, r.nv)}</div></div>${line}`;
+      <div class="pds">${pill(t("srcPortal"), "ok", r.pd.v, r.pd.note)}${pill("MUMS", r.ms, r.md.v, r.md.note)}${pill("ERPNext", r.ns, r.nd.v, r.nd.note)}</div></div>${line}`;
   };
   const plan = srcPlan(c);
   const preview = (upd.plan && upd.plan.length) ? `
