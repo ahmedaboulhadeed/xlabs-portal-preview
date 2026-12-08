@@ -12,7 +12,7 @@ html[data-stale="1"] #root{visibility:hidden}</style>
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "41";
+  var BUILD = "42";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -3032,13 +3032,11 @@ async function loadDashBars(){
     TOPT = TYPE_BARS.reduce((a, b) => b.v > a.v ? b : a);
     SUCC_TOTAL = tyTotal;
   }
-  const pj = [], pjAll = [];
-  for(const nm of DASH_PROJECTS_ALL){
-    const c = await sbCount("meters?select=nid&project=eq." + encodeURIComponent(nm));
-    pjAll.push(c);
-    if(DASH_PROJECTS.indexOf(nm) >= 0) pj.push(c);
-    await new Promise(res => setTimeout(res, 120));
-  }
+  /* the twelve project counts go out together: run one after another they were still
+     landing when the tiles first painted, which left the project tile on a dash */
+  const pjAll = await Promise.all(DASH_PROJECTS_ALL.map(nm =>
+    sbCount("meters?select=nid&project=eq." + encodeURIComponent(nm))));
+  const pj = DASH_PROJECTS.map(nm => pjAll[DASH_PROJECTS_ALL.indexOf(nm)]);
   const known = pjAll.filter(c => c !== null);
   SITE.proj = known.length === DASH_PROJECTS_ALL.length ? known.filter(c => c > 0).length : null;
   SITE.projMeters = SITE.proj === null ? null : known.reduce((n, c) => n + c, 0);
