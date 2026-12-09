@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "104";
+  var BUILD = "105";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -5068,6 +5068,7 @@ function lookupCard(rec){
     ? grp(t("mtrAttached"), mAttached) + grp(t("mtrUnassigned"), mUnassigned, "warnlbl") + grp(t("mtrUnknown"), mUnknown, "unklbl")
     : "";
   return `<div class="lkcard">
+    ${isMachineId(rec.nid) ? `<div style="padding:10px 14px 0"><span class="nid-chip">${t("lkMachine")}</span></div>` : ""}
     <div class="lk-head">
       <div class="lk-av">${esc(init)}</div>
       <div><div class="lk-name">${esc(nm)}</div><div class="lk-sub">${erpCodeOf(rec) ? esc(erpCodeOf(rec)) : (isNameNotCode(rec.erp) ? `<i class="nc">${t("erpIsName")}: ${esc(String(rec.erp).trim())}</i>` : `<i class="nc">${t("noErpCode")}</i>`)}</div></div>
@@ -5141,7 +5142,7 @@ function mumsCard(m){
   const shown = meters.slice(0, 100);
   const emailCell = () => {
     if(!m.email) return `<i class="nc">${t("notHeld")}</i>`;
-    if(m.email_source === "generated" || isPlaceholderEmail(m.email)) return `<i class="nc">${t("genEmailOnly")}</i>`;
+    if(m.email_source === "generated" || isPlaceholderEmail(m.email)) return `${esc(m.email)} <i class="nc">&middot; ${t("genEmail")}</i>`;
     return esc(m.email);
   };
   const badge = isMachineId(m.nid) ? `<div style="padding:0 14px 8px"><span class="nid-chip">${t("lkMachine")}</span></div>` : "";
@@ -5200,7 +5201,7 @@ function vLookup(){
         <span class="ip-pill">${t("i_not_found")}</span>
         <div class="ip-title">${t("lkSession")}</div></div></div></div>`;
     } else if(mu.length){
-      body = `<div class="hintline" style="margin-bottom:10px">${t("lkMumsBase")}</div>` + mu.map(mumsCard).join("")
+      body = mu.map(mumsCard).join("")
         + `<div class="hintline" style="margin:12px 0 0">${t("lkNoNext")}</div>`;
     } else {
       body = `<div class="issue-panel danger"><div class="ip-top"><div class="ip-ic">✕</div><div>
@@ -5211,7 +5212,7 @@ function vLookup(){
   } else if(lookup.state === "done" && rec){
     const ms = (rec.matches && rec.matches.length) ? rec.matches : [rec];
     const mu = (rec.mums && rec.mums.rows) || [];
-    body = (mu.length ? `<div class="hintline" style="margin-bottom:10px">${t("lkMumsBase")}</div>` + mu.map(mumsCard).join("")
+    body = (mu.length ? mu.map(mumsCard).join("")
               + `<div class="hintline" style="margin:12px 0 10px">${t("lkNextBeside")}</div>` : "")
       + (ms.length > 1
         ? `<div class="hintline" style="margin-bottom:10px">${ms.length} ${t("lkMulti")}</div>` + ms.map(r => lookupCard(r) + mumsLinkage(r)).join("")
