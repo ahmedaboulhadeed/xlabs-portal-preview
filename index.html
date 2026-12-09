@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "109";
+  var BUILD = "110";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2382,12 +2382,21 @@ async function nextLookup(cands){
 }
 /* the MUMS record set, read through the server function so the page never touches the
    MUMS tables directly */
+const withDeadline = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
 async function mumsLookup(cands){
-  const out = {rows: [], err: false};
+  const out = {rows: [], err: false, state: null};
   for(const c of cands){
     try{
-      const r = await sbSend("POST", "rpc/xlabs_mums_lookup", {p_id: c, p_limit: 20});
-      if(Array.isArray(r) && r.length){ out.rows = r; break; }
+      const r = await withDeadline(sbSend("POST", "rpc/xlabs_mums_lookup", {p_id: c, p_limit: 20}), 12000);
+      if(Array.isArray(r) && r.length){ out.rows = r; return out; }
+    }catch(e){ out.err = true; }
+  }
+  /* nothing came back: ask what the MUMS ask actually did, so the screen can tell
+     "MUMS holds no such record" apart from "the ask failed" */
+  for(const c of cands){
+    try{
+      const st = await withDeadline(sbSend("POST", "rpc/portal_mums_state", {p_id: c}), 6000);
+      if(st && st.outcome){ out.state = st; break; }
     }catch(e){ out.err = true; }
   }
   return out;
@@ -2405,7 +2414,7 @@ async function lookupCustomer(nid){
   const cands = nidCandidates(nid);
   const nx = await nextLookup(cands);
   const mu = await mumsLookup(cands);
-  const mums = {rows: mu.rows, err: mu.err};
+  const mums = {rows: mu.rows, err: mu.err, state: mu.state};
   if(!nx.rows || !nx.rows.length){
     return {found:false, nid:nid, matchedAs:nx.matchedAs, session: nx.unauth,
             dbError: (nx.err || nx.unauth) && !(mums.rows && mums.rows.length), mums: mums};
@@ -2536,6 +2545,21 @@ const I21d = {
        lkMumsKnown:"عميل MUMS {id} معروف من تصدير ERP ومامز شايلاه {n} عداد؛ سجل العميل نفسه لسه مش على البورتال." }
 };
 Object.keys(I21d).forEach(l => Object.assign(I[l], I21d[l]));
+const I21e = {
+  en:{ lkFetching:"Checking the Next export and asking MUMS. This can take a second or two.",
+       lkFetchFailed:"The MUMS lookup could not be completed just now. This is not a no-match answer; try again.",
+       lkMumsAsked:"MUMS was asked for this identifier on this search and returned no customer record.",
+       lkLiveFetch:"Fetched from MUMS on this search at {t}",
+       lkHeldSince:"Held on the portal since {t}, last read from MUMS",
+       lkMumsNone:"MUMS has no customer record for this identifier; the MUMS customer id {id} on the Next row comes from the ERP export." },
+  ar:{ lkFetching:"بنسأل نكست وبنسأل مامز. ممكن تاخد ثانية أو اتنين.",
+       lkFetchFailed:"سؤال مامز ما كملش دلوقتي. دي مش إجابة «مفيش سجل»، جرّب تاني.",
+       lkMumsAsked:"سألنا مامز على الرقم ده في البحث ده ورجعت إن مفيش سجل عميل بيه.",
+       lkLiveFetch:"اتجاب من مامز في البحث ده الساعة {t}",
+       lkHeldSince:"موجود عندنا من {t}، آخر قراءة من مامز",
+       lkMumsNone:"مامز مفيش عندها سجل عميل بالرقم ده؛ رقم عميل MUMS {id} اللي على سطر نكست جاي من تصدير ERP." }
+};
+Object.keys(I21e).forEach(l => Object.assign(I[l], I21e[l]));
 
 
 
@@ -5187,9 +5211,22 @@ function mumsLinkage(rec){
   if(rows === null || rows === undefined) return `<div class="hintline" style="padding:8px 0"><i class="nc">${t("lkMumsUnread")}</i></div>`;
   const mumsHeld = !!(rec.mums && rec.mums.rows && rec.mums.rows.length);
   const idHtml = `<span class="mono">${esc(String(rec.mumsId))}</span>`;
-  const head = mumsHeld
-    ? `${t("mumsLinkageNote")}: ${t("mumsCustomer")} ${idHtml} &middot; ${rows.length} ${t("inMums")}`
-    : T("lkMumsKnown", {id: idHtml, n: rows.length});
+  const st = (rec.mums && rec.mums.state) || null;
+  const failed = !!(rec.mums && rec.mums.err) || !!(st && (st.outcome === "error" || st.outcome === "throttled"));
+  let head;
+  if(mumsHeld){
+    const fa = (rec.mums.rows[0] || {}).fetched_at;
+    const fresh = !!(fa && (Date.now() - new Date(fa).getTime() < 120000));
+    const when = fa ? esc(fmtWhen(fa)) : "";
+    head = (fresh ? T("lkLiveFetch", {t: when}) : T("lkHeldSince", {t: when}))
+      + ` &middot; ${t("mumsCustomer")} ${idHtml} &middot; ${rows.length} ${t("inMums")}`;
+  } else if(failed){
+    head = t("lkMumsUnread");
+  } else if(st && st.outcome === "not_found"){
+    head = T("lkMumsNone", {id: idHtml});
+  } else {
+    head = T("lkMumsKnown", {id: idHtml, n: rows.length});
+  }
   const shown = rows.slice(0, 100);
   return `<div class="hintline" style="padding:8px 0">${head}</div>` + (shown.length ? `<div class="mumsdet"><table class="mumstbl"><thead><tr>
     <th>${t("kSerial")}</th><th>${t("mType")}</th><th>${t("mStatus")}</th><th>${t("erpCode")}</th><th>${t("mUnit")}</th><th>${t("mWh")}</th><th>${t("mAssigned")}</th></tr></thead><tbody>
@@ -5207,7 +5244,8 @@ function vLookup(){
   const rec = lookup.rec;
   let body;
   if(lookup.state === "loading"){
-    body = `<div class="lk-skel"><i style="width:40%"></i><i style="width:66%"></i><i style="width:52%"></i></div>`;
+    body = `<div class="lk-skel"><i style="width:40%"></i><i style="width:66%"></i><i style="width:52%"></i></div>`
+      + `<div class="hintline" style="margin-top:10px">${t("lkFetching")}</div>`;
   } else if(lookup.state === "done" && rec && !rec.found){
     const mu = (rec.mums && rec.mums.rows) || [];
     if(rec.session){
@@ -5218,10 +5256,17 @@ function vLookup(){
       body = mu.map(mumsCard).join("")
         + `<div class="hintline" style="margin:12px 0 0">${t("lkNoNext")}</div>`;
     } else {
-      body = `<div class="issue-panel danger"><div class="ip-top"><div class="ip-ic">✕</div><div>
-        <span class="ip-pill">${t("i_not_found")}</span>
-        <div class="ip-title">${t("lookupNotFound")}</div></div></div></div>`
-        + `<div class="hintline" style="margin-top:10px">${lkScope(rec)}</div>`;
+      const st = (rec.mums && rec.mums.state) || null;
+      const failed = !!(rec.mums && rec.mums.err) || !!(st && (st.outcome === "error" || st.outcome === "throttled"));
+      const noSuch = !!(st && st.outcome === "not_found");
+      body = failed
+        ? `<div class="issue-panel danger"><div class="ip-top"><div class="ip-ic">!</div><div>
+            <span class="ip-pill">${t("i_not_found")}</span>
+            <div class="ip-title">${t("lkFetchFailed")}</div></div></div></div>`
+        : `<div class="issue-panel danger"><div class="ip-top"><div class="ip-ic">✕</div><div>
+            <span class="ip-pill">${t("i_not_found")}</span>
+            <div class="ip-title">${t("lookupNotFound")}</div></div></div></div>`
+          + `<div class="hintline" style="margin-top:10px">${noSuch ? t("lkMumsAsked") : lkScope(rec)}</div>`;
     }
   } else if(lookup.state === "done" && rec){
     const ms = (rec.matches && rec.matches.length) ? rec.matches : [rec];
