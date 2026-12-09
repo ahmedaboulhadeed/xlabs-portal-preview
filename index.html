@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "105";
+  var BUILD = "106";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2529,6 +2529,11 @@ const I21c = {
   }
 };
 Object.keys(I21c).forEach(l => Object.assign(I[l], I21c[l]));
+const I21d = {
+  en:{ inNext:"in Next", inMums:"in MUMS", lkMumsNotYet:"MUMS holds no customer record for this identifier yet." },
+  ar:{ inNext:"في نكست", inMums:"في مامس", lkMumsNotYet:"مامز لسه مفيش عندها سجل عميل بالرقم ده." }
+};
+Object.keys(I21d).forEach(l => Object.assign(I[l], I21d[l]));
 
 
 
@@ -5055,7 +5060,8 @@ function bindNew(){
 function lookupCard(rec){
   const nm = lang === "ar" ? (rec.nameAr || rec.nameEn) : (rec.nameEn || rec.nameAr);
   const init = (rec.nameEn || rec.nameAr || "?").split(/\s+/).map(w => w[0]).slice(0,2).join("").toUpperCase();
-  const srcs = ["MUMS","ERPNext"].map(s2 => `<span class="lk-src ${rec.sources.indexOf(s2)>=0?"on":"off"}">${s2 === "ERPNext" ? "Next / ERP" : s2}</span>`).join("");
+  const mumsHeld = !!(rec.mums && rec.mums.rows && rec.mums.rows.length);
+  const srcs = ["MUMS","ERPNext"].map(s2 => `<span class="lk-src ${(s2 === "MUMS" ? mumsHeld : true) ? "on" : "off"}">${s2 === "ERPNext" ? "Next / ERP" : s2}</span>`).join("");
   const first = rec.meters[0];
   const mAttached = rec.meters.filter(m => m.mumsStatus && m.mumsCustomer);
   const mUnassigned = rec.meters.filter(m => m.mumsStatus && !m.mumsCustomer);
@@ -5077,7 +5083,7 @@ function lookupCard(rec){
     <div class="lk-grid">
       <div class="lk-cell"><span>${t("kNid")}</span><b>${esc(rec.nid)}</b></div>
       ${rec.mumsId ? `<div class="lk-cell"><span>${t("mumsCustomer")}</span><b>${esc(String(rec.mumsId))}</b></div>` : ""}
-      <div class="lk-cell"><span>${t("lookupMeters")}</span><b>${rec.meters.length}</b></div>
+      <div class="lk-cell"><span>${t("lookupMeters")}</span><b>${rec.meters.length} <i class="nc">${t("inNext")}</i>${(rec.mumsMeters && rec.mumsMeters.length) ? ` &middot; ${rec.mumsMeters.length} <i class="nc">${t("inMums")}</i>` : ""}</b></div>
       ${(() => { const em = emailProvenance(rec); const bits = [em.src, em.gen ? t("genEmail") : ""].filter(Boolean).join(" · "); return `<div class="lk-cell"><span>${t("lookupEmail")}</span><b class="${em.v ? "" : "no"}">${em.v ? esc(em.v) + (bits ? ` <i class="nc">· ${esc(bits)}</i>` : "") : t("lookupNoEmail")}</b></div>`; })()}
       <div class="lk-cell"><span>${t("lookupProject")}</span><b>${esc(rec.project)}</b></div>
     </div>
@@ -5157,12 +5163,13 @@ function mumsCard(m){
       <div class="lk-cell"><span>${t("mumsCustomer")}</span><b class="mono">${u(m.mums_customer_id)}</b></div>
       <div class="lk-cell"><span>${t("kNid")}</span><b class="mono">${u(m.nid)}</b></div>
       <div class="lk-cell"><span>${t("mumsContact")}</span><b class="mono">${u(m.contact)}</b></div>
-      <div class="lk-cell"><span>${t("erpCode")}</span><b>${isNameNotCode(m.erp_code) ? `<i class="nc">${t("erpIsName")}: ${esc(String(m.erp_code).trim())}</i>` : u(m.erp_code)}</b></div>
+      <div class="lk-cell"><span>${t("erpCode")}</span><b>${isNameNotCode(m.erp_code) ? `<i class="nc">${t("noErpCode")}</i>` : u(m.erp_code)}</b></div>
       <div class="lk-cell"><span>${t("mumsActive")}</span><b>${m.active_on_portal === true ? "&#10003;" : (m.active_on_portal === false ? "&#8212;" : `<i class="nc">${t("notHeld")}</i>`)}</b></div>
-      <div class="lk-cell"><span>${t("mumsEmailOnRecord")}</span><b>${emailCell()}</b></div>
-      <div class="lk-cell"><span>${t("mumsFetched")}</span><b class="mono">${u(m.fetched_at)}</b></div>
+      <div class="lk-cell"><span>${t("lookupEmail")}</span><b>${emailCell()}</b></div>
+      <div class="lk-cell"><span>${t("mumsFetched")}</span><b class="mono">${m.fetched_at ? esc(fmtWhen(m.fetched_at)) : `<i class="nc">${t("notHeld")}</i>`}</b></div>
       <div class="lk-cell"><span>${t("mumsMeters")}</span><b>${m.meter_count === null || m.meter_count === undefined ? `<i class="nc">${t("notHeld")}</i>` : esc(String(m.meter_count))}</b></div>
     </div>
+    ${isNameNotCode(m.erp_code) ? `<div class="hintline" style="padding:2px 14px 8px"><i class="nc">${t("erpIsName")}: ${esc(String(m.erp_code).trim())}</i></div>` : ""}
     ${shown.length ? `<div class="mumsdet"><table class="mumstbl"><thead><tr>
       <th>${t("kSerial")}</th><th>${t("mType")}</th><th>${t("mStatus")}</th><th>${t("erpCode")}</th><th>${t("mUnit")}</th><th>${t("mWh")}</th><th>${t("mAssigned")}</th></tr></thead><tbody>
       ${shown.map(x => `<tr><td class="mono">${esc(x.serial || "")}</td><td>${u(x.type)}</td><td>${u(x.status)}</td><td class="mono">${u(x.erp_code)}</td><td>${u(x.property_name)}</td><td>${u(x.warehouse)}</td><td>${x.assigned === true ? "&#10003;" : (x.assigned === false ? "&#8212;" : `<i class="nc">${t("notHeld")}</i>`)}</td></tr>`).join("")}
@@ -5174,8 +5181,10 @@ function mumsLinkage(rec){
   if(!rec || !rec.mumsId) return "";
   const rows = rec.mumsMeters;
   if(rows === null || rows === undefined) return `<div class="hintline" style="padding:8px 0"><i class="nc">${t("lkMumsUnread")}</i></div>`;
-  const head = `${t("mumsLinkageNote")}: ${t("mumsCustomer")} <span class="mono">${esc(String(rec.mumsId))}</span> &middot; ${rows.length} ${t("mumsMeters")}`
-    + ((rec.meters && rec.meters.length) ? "" : ` &middot; ${t("lkLinkageNone")}`);
+  const mumsHeld = !!(rec.mums && rec.mums.rows && rec.mums.rows.length);
+  const head = (mumsHeld ? "" : `${t("lkMumsNotYet")} `)
+    + `${t("mumsLinkageNote")}: ${t("mumsCustomer")} <span class="mono">${esc(String(rec.mumsId))}</span> &middot; `
+    + `${(rec.meters || []).length} ${t("inNext")} &middot; ${rows.length} ${t("inMums")}`;
   const shown = rows.slice(0, 100);
   return `<div class="hintline" style="padding:8px 0">${head}</div>` + (shown.length ? `<div class="mumsdet"><table class="mumstbl"><thead><tr>
     <th>${t("kSerial")}</th><th>${t("mType")}</th><th>${t("mStatus")}</th><th>${t("erpCode")}</th><th>${t("mUnit")}</th><th>${t("mWh")}</th><th>${t("mAssigned")}</th></tr></thead><tbody>
@@ -5219,7 +5228,7 @@ function vLookup(){
         : lookupCard(rec) + mumsLinkage(rec))
       + (rec.matchedAs && String(rec.matchedAs).toLowerCase() !== String(lookup.nid || "").trim().toLowerCase()
           ? `<div class="hintline" style="margin-top:8px">${t("lkMatchedAs")} <span class="mono">${esc(rec.matchedAs)}</span></div>` : "")
-      + (mu.length ? "" : `<div class="hintline" style="margin-top:8px"><i class="nc">${t("lkNextNotHeld")}</i></div>`);
+      + ((mu.length || rec.mumsId) ? "" : `<div class="hintline" style="margin-top:8px"><i class="nc">${t("lkMumsNotYet")}</i></div>`);
   } else {
     body = `<div class="issue-empty">⌕ ${t("lookupEmpty")}</div>`;
   }
