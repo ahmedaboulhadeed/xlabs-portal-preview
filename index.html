@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "106";
+  var BUILD = "107";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2502,7 +2502,7 @@ const I21c = {
     lkNextUnread:"the Next export could not be read, so this is not a \"no match\" answer",
     lkScope:"searched the Next export and the MUMS customer records held on the portal, for the identifier exactly as typed",
     lkMatchedAs:"matched as typed:",
-    lkMachine:"MUMS record with a machine identifier, not a national ID",
+    lkMachine:"machine identifier, not a national ID",
     mumsUsername:"MUMS username", mumsContact:"MUMS contact", mumsActive:"Active on portal",
     mumsEmailOnRecord:"Address on record", mumsFetched:"Read from MUMS",
     mumsMeters:"MUMS meters", mumsLinkageNote:"MUMS linkage",
@@ -2519,7 +2519,7 @@ const I21c = {
     lkNextUnread:"تصدير نكست ما اتقريش، فالنتيجة دي مش معناها إن مفيش سجل",
     lkScope:"دوّرنا في تصدير نكست وفي سجلات عملاء MUMS اللي عندنا، بالرقم زي ما كتبته بالظبط",
     lkMatchedAs:"اتطابق زي ما كتبته:",
-    lkMachine:"سجل MUMS برقم ماكينة، مش رقم قومي",
+    lkMachine:"رقم ماكينة، مش رقم قومي",
     mumsUsername:"اسم المستخدم في MUMS", mumsContact:"جهة الاتصال في MUMS", mumsActive:"مفعّل على البورتال",
     mumsEmailOnRecord:"العنوان المسجل", mumsFetched:"مقروء من MUMS",
     mumsMeters:"عدادات MUMS", mumsLinkageNote:"ربط MUMS",
@@ -5184,7 +5184,7 @@ function mumsLinkage(rec){
   const mumsHeld = !!(rec.mums && rec.mums.rows && rec.mums.rows.length);
   const head = (mumsHeld ? "" : `${t("lkMumsNotYet")} `)
     + `${t("mumsLinkageNote")}: ${t("mumsCustomer")} <span class="mono">${esc(String(rec.mumsId))}</span> &middot; `
-    + `${(rec.meters || []).length} ${t("inNext")} &middot; ${rows.length} ${t("inMums")}`;
+    + `${rows.length} ${t("inMums")}`;
   const shown = rows.slice(0, 100);
   return `<div class="hintline" style="padding:8px 0">${head}</div>` + (shown.length ? `<div class="mumsdet"><table class="mumstbl"><thead><tr>
     <th>${t("kSerial")}</th><th>${t("mType")}</th><th>${t("mStatus")}</th><th>${t("erpCode")}</th><th>${t("mUnit")}</th><th>${t("mWh")}</th><th>${t("mAssigned")}</th></tr></thead><tbody>
