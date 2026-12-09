@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "108";
+  var BUILD = "109";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2530,8 +2530,10 @@ const I21c = {
 };
 Object.keys(I21c).forEach(l => Object.assign(I[l], I21c[l]));
 const I21d = {
-  en:{ inNext:"in Next", inMums:"in MUMS", lkMumsNotYet:"No MUMS customer record for this identifier is held on the portal yet." },
-  ar:{ inNext:"في نكست", inMums:"في مامس", lkMumsNotYet:"لسه مفيش عندنا سجل عميل من MUMS بالرقم ده." }
+  en:{ inNext:"in Next", inMums:"in MUMS", lkMumsNotYet:"No MUMS customer record for this identifier is held on the portal yet.",
+       lkMumsKnown:"MUMS customer {id} is known from the ERP export and MUMS holds {n} meters under it; the MUMS customer record itself is not on the portal yet." },
+  ar:{ inNext:"في نكست", inMums:"في مامس", lkMumsNotYet:"لسه مفيش عندنا سجل عميل من MUMS بالرقم ده.",
+       lkMumsKnown:"عميل MUMS {id} معروف من تصدير ERP ومامز شايلاه {n} عداد؛ سجل العميل نفسه لسه مش على البورتال." }
 };
 Object.keys(I21d).forEach(l => Object.assign(I[l], I21d[l]));
 
@@ -5176,15 +5178,18 @@ function mumsCard(m){
       </tbody></table>${meters.length > shown.length ? `<div class="hintline" style="padding:6px 14px">${shown.length} / ${meters.length}</div>` : ""}</div>` : ""}
   </div>`;
 }
+/* a sentence with the record's own numbers in it, in the language on screen */
+const T = (k, vars) => String(t(k)).replace(/\{(\w+)\}/g, (m, x) => (vars && vars[x] !== undefined && vars[x] !== null) ? String(vars[x]) : m);
 /* the MUMS meters the Next row's MUMS id points at: a linkage, never added to the Next meters */
 function mumsLinkage(rec){
   if(!rec || !rec.mumsId) return "";
   const rows = rec.mumsMeters;
   if(rows === null || rows === undefined) return `<div class="hintline" style="padding:8px 0"><i class="nc">${t("lkMumsUnread")}</i></div>`;
   const mumsHeld = !!(rec.mums && rec.mums.rows && rec.mums.rows.length);
-  const head = (mumsHeld ? "" : `${t("lkMumsNotYet")} `)
-    + `${t("mumsLinkageNote")}: ${t("mumsCustomer")} <span class="mono">${esc(String(rec.mumsId))}</span> &middot; `
-    + `${rows.length} ${t("inMums")}`;
+  const idHtml = `<span class="mono">${esc(String(rec.mumsId))}</span>`;
+  const head = mumsHeld
+    ? `${t("mumsLinkageNote")}: ${t("mumsCustomer")} ${idHtml} &middot; ${rows.length} ${t("inMums")}`
+    : T("lkMumsKnown", {id: idHtml, n: rows.length});
   const shown = rows.slice(0, 100);
   return `<div class="hintline" style="padding:8px 0">${head}</div>` + (shown.length ? `<div class="mumsdet"><table class="mumstbl"><thead><tr>
     <th>${t("kSerial")}</th><th>${t("mType")}</th><th>${t("mStatus")}</th><th>${t("erpCode")}</th><th>${t("mUnit")}</th><th>${t("mWh")}</th><th>${t("mAssigned")}</th></tr></thead><tbody>
