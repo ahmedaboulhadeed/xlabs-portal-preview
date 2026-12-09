@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "103";
+  var BUILD = "104";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2343,47 +2343,101 @@ function recFromRow(nid, row){
 function demoLookup(nid){
   return Promise.resolve({found:false, nid: nid});
 }
-/* the real lookup: the database answers, the sample set only stands in when it cannot */
-async function lookupCustomer(nid){
-  const q = normNid(nid) || nid;
-  try{
-    const rows = await sbSend("POST", "rpc/xlabs_customer", {p_q: q, p_limit: 25});
-    if(!Array.isArray(rows) || !rows.length) return {found:false, nid: nid};
-    const recs = rows.map(r => recFromRow(nid, r));
-    /* the RPC payload has no MUMS columns on meters yet: read them straight from the meters table
-       so attached vs unassigned is real data, never a guess */
-    try{
-      const serials = recs.flatMap(r => r.meters.map(m => m.serial)).filter(Boolean);
-      if(serials.length){
-        const ms = await sbSend("GET", "meters?select=serial,mums_status,mums_customer_name,ip&serial=in.(" + serials.join(",") + ")");
-        const by = {}; (ms || []).forEach(m => { by[m.serial] = m; });
-        recs.forEach(r => r.meters.forEach(m => { const x = by[m.serial];
-          if(x){ m.mumsStatus = x.mums_status || ""; m.mumsCustomer = x.mums_customer_name || ""; m.exportIp = x.ip || ""; } }));
-        /* the MUMS payload itself: warehouse, property, the assigned flag and the
-           hardware fields, read from the raw MUMS table so nothing is inferred */
-        const raw = await sbSend("GET", "mums_meters_raw?select=serial,type,status,erp_code,warehouse,property_name,assigned,sim,modem,model&serial=in.(" + serials.join(",") + ")");
-        const byRaw = {}; (raw || []).forEach(x => { byRaw[x.serial] = x; });
-        recs.forEach(r => r.meters.forEach(m => { m.mums = byRaw[m.serial] || null; }));
-        /* the MUMS-side email, read twice if the first read fails, so the label never
-           flips between "MUMS" and "Next export" on a slow request */
-        let rows2 = null;
-        for(let i = 0; i < 2 && !rows2; i++){
-          try{ rows2 = await sbSend("GET", "customers?select=nid,email,mums_email,mums_erp_code,mums_id&nid=eq." + encodeURIComponent(nid)); }
-          catch(e){ rows2 = null; await new Promise(res => setTimeout(res, 400)); }
-        }
-        const byNid = {}; (rows2 || []).forEach(x => { byNid[x.nid] = x; });
-        recs.forEach(r => { const x = byNid[r.nid];
-          if(x){ r.email = r.email || x.email || ""; r.mumsEmail = x.mums_email || "";
-                 r.mumsErpCode = x.mums_erp_code || ""; r.mumsId = x.mums_id || null; r.mumsKnown = true; } });
+/* the identifier as typed is tried first and is never rewritten: R-200005316 and 200005316
+   are two different records, so nothing strips a hyphen or a space before the query */
+function nidCandidates(v){
+  const raw = String(v == null ? "" : v).trim();
+  const fa = s => s.replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
+                   .replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0));
+  const out = [];
+  const push = x => { const s = String(x == null ? "" : x).trim(); if(s && out.indexOf(s) < 0) out.push(s); };
+  push(raw);
+  push(raw.toUpperCase());
+  push(fa(raw));
+  push(fa(raw).toUpperCase());
+  return out;
+}
+const isMachineId = v => /^(RX?)-/i.test(String(v == null ? "" : v).trim());
+/* the Next export, one read per candidate form. A 401 means the session token went stale,
+   so the session is refreshed once and the same query is asked again: a refused read must
+   never be reported as "no such customer" */
+async function nextLookup(cands){
+  let unauth = false, err = false;
+  for(let pass = 0; pass < 2; pass++){
+    for(const c of cands){
+      try{
+        const rows = await sbSend("POST", "rpc/xlabs_customer", {p_q: c, p_limit: 25});
+        if(Array.isArray(rows) && rows.length) return {rows: rows, matchedAs: c, unauth: false, err: false};
+      }catch(e){
+        const m = String((e && e.message) || "");
+        if(/-> 401|-> 403/.test(m)) unauth = true; else err = true;
       }
-    }catch(e){ /* leave the status blank: the UI then says the MUMS status was not read */ }
-    const rec = recs[0];
-    rec.matches = recs;
-    return rec;
-  }catch(e){
-    console.warn("lookup fell back to sample data:", e && e.message);
-    return demoLookup(nid);
+    }
+    if(!unauth) break;
+    const ok = await sbRefreshSession(true).catch(() => false);
+    if(!ok) break;
+    unauth = false;
   }
+  return {rows: null, matchedAs: "", unauth: unauth, err: err};
+}
+/* the MUMS record set, read through the server function so the page never touches the
+   MUMS tables directly */
+async function mumsLookup(cands){
+  const out = {rows: [], err: false};
+  for(const c of cands){
+    try{
+      const r = await sbSend("POST", "rpc/xlabs_mums_lookup", {p_id: c, p_limit: 20});
+      if(Array.isArray(r) && r.length){ out.rows = r; break; }
+    }catch(e){ out.err = true; }
+  }
+  return out;
+}
+/* the MUMS meters that the MUMS customer id on the Next row points at: the linkage between
+   the two systems, read as MUMS meters and never added to the Next meters */
+async function mumsMetersFor(id){
+  if(!id) return null;
+  try{
+    const rows = await sbSend("GET", "mums_meters_raw?select=serial,type,status,erp_code,property_name,warehouse,assigned&customer_mums_id=eq." + encodeURIComponent(id) + "&order=serial&limit=500");
+    return Array.isArray(rows) ? rows : null;
+  }catch(e){ return null; }
+}
+async function lookupCustomer(nid){
+  const cands = nidCandidates(nid);
+  const nx = await nextLookup(cands);
+  const mu = await mumsLookup(cands);
+  const mums = {rows: mu.rows, err: mu.err};
+  if(!nx.rows || !nx.rows.length){
+    return {found:false, nid:nid, matchedAs:nx.matchedAs, session: nx.unauth,
+            dbError: (nx.err || nx.unauth) && !(mums.rows && mums.rows.length), mums: mums};
+  }
+  const recs = nx.rows.map(r => recFromRow(nid, r));
+  try{
+    const serials = recs.flatMap(r => r.meters.map(m => m.serial)).filter(Boolean);
+    if(serials.length){
+      const ms = await sbSend("GET", "meters?select=serial,mums_status,mums_customer_name,ip&serial=in.(" + serials.join(",") + ")");
+      const by = {}; (ms || []).forEach(m => { by[m.serial] = m; });
+      recs.forEach(r => r.meters.forEach(m => { const x = by[m.serial];
+        if(x){ m.mumsStatus = x.mums_status || ""; m.mumsCustomer = x.mums_customer_name || ""; m.exportIp = x.ip || ""; } }));
+      const raw = await sbSend("GET", "mums_meters_raw?select=serial,type,status,erp_code,warehouse,property_name,assigned,sim,modem,model&serial=in.(" + serials.join(",") + ")");
+      const byRaw = {}; (raw || []).forEach(x => { byRaw[x.serial] = x; });
+      recs.forEach(r => r.meters.forEach(m => { m.mums = byRaw[m.serial] || null; }));
+      let rows2 = null;
+      for(let i = 0; i < 2 && !rows2; i++){
+        try{ rows2 = await sbSend("GET", "customers?select=nid,email,mums_email,mums_erp_code,mums_id&nid=eq." + encodeURIComponent(recs[0].nid)); }
+        catch(e){ rows2 = null; await new Promise(res => setTimeout(res, 400)); }
+      }
+      const byNid = {}; (rows2 || []).forEach(x => { byNid[x.nid] = x; });
+      recs.forEach(r => { const x = byNid[r.nid];
+        if(x){ r.email = r.email || x.email || ""; r.mumsEmail = x.mums_email || "";
+               r.mumsErpCode = x.mums_erp_code || ""; r.mumsId = r.mumsId || x.mums_id || null; r.mumsKnown = true; } });
+    }
+  }catch(e){ /* leave the status blank: the UI then says the MUMS status was not read */ }
+  const rec = recs[0];
+  rec.matches = recs;
+  rec.matchedAs = nx.matchedAs;
+  rec.mums = mums;
+  rec.mumsMeters = await mumsMetersFor(rec.mumsId);
+  return rec;
 }
 /* the portal's emails include generated placeholders of the form <nid>@test.com; they are
    not addresses, so they are treated as a missing email everywhere */
@@ -2437,6 +2491,45 @@ const I21b = {
   ar:{ lkMulti:"عميل مسجلين على نفس الرقم القومي", lookupDemo:"البيانات جاية من قاعدة بيانات البورتال: تصدير ERPNext لبيانات العملاء والعدادات، وMUMS لما الاتصال يكون شغّال." }
 };
 Object.keys(I21b).forEach(l => Object.assign(I[l], I21b[l]));
+
+const I21c = {
+  en:{
+    lkMumsBase:"MUMS record: what MUMS holds for the identifier you typed.",
+    lkNextBeside:"Next customer (the ERPNext export), a separate record shown beside it and never merged with it:",
+    lkNoNext:"No Next customer for this identifier. The record above is MUMS's.",
+    lkNextNotHeld:"No MUMS customer record is held on the portal for this identifier.",
+    lkMumsUnread:"the MUMS records could not be read, so this is not a \"no match\" answer",
+    lkNextUnread:"the Next export could not be read, so this is not a \"no match\" answer",
+    lkScope:"searched the Next export and the MUMS customer records held on the portal, for the identifier exactly as typed",
+    lkMatchedAs:"matched as typed:",
+    lkMachine:"MUMS record with a machine identifier, not a national ID",
+    mumsUsername:"MUMS username", mumsContact:"MUMS contact", mumsActive:"Active on portal",
+    mumsEmailOnRecord:"Address on record", mumsFetched:"Read from MUMS",
+    mumsMeters:"MUMS meters", mumsLinkageNote:"MUMS linkage",
+    lkLinkageNone:"the Next meters table holds none of them",
+    notHeld:"not held", genEmailOnly:"generated national-ID address, not a contact address",
+    lkSession:"Your session is no longer authorised to read records. Sign in again."
+  },
+  ar:{
+    lkMumsBase:"سجل MUMS: ده اللي مامز شايلاه للرقم اللي كتبته.",
+    lkNextBeside:"عميل نكست (تصدير ERPNext)، سجل تاني لوحده جنب سجل مامز ومش مدموج معاه:",
+    lkNoNext:"مفيش عميل نكست بالرقم ده. السجل اللي فوق بتاع مامز.",
+    lkNextNotHeld:"مفيش سجل عميل في MUMS عندنا بالرقم ده.",
+    lkMumsUnread:"سجلات مامز ما اتقريتش، فالنتيجة دي مش معناها إن مفيش سجل",
+    lkNextUnread:"تصدير نكست ما اتقريش، فالنتيجة دي مش معناها إن مفيش سجل",
+    lkScope:"دوّرنا في تصدير نكست وفي سجلات عملاء MUMS اللي عندنا، بالرقم زي ما كتبته بالظبط",
+    lkMatchedAs:"اتطابق زي ما كتبته:",
+    lkMachine:"سجل MUMS برقم ماكينة، مش رقم قومي",
+    mumsUsername:"اسم المستخدم في MUMS", mumsContact:"جهة الاتصال في MUMS", mumsActive:"مفعّل على البورتال",
+    mumsEmailOnRecord:"العنوان المسجل", mumsFetched:"مقروء من MUMS",
+    mumsMeters:"عدادات MUMS", mumsLinkageNote:"ربط MUMS",
+    lkLinkageNone:"جدول عدادات نكست مفيهوش ولا واحد منهم",
+    notHeld:"غير موجود", genEmailOnly:"عنوان مولّد من الرقم القومي، مش عنوان تواصل",
+    lkSession:"الجلسة مش مصرّح لها تقرا السجلات. سجّل الدخول تاني."
+  }
+};
+Object.keys(I21c).forEach(l => Object.assign(I[l], I21c[l]));
+
 
 
 
@@ -5040,20 +5133,92 @@ function lookupCard(rec){
     <div class="lk-foot"><button class="btn" id="lk-open" type="button">${t("lookupOpen")}</button></div>
   </div>`;
 }
+/* a MUMS record is rendered as a MUMS record: its own fields, its own meters, its own
+   coverage. Nothing from the Next side is folded into it */
+function mumsCard(m){
+  const u = x => (x === null || x === undefined || String(x).trim() === "") ? `<i class="nc">${t("notHeld")}</i>` : esc(x);
+  const meters = m.meters || [];
+  const shown = meters.slice(0, 100);
+  const emailCell = () => {
+    if(!m.email) return `<i class="nc">${t("notHeld")}</i>`;
+    if(m.email_source === "generated" || isPlaceholderEmail(m.email)) return `<i class="nc">${t("genEmailOnly")}</i>`;
+    return esc(m.email);
+  };
+  const badge = isMachineId(m.nid) ? `<div style="padding:0 14px 8px"><span class="nid-chip">${t("lkMachine")}</span></div>` : "";
+  return `<div class="lkcard">
+    <div class="lk-head">
+      <div class="lk-av">MUMS</div>
+      <div><div class="lk-name">${esc(m.name || "")}</div><div class="lk-sub"><i class="nc">${t("lkMumsBase")}</i></div></div>
+      <div class="lk-srcs"><span class="lk-src on">MUMS</span><span class="lk-src off">Next / ERP</span></div>
+    </div>
+    ${badge}
+    <div class="lk-grid">
+      <div class="lk-cell"><span>${t("mumsCustomer")}</span><b class="mono">${u(m.mums_customer_id)}</b></div>
+      <div class="lk-cell"><span>${t("kNid")}</span><b class="mono">${u(m.nid)}</b></div>
+      <div class="lk-cell"><span>${t("mumsContact")}</span><b class="mono">${u(m.contact)}</b></div>
+      <div class="lk-cell"><span>${t("erpCode")}</span><b>${isNameNotCode(m.erp_code) ? `<i class="nc">${t("erpIsName")}: ${esc(String(m.erp_code).trim())}</i>` : u(m.erp_code)}</b></div>
+      <div class="lk-cell"><span>${t("mumsActive")}</span><b>${m.active_on_portal === true ? "&#10003;" : (m.active_on_portal === false ? "&#8212;" : `<i class="nc">${t("notHeld")}</i>`)}</b></div>
+      <div class="lk-cell"><span>${t("mumsEmailOnRecord")}</span><b>${emailCell()}</b></div>
+      <div class="lk-cell"><span>${t("mumsFetched")}</span><b class="mono">${u(m.fetched_at)}</b></div>
+      <div class="lk-cell"><span>${t("mumsMeters")}</span><b>${m.meter_count === null || m.meter_count === undefined ? `<i class="nc">${t("notHeld")}</i>` : esc(String(m.meter_count))}</b></div>
+    </div>
+    ${shown.length ? `<div class="mumsdet"><table class="mumstbl"><thead><tr>
+      <th>${t("kSerial")}</th><th>${t("mType")}</th><th>${t("mStatus")}</th><th>${t("erpCode")}</th><th>${t("mUnit")}</th><th>${t("mWh")}</th><th>${t("mAssigned")}</th></tr></thead><tbody>
+      ${shown.map(x => `<tr><td class="mono">${esc(x.serial || "")}</td><td>${u(x.type)}</td><td>${u(x.status)}</td><td class="mono">${u(x.erp_code)}</td><td>${u(x.property_name)}</td><td>${u(x.warehouse)}</td><td>${x.assigned === true ? "&#10003;" : (x.assigned === false ? "&#8212;" : `<i class="nc">${t("notHeld")}</i>`)}</td></tr>`).join("")}
+      </tbody></table>${meters.length > shown.length ? `<div class="hintline" style="padding:6px 14px">${shown.length} / ${meters.length}</div>` : ""}</div>` : ""}
+  </div>`;
+}
+/* the MUMS meters the Next row's MUMS id points at: a linkage, never added to the Next meters */
+function mumsLinkage(rec){
+  if(!rec || !rec.mumsId) return "";
+  const rows = rec.mumsMeters;
+  if(rows === null || rows === undefined) return `<div class="hintline" style="padding:8px 0"><i class="nc">${t("lkMumsUnread")}</i></div>`;
+  const head = `${t("mumsLinkageNote")}: ${t("mumsCustomer")} <span class="mono">${esc(String(rec.mumsId))}</span> &middot; ${rows.length} ${t("mumsMeters")}`
+    + ((rec.meters && rec.meters.length) ? "" : ` &middot; ${t("lkLinkageNone")}`);
+  const shown = rows.slice(0, 100);
+  return `<div class="hintline" style="padding:8px 0">${head}</div>` + (shown.length ? `<div class="mumsdet"><table class="mumstbl"><thead><tr>
+    <th>${t("kSerial")}</th><th>${t("mType")}</th><th>${t("mStatus")}</th><th>${t("erpCode")}</th><th>${t("mUnit")}</th><th>${t("mWh")}</th><th>${t("mAssigned")}</th></tr></thead><tbody>
+    ${shown.map(x => `<tr><td class="mono">${esc(x.serial || "")}</td><td>${esc(x.type || "")}</td><td>${esc(x.status || "")}</td><td class="mono">${esc(x.erp_code || "")}</td><td>${esc(x.property_name || "")}</td><td>${esc(x.warehouse || "")}</td><td>${x.assigned === true ? "&#10003;" : (x.assigned === false ? "&#8212;" : `<i class="nc">${t("notHeld")}</i>`)}</td></tr>`).join("")}
+    </tbody></table>${rows.length > shown.length ? `<div class="hintline" style="padding:6px 14px">${shown.length} / ${rows.length}</div>` : ""}</div>` : "");
+}
+/* what a "no match" actually checked, so it can never be read as "MUMS has nothing" */
+function lkScope(rec){
+  const bits = [t("lkScope")];
+  if(rec && rec.mums && rec.mums.err) bits.push(t("lkMumsUnread"));
+  if(rec && rec.dbError) bits.push(t("lkNextUnread"));
+  return bits.join(" &middot; ");
+}
 function vLookup(){
   const rec = lookup.rec;
   let body;
   if(lookup.state === "loading"){
     body = `<div class="lk-skel"><i style="width:40%"></i><i style="width:66%"></i><i style="width:52%"></i></div>`;
   } else if(lookup.state === "done" && rec && !rec.found){
-    body = `<div class="issue-panel danger"><div class="ip-top"><div class="ip-ic">✕</div><div>
-      <span class="ip-pill">${t("i_not_found")}</span>
-      <div class="ip-title">${t("lookupNotFound")}</div></div></div></div>`;
+    const mu = (rec.mums && rec.mums.rows) || [];
+    if(rec.session){
+      body = `<div class="issue-panel danger"><div class="ip-top"><div class="ip-ic">!</div><div>
+        <span class="ip-pill">${t("i_not_found")}</span>
+        <div class="ip-title">${t("lkSession")}</div></div></div></div>`;
+    } else if(mu.length){
+      body = `<div class="hintline" style="margin-bottom:10px">${t("lkMumsBase")}</div>` + mu.map(mumsCard).join("")
+        + `<div class="hintline" style="margin:12px 0 0">${t("lkNoNext")}</div>`;
+    } else {
+      body = `<div class="issue-panel danger"><div class="ip-top"><div class="ip-ic">✕</div><div>
+        <span class="ip-pill">${t("i_not_found")}</span>
+        <div class="ip-title">${t("lookupNotFound")}</div></div></div></div>`
+        + `<div class="hintline" style="margin-top:10px">${lkScope(rec)}</div>`;
+    }
   } else if(lookup.state === "done" && rec){
     const ms = (rec.matches && rec.matches.length) ? rec.matches : [rec];
-    body = ms.length > 1
-      ? `<div class="hintline" style="margin-bottom:10px">${ms.length} ${t("lkMulti")}</div>` + ms.map(r => lookupCard(r)).join("")
-      : lookupCard(rec);
+    const mu = (rec.mums && rec.mums.rows) || [];
+    body = (mu.length ? `<div class="hintline" style="margin-bottom:10px">${t("lkMumsBase")}</div>` + mu.map(mumsCard).join("")
+              + `<div class="hintline" style="margin:12px 0 10px">${t("lkNextBeside")}</div>` : "")
+      + (ms.length > 1
+        ? `<div class="hintline" style="margin-bottom:10px">${ms.length} ${t("lkMulti")}</div>` + ms.map(r => lookupCard(r) + mumsLinkage(r)).join("")
+        : lookupCard(rec) + mumsLinkage(rec))
+      + (rec.matchedAs && String(rec.matchedAs).toLowerCase() !== String(lookup.nid || "").trim().toLowerCase()
+          ? `<div class="hintline" style="margin-top:8px">${t("lkMatchedAs")} <span class="mono">${esc(rec.matchedAs)}</span></div>` : "")
+      + (mu.length ? "" : `<div class="hintline" style="margin-top:8px"><i class="nc">${t("lkNextNotHeld")}</i></div>`);
   } else {
     body = `<div class="issue-empty">⌕ ${t("lookupEmpty")}</div>`;
   }
