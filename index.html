@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "110";
+  var BUILD = "111";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2407,7 +2407,10 @@ async function mumsMetersFor(id){
   if(!id) return null;
   try{
     const rows = await sbSend("GET", "mums_meters_raw?select=serial,type,status,erp_code,property_name,warehouse,assigned&customer_mums_id=eq." + encodeURIComponent(id) + "&order=serial&limit=500");
-    return Array.isArray(rows) ? rows : null;
+    if(!Array.isArray(rows)) return null;
+    const rd = await readingMap(rows.slice(0, 100).map(r => r.serial));
+    rows.forEach(r => { r.readAt = rd.map[r.serial] || null; r.readKnown = rd.ok; });
+    return rows;
   }catch(e){ return null; }
 }
 async function lookupCustomer(nid){
@@ -2430,6 +2433,8 @@ async function lookupCustomer(nid){
       const raw = await sbSend("GET", "mums_meters_raw?select=serial,type,status,erp_code,warehouse,property_name,assigned,sim,modem,model&serial=in.(" + serials.join(",") + ")");
       const byRaw = {}; (raw || []).forEach(x => { byRaw[x.serial] = x; });
       recs.forEach(r => r.meters.forEach(m => { m.mums = byRaw[m.serial] || null; }));
+      const rd = await readingMap(serials);
+      recs.forEach(r => r.meters.forEach(m => { m.readAt = rd.map[m.serial] || null; m.readKnown = rd.ok; }));
       let rows2 = null;
       for(let i = 0; i < 2 && !rows2; i++){
         try{ rows2 = await sbSend("GET", "customers?select=nid,email,mums_email,mums_erp_code,mums_id&nid=eq." + encodeURIComponent(recs[0].nid)); }
@@ -2480,7 +2485,7 @@ const I21 = {
     lookupNotFound:"No customer on the portal matches this National ID.",
     lookupMeter:"Meter serial", lookupEmail:"Email", lookupProject:"Project",
     lookupHasEmail:"On file", lookupNoEmail:"No email on record",
-    lookupMeters:"All meters", notInMums:"not recorded in MUMS", notOnMeterRec:"not recorded on the meter record in MUMS", notReadYet:"not read yet", mIp:"IP", mType:"Type", mStatus:"Status", mUnit:"Unit / property", mWh:"Warehouse", mAssigned:"Assigned", mSim:"SIM", mModem:"Modem", mModel:"Model", lookupOpen:"Create ticket for this customer",
+    lookupMeters:"All meters", notInMums:"not recorded in MUMS", notOnMeterRec:"not recorded on the meter record in MUMS", notReadYet:"not read yet", mReadingAsOf:"Reading as of", mNoReading:"no reading available", mIp:"IP", mType:"Type", mStatus:"Status", mUnit:"Unit / property", mWh:"Warehouse", mAssigned:"Assigned", mSim:"SIM", mModem:"Modem", mModel:"Model", lookupOpen:"Create ticket for this customer",
     lookupDemo:"Demo data only. Records come from the local sample set until the live API is connected."
   },
   ar:{
@@ -2490,7 +2495,7 @@ const I21 = {
     lookupNotFound:"مفيش عميل على البورتال بالرقم القومي ده.",
     lookupMeter:"سيريال العداد", lookupEmail:"الإيميل", lookupProject:"المشروع",
     lookupHasEmail:"موجود", lookupNoEmail:"مفيش إيميل مسجل",
-    lookupMeters:"كل العدادات", notInMums:"مش مسجل في MUMS", notOnMeterRec:"مش مسجل على سجل العداد في MUMS", notReadYet:"لسه ما اتقريش", mIp:"IP", mType:"النوع", mStatus:"الحالة", mUnit:"الوحدة/العقار", mWh:"المخزن", mAssigned:"مسند", mSim:"SIM", mModem:"مودم", mModel:"الموديل", lookupOpen:"أنشئ تيكت للعميل ده",
+    lookupMeters:"كل العدادات", notInMums:"مش مسجل في MUMS", notOnMeterRec:"مش مسجل على سجل العداد في MUMS", notReadYet:"لسه ما اتقريش", mReadingAsOf:"وقت آخر قراءة", mNoReading:"مفيش قراءة متاحة", mIp:"IP", mType:"النوع", mStatus:"الحالة", mUnit:"الوحدة/العقار", mWh:"المخزن", mAssigned:"مسند", mSim:"SIM", mModem:"مودم", mModel:"الموديل", lookupOpen:"أنشئ تيكت للعميل ده",
     lookupDemo:"بيانات تجريبية فقط. السجلات من عينة محلية لحد ما الـ API الحقيقي يتربط."
   }
 };
@@ -3334,6 +3339,23 @@ const fmtWhen = iso => {
   if(isNaN(d)) return "—";
   return d.toLocaleString("en-GB", {day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit", hour12:true}).replace(",", "");
 };
+/* when each meter last reported: the reading row's own captured_at, keyed by serial.
+   ok=false means the readings table was not read, which is not the same as no reading */
+async function readingMap(serials){
+  const out = {map:{}, ok:false};
+  const list = (serials || []).filter(Boolean);
+  if(!list.length) return out;
+  try{
+    const rows = await sbSend("GET", "meter_readings_latest?select=meter_serial,captured_at&meter_serial=in.(" + list.join(",") + ")");
+    (rows || []).forEach(x => { out.map[x.meter_serial] = x.captured_at; });
+    out.ok = true;
+  }catch(e){ out.ok = false; }
+  return out;
+}
+/* the reading time as it is, never dressed up: a meter that never reported says so */
+const readCell = (v, known) => v
+  ? `<span class="mono">${esc(fmtWhen(v))}</span>`
+  : `<i class="nc">${known === false ? t("notReadYet") : t("mNoReading")}</i>`;
 const durOf = (a, b) => {
   if(!a || !b) return "—";
   const ms = new Date(b) - new Date(a);
@@ -5115,7 +5137,7 @@ function lookupCard(rec){
     </div>
     ${extra}
     ${rec.meters.length ? `<div class="mumsdet"><table class="mumstbl"><thead><tr>
-      <th>${t("kSerial")}</th><th>${t("mType")}</th><th>${t("mStatus")}</th><th>${t("erpCode")}</th>
+      <th>${t("kSerial")}</th><th>${t("mReadingAsOf")}</th><th>${t("mType")}</th><th>${t("mStatus")}</th><th>${t("erpCode")}</th>
       <th>${t("mUnit")}</th><th>${t("mWh")}</th><th>${t("mAssigned")}</th>
       <th>${t("mSim")}</th><th>${t("mModem")}</th><th>${t("mModel")}</th><th>${t("mIp")}</th></tr></thead><tbody>
       ${rec.meters.slice().sort((a,b) => String(a.serial).localeCompare(String(b.serial))).map(m => {
@@ -5132,7 +5154,7 @@ function lookupCard(rec){
           if(rv !== null && rv !== undefined && rv !== "") return esc(rv);
           return L.loaded ? `<i class="nc">${t("notOnMeterRec")}</i>` : `<i class="nc">${t("notReadYet")}</i>`;
         };
-        return `<tr><td class="mono">${esc(m.serial)}</td><td>${v(u.type || m.type)}</td><td>${v(u.status || m.mumsStatus)}</td>
+        return `<tr><td class="mono">${esc(m.serial)}</td><td>${readCell(m.readAt, m.readKnown)}</td><td>${v(u.type || m.type)}</td><td>${v(u.status || m.mumsStatus)}</td>
           <td class="mono">${v(u.erp_code || m.mumsErpCode)}</td><td>${v(u.property_name || m.mumsUnit)}</td><td>${v(u.warehouse)}</td>
           <td>${u.assigned === true ? "✓" : (u.assigned === false ? "—" : v(""))}</td>
           <td class="mono">${hw("sim","sim")}</td><td class="mono">${hw("modem","modem")}</td>
@@ -5197,8 +5219,8 @@ function mumsCard(m){
     </div>
     ${isNameNotCode(m.erp_code) ? `<div class="hintline" style="padding:2px 14px 8px"><i class="nc">${t("erpIsName")}: ${esc(String(m.erp_code).trim())}</i></div>` : ""}
     ${shown.length ? `<div class="mumsdet"><table class="mumstbl"><thead><tr>
-      <th>${t("kSerial")}</th><th>${t("mType")}</th><th>${t("mStatus")}</th><th>${t("erpCode")}</th><th>${t("mUnit")}</th><th>${t("mWh")}</th><th>${t("mAssigned")}</th></tr></thead><tbody>
-      ${shown.map(x => `<tr><td class="mono">${esc(x.serial || "")}</td><td>${u(x.type)}</td><td>${u(x.status)}</td><td class="mono">${u(x.erp_code)}</td><td>${u(x.property_name)}</td><td>${u(x.warehouse)}</td><td>${x.assigned === true ? "&#10003;" : (x.assigned === false ? "&#8212;" : `<i class="nc">${t("notHeld")}</i>`)}</td></tr>`).join("")}
+      <th>${t("kSerial")}</th><th>${t("mReadingAsOf")}</th><th>${t("mType")}</th><th>${t("mStatus")}</th><th>${t("erpCode")}</th><th>${t("mUnit")}</th><th>${t("mWh")}</th><th>${t("mAssigned")}</th></tr></thead><tbody>
+      ${shown.map(x => `<tr><td class="mono">${esc(x.serial || "")}</td><td>${readCell(x.captured_at)}</td><td>${u(x.type)}</td><td>${u(x.status)}</td><td class="mono">${u(x.erp_code)}</td><td>${u(x.property_name)}</td><td>${u(x.warehouse)}</td><td>${x.assigned === true ? "&#10003;" : (x.assigned === false ? "&#8212;" : `<i class="nc">${t("notHeld")}</i>`)}</td></tr>`).join("")}
       </tbody></table>${meters.length > shown.length ? `<div class="hintline" style="padding:6px 14px">${shown.length} / ${meters.length}</div>` : ""}</div>` : ""}
   </div>`;
 }
@@ -5229,8 +5251,8 @@ function mumsLinkage(rec){
   }
   const shown = rows.slice(0, 100);
   return `<div class="hintline" style="padding:8px 0">${head}</div>` + (shown.length ? `<div class="mumsdet"><table class="mumstbl"><thead><tr>
-    <th>${t("kSerial")}</th><th>${t("mType")}</th><th>${t("mStatus")}</th><th>${t("erpCode")}</th><th>${t("mUnit")}</th><th>${t("mWh")}</th><th>${t("mAssigned")}</th></tr></thead><tbody>
-    ${shown.map(x => `<tr><td class="mono">${esc(x.serial || "")}</td><td>${esc(x.type || "")}</td><td>${esc(x.status || "")}</td><td class="mono">${esc(x.erp_code || "")}</td><td>${esc(x.property_name || "")}</td><td>${esc(x.warehouse || "")}</td><td>${x.assigned === true ? "&#10003;" : (x.assigned === false ? "&#8212;" : `<i class="nc">${t("notHeld")}</i>`)}</td></tr>`).join("")}
+    <th>${t("kSerial")}</th><th>${t("mReadingAsOf")}</th><th>${t("mType")}</th><th>${t("mStatus")}</th><th>${t("erpCode")}</th><th>${t("mUnit")}</th><th>${t("mWh")}</th><th>${t("mAssigned")}</th></tr></thead><tbody>
+    ${shown.map(x => `<tr><td class="mono">${esc(x.serial || "")}</td><td>${readCell(x.readAt, x.readKnown)}</td><td>${esc(x.type || "")}</td><td>${esc(x.status || "")}</td><td class="mono">${esc(x.erp_code || "")}</td><td>${esc(x.property_name || "")}</td><td>${esc(x.warehouse || "")}</td><td>${x.assigned === true ? "&#10003;" : (x.assigned === false ? "&#8212;" : `<i class="nc">${t("notHeld")}</i>`)}</td></tr>`).join("")}
     </tbody></table>${rows.length > shown.length ? `<div class="hintline" style="padding:6px 14px">${shown.length} / ${rows.length}</div>` : ""}</div>` : "");
 }
 /* what a "no match" actually checked, so it can never be read as "MUMS has nothing" */
