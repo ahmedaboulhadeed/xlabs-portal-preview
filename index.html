@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "113";
+  var BUILD = "114";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2549,7 +2549,7 @@ Object.keys(I21c).forEach(l => Object.assign(I[l], I21c[l]));
 const I21d = {
   en:{ inNext:"in Next", inMums:"in MUMS", lkMumsNotYet:"No MUMS customer record for this identifier is held on the portal yet.",
        lkMumsKnown:"MUMS customer {id} is known from the ERP export and MUMS holds {n} meters under it; the MUMS customer record itself is not on the portal yet." },
-  ar:{ inNext:"في نكست", inMums:"في مامس", lkMumsNotYet:"لسه مفيش عندنا سجل عميل من MUMS بالرقم ده.",
+  ar:{ inNext:"في نكست", inMums:"في مامز", lkMumsNotYet:"لسه مفيش عندنا سجل عميل من MUMS بالرقم ده.",
        lkMumsKnown:"عميل MUMS {id} معروف من تصدير ERP ومامز شايلاه {n} عداد؛ سجل العميل نفسه لسه مش على البورتال." }
 };
 Object.keys(I21d).forEach(l => Object.assign(I[l], I21d[l]));
