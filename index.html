@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "116";
+  var BUILD = "115";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -5292,7 +5292,8 @@ function vLookup(){
     } else if(mu.length){
       /* the Next half of the search may have failed; then it says so, never "no such customer" */
       body = mu.map(mumsCard).join("")
-        + `<div class="hintline" style="margin:12px 0 0">${rec.nxErr ? t("lkNextFetchFailed") : t("lkNoNext")}</div>`;
+        + `<div class="hintline" style="margin:12px 0 0">${rec.nxErr ? t("lkNextFetchFailed") : t("lkNoNext")}</div>`
+        + `<div class="hintline" style="margin:6px 0 0">${lastSyncTxt(rec)}</div>`;
     } else {
       const st = (rec.mums && rec.mums.state) || null;
       const failed = !!(rec.mums && rec.mums.err) || !!(st && (st.outcome === "error" || st.outcome === "throttled"));
