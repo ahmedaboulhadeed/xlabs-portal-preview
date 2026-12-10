@@ -19,7 +19,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "118";
+  var BUILD = "119";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -41,7 +41,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
       var host = document.body;
       if(!host){ host = document.createElement("body"); document.documentElement.appendChild(host); }
       var box = document.createElement("div");
-      box.setAttribute("style", "font:14px/1.6 system-ui,-apple-system,sans-serif;max-width:34em;margin:12vh auto;padding:24px;border:1px solid #d8dce6;border-radius:12px;color:#1a2233;background:#fff");
+      box.setAttribute("style", "position:fixed;top:12vh;left:50%;transform:translateX(-50%);z-index:2147483647;font:14px/1.6 system-ui,-apple-system,sans-serif;max-width:34em;width:calc(100% - 48px);box-sizing:border-box;padding:24px;border:1px solid #d8dce6;border-radius:12px;color:#1a2233;background:#fff;box-shadow:0 8px 30px rgba(16,24,40,.12)");
       box.innerHTML = '<b style="font-size:15px">نسخة البورتال اللي على المتصفح قديمة ومقدرتش تحدّث نفسها.</b>'
         + '<div style="margin:10px 0;direction:ltr;text-align:left">This copy of the portal is out of date and could not refresh itself.</div>'
         + '<div>اعمل تحديث للصفحة مرة كمان، ولو فضلت كده امسح بيانات الموقع من إعدادات المتصفح للعنوان ده.</div>'
