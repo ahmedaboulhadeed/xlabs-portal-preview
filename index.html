@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "111";
+  var BUILD = "112";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -2420,6 +2420,7 @@ async function lookupCustomer(nid){
   const mums = {rows: mu.rows, err: mu.err, state: mu.state};
   if(!nx.rows || !nx.rows.length){
     return {found:false, nid:nid, matchedAs:nx.matchedAs, session: nx.unauth,
+            nxErr: !!(nx.err || nx.unauth),
             dbError: (nx.err || nx.unauth) && !(mums.rows && mums.rows.length), mums: mums};
   }
   const recs = nx.rows.map(r => recFromRow(nid, r));
@@ -2511,6 +2512,7 @@ const I21c = {
     lkMumsBase:"MUMS record: what MUMS holds for the identifier you typed.",
     lkNextBeside:"Next customer (the ERPNext export), a separate record shown beside it and never merged with it:",
     lkNoNext:"No Next customer for this identifier. The record above is MUMS's.",
+    lkNextFetchFailed:"The Next export could not be read just now, so this search does not say whether a Next customer exists. Try again.",
     lkNextNotHeld:"No MUMS customer record is held on the portal for this identifier.",
     lkMumsUnread:"the MUMS records could not be read, so this is not a \"no match\" answer",
     lkNextUnread:"the Next export could not be read, so this is not a \"no match\" answer",
@@ -2528,6 +2530,7 @@ const I21c = {
     lkMumsBase:"سجل MUMS: ده اللي مامز شايلاه للرقم اللي كتبته.",
     lkNextBeside:"عميل نكست (تصدير ERPNext)، سجل تاني لوحده جنب سجل مامز ومش مدموج معاه:",
     lkNoNext:"مفيش عميل نكست بالرقم ده. السجل اللي فوق بتاع مامز.",
+    lkNextFetchFailed:"تصدير نكست ما اتقريش دلوقتي، فالبحث ده مش معناه إن مفيش عميل نكست. جرّب تاني.",
     lkNextNotHeld:"مفيش سجل عميل في MUMS عندنا بالرقم ده.",
     lkMumsUnread:"سجلات مامز ما اتقريتش، فالنتيجة دي مش معناها إن مفيش سجل",
     lkNextUnread:"تصدير نكست ما اتقريش، فالنتيجة دي مش معناها إن مفيش سجل",
@@ -5275,16 +5278,17 @@ function vLookup(){
         <span class="ip-pill">${t("i_not_found")}</span>
         <div class="ip-title">${t("lkSession")}</div></div></div></div>`;
     } else if(mu.length){
+      /* the Next half of the search may have failed; then it says so, never "no such customer" */
       body = mu.map(mumsCard).join("")
-        + `<div class="hintline" style="margin:12px 0 0">${t("lkNoNext")}</div>`;
+        + `<div class="hintline" style="margin:12px 0 0">${rec.nxErr ? t("lkNextFetchFailed") : t("lkNoNext")}</div>`;
     } else {
       const st = (rec.mums && rec.mums.state) || null;
       const failed = !!(rec.mums && rec.mums.err) || !!(st && (st.outcome === "error" || st.outcome === "throttled"));
       const noSuch = !!(st && st.outcome === "not_found");
-      body = failed
+      body = (failed || rec.nxErr)
         ? `<div class="issue-panel danger"><div class="ip-top"><div class="ip-ic">!</div><div>
             <span class="ip-pill">${t("i_not_found")}</span>
-            <div class="ip-title">${t("lkFetchFailed")}</div></div></div></div>`
+            <div class="ip-title">${failed ? t("lkFetchFailed") : t("lkNextFetchFailed")}</div></div></div></div>`
         : `<div class="issue-panel danger"><div class="ip-top"><div class="ip-ic">✕</div><div>
             <span class="ip-pill">${t("i_not_found")}</span>
             <div class="ip-title">${t("lookupNotFound")}</div></div></div></div>`
