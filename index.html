@@ -17,7 +17,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    cache and is not the build the server has, the page is replaced with the current
    one instead of showing numbers from an older build. */
 (function(){
-  var BUILD = "112";
+  var BUILD = "113";
   try{
     document.documentElement.dataset.stale = "1";
     var x = new XMLHttpRequest();
@@ -3336,11 +3336,15 @@ async function sha256hex(str){
 }
 
 /* row -> app object mappers (the page's own field names) */
+/* every timestamp the portal prints goes through here. The value is wrapped in a Unicode
+   LTR isolate (U+2066 ... U+2069) so the bidi algorithm cannot move the "am"/"pm" around the
+   digits when the sentence is right-to-left: the same clock reads the same way in both
+   languages, and the isolate is invisible in a left-to-right sentence. */
 const fmtWhen = iso => {
   if(!iso) return "—";
   const d = new Date(iso);
   if(isNaN(d)) return "—";
-  return d.toLocaleString("en-GB", {day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit", hour12:true}).replace(",", "");
+  return "\u2066" + d.toLocaleString("en-GB", {day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit", hour12:true}).replace(",", "") + "\u2069";
 };
 /* when each meter last reported: the reading row's own captured_at, keyed by serial.
    ok=false means the readings table was not read, which is not the same as no reading */
