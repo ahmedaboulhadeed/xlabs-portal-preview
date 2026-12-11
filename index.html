@@ -19,7 +19,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "126";
+  var BUILD = "127";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -5471,17 +5471,22 @@ function vMumsOnly(){
     <div class="hintline" style="margin-top:12px">&#9432; ${t("mumsOnlyFoot")}</div></div>`;
 }
 /* ---- the differences page: only what both systems hold and disagree about ---- */
-let DIFFS = { state:"idle", rows:[], err:"" };
+let DIFFS = { state:"idle", rows:[], counts:[], err:"" };
 const DIFF_LBL = { utility_type:["نوع الخدمة","Utility type"], sim:["SIM","SIM"], modem:["المودم","Modem"],
   unit:["الوحدة/العقار","Unit / property"], erp_code:["كود ERP","ERP code"], name:["الاسم","Name"],
   email:["الإيميل","Email"], national_id:["الرقم القومي","National ID"], serial:["السيريال","Serial"] };
 const diffLbl = f => { const x = DIFF_LBL[f]; return x ? (lang === "ar" ? x[0] : x[1]) : f; };
 async function loadDiffs(){
-  DIFFS = { state:"loading", rows:[], err:"" }; render();
+  DIFFS = { state:"loading", rows:[], counts:[], err:"" }; render();
   try{
-    const rows = await sbGet("field_diffs?select=kind,field,key,rec_nid,next_v,mums_v&order=field.asc,key.asc&limit=5000");
-    DIFFS = { state:"done", rows: Array.isArray(rows) ? rows : [], err:"" };
-  }catch(e){ DIFFS = { state:"error", rows:[], err:(e && e.message) || "read failed" }; }
+    /* counts are taken on the server from the same table the rows come from: the row
+       read is capped, so a length taken from the rows would understate the total */
+    const [rows, counts] = await Promise.all([
+      sbGet("field_diffs?select=kind,field,key,rec_nid,next_v,mums_v&order=field.asc,key.asc&limit=1000"),
+      sbGet("field_diffs_counts?select=field,kind,n&order=n.desc")
+    ]);
+    DIFFS = { state:"done", rows: Array.isArray(rows) ? rows : [], counts: Array.isArray(counts) ? counts : [], err:"" };
+  }catch(e){ DIFFS = { state:"error", rows:[], counts:[], err:(e && e.message) || "read failed" }; }
   render();
 }
 function vDiffs(){
@@ -5495,11 +5500,14 @@ function vDiffs(){
   if(!c.rows.length) return `<div class="card">${head}<div class="publine ok"><b>${t("diffsNone")}</b></div></div>`;
   const by = {};
   c.rows.forEach(r => { (by[r.field] = by[r.field] || []).push(r); });
-  const fields = Object.keys(by).sort((a,b) => by[b].length - by[a].length);
+  const nBy = {};
+  c.counts.forEach(x => { nBy[x.field] = x.n; });
+  const fields = c.counts.length ? c.counts.map(x => x.field) : Object.keys(by);
+  const total = c.counts.reduce((a,x) => a + (x.n || 0), 0);
   const CAP = 200;
   const blocks = fields.map(f => {
-    const list = by[f], shown = list.slice(0, CAP);
-    return `<div class="keylab" style="margin:18px 0 6px">${esc(diffLbl(f))} · ${list.length}</div>
+    const list = by[f] || [], shown = list.slice(0, CAP), nAll = (nBy[f] == null ? list.length : nBy[f]);
+    return `<div class="keylab" style="margin:18px 0 6px">${esc(diffLbl(f))} · ${nAll}</div>
       <table class="tbl"><thead><tr>
         <th>${t("diffsRecord")}</th><th>${t("diffsNext")}</th><th>${t("diffsMums")}</th><th></th>
       </tr></thead><tbody>
@@ -5509,10 +5517,10 @@ function vDiffs(){
         <td>${esc(r.mums_v || "")}</td>
         <td>${r.rec_nid ? `<button type="button" class="btn ghost" data-open-nid="${esc(String(r.rec_nid).trim())}">${t("mumsOnlyOpen")}</button>` : ""}</td>
       </tr>`).join("")}
-      </tbody></table>${list.length > shown.length ? `<div class="hintline">${shown.length} / ${list.length}</div>` : ""}`;
+      </tbody></table>${nAll > shown.length ? `<div class="hintline">${shown.length} / ${nAll}</div>` : ""}`;
   }).join("");
   return `<div class="card">${head}
-    <div class="publine warn"><b>${T("diffsTotal", {n: c.rows.length})}</b></div>
+    <div class="publine warn"><b>${T("diffsTotal", {n: total})}</b></div>
     <div class="hintline" style="margin:0 0 10px">${t("diffsNote")}</div>
     ${blocks}
   </div>`;
