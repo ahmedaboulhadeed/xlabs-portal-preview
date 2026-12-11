@@ -19,7 +19,7 @@
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "133";
+  var BUILD = "134";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -2643,9 +2643,10 @@ const I21f = {
        diffsMore:"first {n} of {m} rows; the rest follow the same pattern",
        diffsFilterAll:"All fields", diffsReason:"Why flagged",
        diffsReasonName:"different name", diffsReasonScript:"different script",
-       diffsNameSame:"{n} read as the same person: a typo, a shortened name or an extra given name",
+       diffsNameSame:"{n} similar names, identity unverified",
+       diffsNameRule:"Rule used here: two names are put together when one contains the other, or the first name matches and the similarity score is at least 0.35, or the score is at least 0.6. Similarity is not identity - co-owners, guardians, estates and relatives can share a name or a spelling. Nothing on this page is merged, copied or published.",
        diffsNameFlag:"{n} share nothing that can be matched",
-       diffsNameFlagNote:"A person has to decide which record is right. Nothing here is merged automatically.",
+       diffsNameFlagNote:"A person has to decide which record is right. Nothing on this page is merged, copied or published.",
        diffsFlagTop:"{n} name rows need a decision",
        mumsCodeFieldName:"MUMS holds a customer name in this field, not a code" },
   ar:{ navMumsOnly:"عملاء في مامز بس",
@@ -2684,9 +2685,10 @@ const I21f = {
        diffsMore:"أول {n} من {m} صف، والباقي على نفس الشكل",
        diffsFilterAll:"كل الحقول", diffsReason:"السبب",
        diffsReasonName:"اسم مختلف", diffsReasonScript:"حروف مختلفة",
-       diffsNameSame:"{n} نفس الشخص على الأغلب: غلطة كتابة أو اسم مختصر أو اسم زيادة",
+       diffsNameSame:"{n} أسماء متشابهة، الهوية غير مؤكدة",
+       diffsNameRule:"القاعدة المستخدمة: الاسمين بيتحطوا مع بعض لما واحد يحتوي التاني، أو الاسم الأول متطابق والتشابه 0.35 أو أكتر، أو التشابه 0.6 أو أكتر. التشابه مش هوية: ممكن يكونوا شركاء في العقار أو وصاية أو ورثه أو قرايب. مفيش أي دمج أو نسخ أو نشر من الصفحة دي.",
        diffsNameFlag:"{n} مفيش بينهم أي تطابق",
-       diffsNameFlagNote:"محتاجة حد يقرر السجل الصح. مفيش أي دمج تلقائي.",
+       diffsNameFlagNote:"محتاجة حد يقرر السجل الصح. مفيش أي دمج أو نسخ أو نشر من الصفحة دي.",
        diffsFlagTop:"{n} صف اسم محتاج قرار",
        mumsCodeFieldName:"مامز خانتها فيها اسم عميل، مش كود" }
 };
@@ -5608,6 +5610,7 @@ function vDiffs(){
       const flag = cap.filter(r => r.grp && r.grp !== "same");
       return `<div class="keylab" style="margin:18px 0 6px">${esc(diffLbl(f))} · ${nAll}</div>
         <div class="hintline" style="margin:0 0 4px">${T("diffsNameSame", {n: same.length})}</div>
+        <div class="hintline" style="margin:0 0 6px">${t("diffsNameRule")}</div>
         ${rowTbl(same, false)}
         ${flag.length ? `<div class="publine bad" style="margin-top:14px"><b>${T("diffsNameFlag", {n: flag.length})}</b></div>
         <div class="hintline" style="margin:0 0 6px">${t("diffsNameFlagNote")}</div>
