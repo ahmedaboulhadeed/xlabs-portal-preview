@@ -19,7 +19,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "130";
+  var BUILD = "131";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -2636,6 +2636,7 @@ const I21f = {
        diffsNone:"No field differs where both systems hold a value",
        diffsRecord:"Record", diffsNext:"Next", diffsMums:"MUMS",
        diffsNote:"Counted from the two source tables, not from the comparison job's own tally, so it does not carry that tally's absences.",
+       diffsMore:"first {n} of {m} rows; the rest follow the same pattern",
        mumsCodeFieldName:"MUMS holds a customer name in this field, not a code" },
   ar:{ navMumsOnly:"عملاء في مامز بس",
        mumsOnlyTitle:"عملاء موجودين في مامز ومش موجودين في نكست",
@@ -2670,6 +2671,7 @@ const I21f = {
        diffsNone:"مفيش حقل مختلف والنظامين عندهم قيمة",
        diffsRecord:"السجل", diffsNext:"نكست", diffsMums:"مامز",
        diffsNote:"محسوبة من جدولي المصدر، مش من عدّاد المقارنة نفسه، فمش واخدة غياب الحقول معاها.",
+       diffsMore:"أول {n} من {m} صف، والباقي على نفس الشكل",
        mumsCodeFieldName:"مامز خانتها فيها اسم عميل، مش كود" }
 };
 Object.keys(I21f).forEach(l => Object.assign(I[l], I21f[l]));
@@ -5529,13 +5531,18 @@ const diffLbl = f => { const x = DIFF_LBL[f]; return x ? (lang === "ar" ? x[0] :
 async function loadDiffs(){
   DIFFS = { state:"loading", rows:[], counts:[], err:"" }; render();
   try{
-    /* counts are taken on the server from the same table the rows come from: the row
-       read is capped, so a length taken from the rows would understate the total */
-    const [rows, counts] = await Promise.all([
-      sbGet("field_diffs?select=kind,field,key,rec_nid,next_v,mums_v&order=field.asc,key.asc&limit=1000"),
-      sbGet("field_diffs_counts?select=field,kind,n&order=n.desc")
-    ]);
-    DIFFS = { state:"done", rows: Array.isArray(rows) ? rows : [], counts: Array.isArray(counts) ? counts : [], err:"" };
+    /* counts come from the server, from the same table the rows come from.
+       Rows are read one field at a time: a single capped read ordered by field name
+       filled the alphabetically first fields and left the biggest one with no rows,
+       which is how a group could show its count and then nothing under it. */
+    const counts = await sbGet("field_diffs_counts?select=field,kind,n&order=n.desc");
+    const list = Array.isArray(counts) ? counts : [];
+    const PER = 200;
+    const pages = await Promise.all(list.map(x =>
+      sbGet("field_diffs?select=kind,field,key,rec_nid,next_v,mums_v&field=eq." + encodeURIComponent(x.field) + "&order=key.asc&limit=" + PER)
+    ));
+    const rows = pages.reduce((a, p) => a.concat(Array.isArray(p) ? p : []), []);
+    DIFFS = { state:"done", rows: rows, counts: list, err:"" };
   }catch(e){ DIFFS = { state:"error", rows:[], counts:[], err:(e && e.message) || "read failed" }; }
   render();
 }
@@ -5567,7 +5574,7 @@ function vDiffs(){
         <td>${esc(r.mums_v || "")}</td>
         <td>${r.rec_nid ? `<button type="button" class="btn ghost" data-open-nid="${esc(String(r.rec_nid).trim())}">${t("mumsOnlyOpen")}</button>` : ""}</td>
       </tr>`).join("")}
-      </tbody></table>${nAll > shown.length ? `<div class="hintline">${shown.length} / ${nAll}</div>` : ""}`;
+      </tbody></table>${nAll > shown.length ? `<div class="hintline">${T("diffsMore", {n: shown.length, m: nAll})}</div>` : ""}`;
   }).join("");
   return `<div class="card">${head}
     <div class="publine warn"><b>${T("diffsTotal", {n: total})}</b></div>
