@@ -19,7 +19,7 @@
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "132";
+  var BUILD = "133";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -2641,6 +2641,12 @@ const I21f = {
        diffsRecord:"Record", diffsNext:"Next", diffsMums:"MUMS",
        diffsNote:"Counted from the two source tables, not from the comparison job's own tally, so it does not carry that tally's absences.",
        diffsMore:"first {n} of {m} rows; the rest follow the same pattern",
+       diffsFilterAll:"All fields", diffsReason:"Why flagged",
+       diffsReasonName:"different name", diffsReasonScript:"different script",
+       diffsNameSame:"{n} read as the same person: a typo, a shortened name or an extra given name",
+       diffsNameFlag:"{n} share nothing that can be matched",
+       diffsNameFlagNote:"A person has to decide which record is right. Nothing here is merged automatically.",
+       diffsFlagTop:"{n} name rows need a decision",
        mumsCodeFieldName:"MUMS holds a customer name in this field, not a code" },
   ar:{ navMumsOnly:"عملاء في مامز بس",
        mumsOnlyTitle:"عملاء موجودين في مامز ومش موجودين في نكست",
@@ -2676,6 +2682,12 @@ const I21f = {
        diffsRecord:"السجل", diffsNext:"نكست", diffsMums:"مامز",
        diffsNote:"محسوبة من جدولي المصدر، مش من عدّاد المقارنة نفسه، فمش واخدة غياب الحقول معاها.",
        diffsMore:"أول {n} من {m} صف، والباقي على نفس الشكل",
+       diffsFilterAll:"كل الحقول", diffsReason:"السبب",
+       diffsReasonName:"اسم مختلف", diffsReasonScript:"حروف مختلفة",
+       diffsNameSame:"{n} نفس الشخص على الأغلب: غلطة كتابة أو اسم مختصر أو اسم زيادة",
+       diffsNameFlag:"{n} مفيش بينهم أي تطابق",
+       diffsNameFlagNote:"محتاجة حد يقرر السجل الصح. مفيش أي دمج تلقائي.",
+       diffsFlagTop:"{n} صف اسم محتاج قرار",
        mumsCodeFieldName:"مامز خانتها فيها اسم عميل، مش كود" }
 };
 Object.keys(I21f).forEach(l => Object.assign(I[l], I21f[l]));
@@ -5528,6 +5540,8 @@ function vMumsOnly(){
 }
 /* ---- the differences page: only what both systems hold and disagree about ---- */
 let DIFFS = { state:"idle", rows:[], counts:[], err:"" };
+let DIFF_FILTER = "all";
+const NAME_FIELDS = ["customer_name","name"];
 const DIFF_LBL = { utility_type:["نوع الخدمة","Utility type"], sim:["SIM","SIM"], modem:["المودم","Modem"],
   unit:["الوحدة/العقار","Unit / property"], erp_code:["كود ERP","ERP code"], name:["الاسم","Name"],
   email:["الإيميل","Email"], national_id:["الرقم القومي","National ID"], serial:["السيريال","Serial"] };
@@ -5541,9 +5555,9 @@ async function loadDiffs(){
        which is how a group could show its count and then nothing under it. */
     const counts = await sbGet("field_diffs_counts?select=field,kind,n&order=n.desc");
     const list = Array.isArray(counts) ? counts : [];
-    const PER = 200;
+    const PER = 300;
     const pages = await Promise.all(list.map(x =>
-      sbGet("field_diffs?select=kind,field,key,rec_nid,next_v,mums_v&field=eq." + encodeURIComponent(x.field) + "&order=key.asc&limit=" + PER)
+      sbGet("field_diffs?select=kind,field,key,rec_nid,next_v,mums_v,grp&field=eq." + encodeURIComponent(x.field) + "&order=key.asc&limit=" + PER)
     ));
     const rows = pages.reduce((a, p) => a.concat(Array.isArray(p) ? p : []), []);
     DIFFS = { state:"done", rows: rows, counts: list, err:"" };
@@ -5565,24 +5579,48 @@ function vDiffs(){
   c.counts.forEach(x => { nBy[x.field] = x.n; });
   const fields = c.counts.length ? c.counts.map(x => x.field) : Object.keys(by);
   const total = c.counts.reduce((a,x) => a + (x.n || 0), 0);
-  const CAP = 200;
-  const blocks = fields.map(f => {
-    const list = by[f] || [], shown = list.slice(0, CAP), nAll = (nBy[f] == null ? list.length : nBy[f]);
-    return `<div class="keylab" style="margin:18px 0 6px">${esc(diffLbl(f))} · ${nAll}</div>
-      <table class="tbl"><thead><tr>
-        <th>${t("diffsRecord")}</th><th>${t("diffsNext")}</th><th>${t("diffsMums")}</th><th></th>
+  const CAP = 300;
+  /* the flagged rows are the ones a person has to settle; they are counted here so the
+     page can say how many there are before anyone scrolls */
+  const flagged = c.rows.filter(r => r.grp && r.grp !== "same");
+  const rowTbl = (list, withReason) => `<table class="tbl"><thead><tr>
+        <th>${t("diffsRecord")}</th><th>${t("diffsNext")}</th><th>${t("diffsMums")}</th>${withReason ? `<th>${t("diffsReason")}</th>` : ""}<th></th>
       </tr></thead><tbody>
-      ${shown.map(r => `<tr>
+      ${list.map(r => `<tr>
         <td class="mono" style="direction:ltr">${esc(r.key || "")}</td>
         <td>${esc(r.next_v || "")}</td>
         <td>${esc(r.mums_v || "")}</td>
+        ${withReason ? `<td>${esc(r.grp === "diff_script" ? t("diffsReasonScript") : t("diffsReasonName"))}</td>` : ""}
         <td>${r.rec_nid ? `<button type="button" class="btn ghost" data-open-nid="${esc(String(r.rec_nid).trim())}">${t("mumsOnlyOpen")}</button>` : ""}</td>
       </tr>`).join("")}
-      </tbody></table>${nAll > shown.length ? `<div class="hintline">${T("diffsMore", {n: shown.length, m: nAll})}</div>` : ""}`;
+      </tbody></table>`;
+  const chips = `<div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px">
+      <button type="button" class="btn${DIFF_FILTER === "all" ? "" : " ghost"}" data-diff-filter="all">${t("diffsFilterAll")} · ${total}</button>
+      ${fields.map(f => `<button type="button" class="btn${DIFF_FILTER === f ? "" : " ghost"}" data-diff-filter="${esc(f)}">${esc(diffLbl(f))} · ${nBy[f] == null ? (by[f] || []).length : nBy[f]}</button>`).join("")}
+    </div>`;
+  const shownFields = DIFF_FILTER === "all" ? fields : fields.filter(f => f === DIFF_FILTER);
+  const blocks = shownFields.map(f => {
+    const list = by[f] || [], nAll = (nBy[f] == null ? list.length : nBy[f]);
+    const cap = list.slice(0, CAP);
+    const more = nAll > cap.length ? `<div class="hintline">${T("diffsMore", {n: cap.length, m: nAll})}</div>` : "";
+    if(NAME_FIELDS.indexOf(f) >= 0){
+      const same = cap.filter(r => !r.grp || r.grp === "same");
+      const flag = cap.filter(r => r.grp && r.grp !== "same");
+      return `<div class="keylab" style="margin:18px 0 6px">${esc(diffLbl(f))} · ${nAll}</div>
+        <div class="hintline" style="margin:0 0 4px">${T("diffsNameSame", {n: same.length})}</div>
+        ${rowTbl(same, false)}
+        ${flag.length ? `<div class="publine bad" style="margin-top:14px"><b>${T("diffsNameFlag", {n: flag.length})}</b></div>
+        <div class="hintline" style="margin:0 0 6px">${t("diffsNameFlagNote")}</div>
+        ${rowTbl(flag, true)}` : ""}
+        ${more}`;
+    }
+    return `<div class="keylab" style="margin:18px 0 6px">${esc(diffLbl(f))} · ${nAll}</div>${rowTbl(cap, false)}${more}`;
   }).join("");
   return `<div class="card">${head}
     <div class="publine warn"><b>${T("diffsTotal", {n: total})}</b></div>
     <div class="hintline" style="margin:0 0 10px">${t("diffsNote")}</div>
+    ${flagged.length ? `<div class="publine bad"><b>${T("diffsFlagTop", {n: flagged.length})}</b></div>` : ""}
+    ${chips}
     ${blocks}
   </div>`;
 }
@@ -6529,7 +6567,10 @@ function render(){
   if(view === "lookup") bindLookup();
   if(view === "mumsonly") bindMumsOnly();
   if(view === "nextonly") bindMumsOnly();
-  if(view === "diffs") bindMumsOnly();
+  if(view === "diffs"){
+    bindMumsOnly();
+    document.querySelectorAll("[data-diff-filter]").forEach(b => b.onclick = () => { DIFF_FILTER = b.dataset.diffFilter || "all"; render(); });
+  }
   if(view === "update") bindUpdate();
   if(view === "bulk") bindBulk();
   if(view === "retry") bindRetry();
