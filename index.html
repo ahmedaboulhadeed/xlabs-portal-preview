@@ -19,7 +19,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "123";
+  var BUILD = "124";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -2614,6 +2614,7 @@ const I21f = {
        mumsCodeField:"MUMS code field",
        dashMumsOnlyLbl:"in MUMS, not in Next",
        dashMumsOnlyCap:"customers to look at",
+       dashUnspecified:"Unspecified",
        mumsCodeFieldName:"MUMS holds a customer name in this field, not a code" },
   ar:{ navMumsOnly:"عملاء في مامز بس",
        mumsOnlyTitle:"عملاء موجودين في مامز ومش موجودين في نكست",
@@ -2626,6 +2627,7 @@ const I21f = {
        mumsCodeField:"خانة الكود في مامز",
        dashMumsOnlyLbl:"في مامز ومش في نكست",
        dashMumsOnlyCap:"عميل محتاج مراجعة",
+       dashUnspecified:"غير محدد",
        mumsCodeFieldName:"مامز خانتها فيها اسم عميل، مش كود" }
 };
 Object.keys(I21f).forEach(l => Object.assign(I[l], I21f[l]));
@@ -3380,7 +3382,7 @@ async function loadDash(){
       PROJ_BARS.push({ nm:r.name, v:r.n, pct: tot ? Math.round(r.n / tot * 100) : 0, c: DASH_COLORS[i % DASH_COLORS.length] }));
     /* the bars must add up to the meters tile: rows with no utility type get their own bar */
     const barSum = TYPE_BARS.reduce((a,b) => a + b.v, 0);
-    if(tot > barSum) TYPE_BARS.push({ nm:(lang === "ar" ? "غير محدد" : "Unspecified"), v:(tot - barSum),
+    if(tot > barSum) TYPE_BARS.push({ nm:"", nmKey:"dashUnspecified", v:(tot - barSum),
       pct: Math.round((tot - barSum) / tot * 100), c:"#64748b" });
     SUCC_TOTAL = (m.meters == null ? barSum : m.meters);
     TOPT = TYPE_BARS[0] || { nm:"", v:0, pct:0, c:"#64748b" };
@@ -4325,12 +4327,9 @@ const lblOf = x => Array.isArray(x) ? (lang === "ar" ? x[0] : x[1]) : t(x);
 /* the three figures he circled, as tiles in the same row as the headline counts */
 const KPI_EXTRA = [
   {ic:"grid",     get v(){ return SITE.kiosk; },  lbl:["كشك","Kiosks"],
-   get cap(){ const n = (SITE.kiosk == null ? "—" : SITE.kiosk);
-     const at = (DASH && DASH.kiosk_at) ? (String(DASH.kiosk_at).match(/(\d{4})-(\d{2})-(\d{2})/) || []) : [];
-     const atTxt = at.length ? " · " + at[3] + "/" + at[2] : "";
-     return (DASH && DASH.mums_kiosk != null)
-       ? ["تصدير Next " + n + " · MUMS " + DASH.mums_kiosk + atTxt, "Next export " + n + " · MUMS reports " + DASH.mums_kiosk + atTxt]
-       : ["تصدير Next","Next export"]; }, c:"#7c3aed"},
+   /* no kiosk count is pulled from MUMS by anything, so the card carries the export's
+      count only rather than a hand-entered MUMS figure under a live badge */
+   get cap(){ return ["تصدير Next","Next export"]; }, c:"#7c3aed"},
   {ic:"property", get v(){ return PROPERTIES_DISTINCT; }, lbl:["عقار/وحدة","Units / properties"], cap:["أسماء وحدات مختلفة · تصدير Next","distinct unit names · Next export"], c:"#0891b2"},
   {ic:"project",  get v(){ return SITE.proj; },   lbl:["مشروع","Projects"],        cap:["مشاريع مختلفة · تصدير Next","distinct projects · Next export"], c:"#d97706",
    get reason(){ return SITE.projMissing ? (lang === "ar" ? SITE.projMissing + " من 12 قراءة مشروع فشلت" : SITE.projMissing + " of 12 project reads failed") : null; }}
@@ -4340,7 +4339,7 @@ let PROJ_BARS = [];
 let TOPT = {nm:"", v:0, pct:0, c:"#64748b"};
 let SUCC_TOTAL = 0;
 const barRows = rows => !rows.length ? `<div class="barnone">${BI("التفصيل ده لسه ما اتقريش من قاعدة البيانات","This breakdown has not been read from the database yet")}</div>` : rows.map(r => `<div class="brow" style="--c:${r.c}">
-    <span class="nm"><span class="dotb"></span>${esc(r.nm)}</span><span class="val">${r.v}</span>
+    <span class="nm"><span class="dotb"></span>${esc(r.nmKey ? t(r.nmKey) : r.nm)}</span><span class="val">${r.v}</span>
     <div class="b3scene"><div class="b3floor"></div><div class="bfill" data-w="${r.pct}"><i class="f-sh"></i><i class="f-top"></i><i class="f-side"></i></div></div>
     <span class="pct">${r.pct}%</span>
   </div>`).join("");
