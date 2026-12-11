@@ -19,7 +19,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "122";
+  var BUILD = "123";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -3357,10 +3357,10 @@ async function loadDash(){
   await sbRefreshSession();
   try{
     const [rows, bd] = await Promise.all([
-      sbGet("dash_counts?select=k,v"),
+      sbGet("dash_counts?select=k,v,note"),
       sbGet("dash_breakdown?select=kind,name,n")
     ]);
-    const m = {}; (rows || []).forEach(r => { m[r.k] = r.v; });
+    const m = {}, notes = {}; (rows || []).forEach(r => { m[r.k] = r.v; notes[r.k] = r.note; });
     DASH = { customers:(m.customers == null ? null : m.customers), meters:(m.meters == null ? null : m.meters),
              tickets:(m.tickets == null ? null : m.tickets), compare:(m.field_compare == null ? null : m.field_compare),
              no_email:null, no_email_real:(m.no_usable_email == null ? null : m.no_usable_email),
@@ -3370,7 +3370,7 @@ async function loadDash(){
     SITE.proj = (m.projects == null ? null : m.projects);
     SITE.projMissing = 0;
     DASH.mums_kiosk = (m.kiosks_mums == null ? null : m.kiosks_mums);
-    DASH.kiosk_at = m.kiosks_mums_note || null;
+    DASH.kiosk_at = notes.kiosks_mums || null;
     DASH.customers_with_erp = (m.customers_with_erp == null ? null : m.customers_with_erp);
     const tot = m.meters || 0;
     TYPE_BARS.length = 0; PROJ_BARS.length = 0;
@@ -4318,7 +4318,7 @@ const KPI_TREND = [
 ];
 const PORTAL_STATS = [
   {ic:"meter",    v:null, lbl:["عداد","Meters"],              cap:["تصدير Next","Next export"],              c:"#2563eb"},
-  {ic:"customer", v:null, lbl:["عميل","Customers"],           cap:["تصدير Next","Next export"],   c:"#0d9488"},
+  {ic:"customer", v:null, lbl:["عميل","Customers"],           cap:["تصدير Next، اللي عنده قيمة ERP","Next export, with an ERP value"],   c:"#0d9488"},
   {ic:"shield",   v:null, lbl:["حقول اتقارنت","Fields compared"], cap:["مامز مقابل نكست، بالمتطابق كمان","MUMS vs Next, matches included"], c:"#d97706"},
 ];
 const lblOf = x => Array.isArray(x) ? (lang === "ar" ? x[0] : x[1]) : t(x);
