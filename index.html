@@ -19,7 +19,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "128";
+  var BUILD = "129";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -4341,7 +4341,7 @@ const KPI_TREND = [
 ];
 const PORTAL_STATS = [
   {ic:"meter",    v:null, lbl:["عداد","Meters"],              cap:["تصدير Next","Next export"],              c:"#2563eb"},
-  {ic:"customer", v:null, lbl:["عميل","Customers"],           cap:["تصدير Next، اللي عنده قيمة ERP","Next export, with an ERP value"],   c:"#0d9488"},
+  {ic:"customer", v:null, lbl:["عميل","Customers"],           cap:["تصدير Next","Next export"],   c:"#0d9488"},
 ];
 const lblOf = x => Array.isArray(x) ? (lang === "ar" ? x[0] : x[1]) : t(x);
 /* the three figures he circled, as tiles in the same row as the headline counts */
