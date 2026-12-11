@@ -19,7 +19,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "119";
+  var BUILD = "120";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -2479,7 +2479,18 @@ async function lookupCustomer(nid){
 const isPlaceholderEmail = v => /@test\.com$/i.test(String(v || "").trim());
 const realEmail = v => isPlaceholderEmail(v) ? "" : String(v || "");
 /* the export puts the customer NAME in the erp column: that is not an ERP code */
-const isNameNotCode = v => /[\u0600-\u06FF]/.test(String(v || ""));
+/* A code is digits or Latin alphanumerics with no spaces: MT-001234, 4000123, A11047976.
+   Anything with a space or an Arabic letter is a name, and a name must never be written
+   into a code field or shown as one. */
+const isNameNotCode = v => {
+  const x = String(v === null || v === undefined ? "" : v).trim();
+  if(!x) return false;                                  /* empty is nothing, not a name */
+  if(/[\u0600-\u06FF]/.test(x)) return true;            /* any Arabic letter */
+  if(/\s/.test(x)) return true;                          /* a space: a name */
+  if(!/^[A-Za-z0-9][A-Za-z0-9._\-\/]*$/.test(x)) return true; /* outside a code alphabet */
+  if(x.length > 24) return true;                        /* too long to be a code */
+  return false;
+};
 const emailProvenance = rec => {
   const em = String((rec && rec.email) || "").trim();
   const mu = String((rec && rec.mumsEmail) || "").trim();
@@ -2590,6 +2601,23 @@ const I21e = {
        lkMumsNone:"مامز مفيش عندها سجل عميل بالرقم ده؛ رقم عميل MUMS {id} اللي على سطر نكست جاي من تصدير ERP." }
 };
 Object.keys(I21e).forEach(l => Object.assign(I[l], I21e[l]));
+const I21f = {
+  en:{ navMumsOnly:"MUMS-only customers",
+       mumsOnlyTitle:"Customers in MUMS with no Next record",
+       mumsOnlySub:"Every customer the nightly MUMS sweep holds that the Next export does not, from the same staging table the sweep writes. Open one to see its record.",
+       mumsOnlyCount:"{n} customers are in MUMS and not in Next",
+       mumsOnlyNone:"No customer is in MUMS without a Next record",
+       mumsOnlyOpen:"Open",
+       mumsOnlyFoot:"Read-only. The count and the rows are read from one place, so they cannot disagree." },
+  ar:{ navMumsOnly:"عملاء في مامز بس",
+       mumsOnlyTitle:"عملاء موجودين في مامز ومش موجودين في نكست",
+       mumsOnlySub:"كل عميل سحبه مامز في الليل ومش موجود في تصدير نكست، من نفس الجدول اللي السحب بيكتب فيه. افتح أي واحد تشوف سجله.",
+       mumsOnlyCount:"{n} عميل في مامز ومش في نكست",
+       mumsOnlyNone:"مفيش عميل في مامز من غير سجل في نكست",
+       mumsOnlyOpen:"افتح",
+       mumsOnlyFoot:"قراءة بس. العدد والسطور بيتقروا من مكان واحد، فمش ممكن يختلفوا." }
+};
+Object.keys(I21f).forEach(l => Object.assign(I[l], I21f[l]));
 
 
 
@@ -5353,6 +5381,62 @@ function vLookup(){
     <div class="hintline" style="margin-top:18px">ⓘ ${t("lookupDemo")}</div>
   </div>`;
 }
+/* ---- MUMS-only customers: every customer the nightly MUMS sweep holds that the
+   Next export does not. Read-only. The count and the rows come from one source,
+   the same staging table the sweep writes, so they cannot disagree. ---- */
+let MONLY = { state:"idle", rows:[], err:"" };
+async function loadMumsOnly(){
+  MONLY = { state:"loading", rows:[], err:"" }; render();
+  try{
+    const rows = await sbSend("POST", "rpc/xlabs_mums_only", {});
+    MONLY = { state:"done", rows: Array.isArray(rows) ? rows : [], err:"" };
+  }catch(e){ MONLY = { state:"error", rows:[], err:(e && e.message) || "read failed" }; }
+  render();
+}
+function vMumsOnly(){
+  if(MONLY.state === "idle") setTimeout(loadMumsOnly, 30);
+  const c = MONLY;
+  const head = `<div class="pg-head"><div><h1>${t("mumsOnlyTitle")}</h1><p>${t("mumsOnlySub")}</p></div></div>`;
+  if(c.state === "loading" || c.state === "idle"){
+    return `<div class="card">${head}<div class="lk-skel"><i style="width:40%"></i><i style="width:66%"></i><i style="width:52%"></i></div></div>`;
+  }
+  if(c.state === "error"){
+    return `<div class="card">${head}<div class="publine bad"><b>${esc(c.err)}</b></div></div>`;
+  }
+  const n = c.rows.length;
+  if(!n) return `<div class="card">${head}<div class="publine ok"><b>${t("mumsOnlyNone")}</b></div></div>`;
+  const body = c.rows.map(r => {
+    const erp = String(r.erp_code || "").trim();
+    const erpCell = !erp ? `<i class="nc">${t("notHeld")}</i>`
+      : (isNameNotCode(erp) ? `<i class="nc">${t("erpIsName")}</i>` : `<span class="mono">${esc(erp)}</span>`);
+    const mc = (r.meter_count === null || r.meter_count === undefined) ? `<i class="nc">${t("notHeld")}</i>` : esc(String(r.meter_count));
+    return `<tr>
+      <td class="mono">${esc(String(r.mums_customer_id || ""))}</td>
+      <td class="mono" style="direction:ltr">${esc(r.nid || "")}</td>
+      <td>${esc(r.name || "")}</td>
+      <td>${erpCell}</td>
+      <td class="mono">${mc}</td>
+      <td class="mono">${r.fetched_at ? esc(fmtWhen(r.fetched_at)) : `<i class="nc">${t("notHeld")}</i>`}</td>
+      <td><button type="button" class="btn ghost" data-open-nid="${esc(r.nid || "")}">${t("mumsOnlyOpen")}</button></td>
+    </tr>`;
+  }).join("");
+  return `<div class="card">${head}
+    <div class="publine warn"><b>${T("mumsOnlyCount", {n: n})}</b></div>
+    <table class="tbl"><thead><tr>
+      <th>${t("mumsCustomer")}</th><th>${t("kNid")}</th><th>${t("kName")}</th><th>${t("erpCode")}</th><th>${t("mumsMeters")}</th><th>${t("mumsFetched")}</th><th></th>
+    </tr></thead><tbody>${body}</tbody></table>
+    <div class="hintline" style="margin-top:12px">&#9432; ${t("mumsOnlyFoot")}</div></div>`;
+}
+function bindMumsOnly(){
+  document.querySelectorAll("[data-open-nid]").forEach(b => {
+    b.onclick = () => {
+      const nid = b.getAttribute("data-open-nid") || "";
+      lookup = { nid: nid, state:"loading", rec:null };
+      view = "lookup"; location.hash = "lookup"; freshView = true; render();
+      lookupCustomer(nid).then(rec => { if(lookup.nid !== nid) return; lookup.state = "done"; lookup.rec = rec; render(); });
+    };
+  });
+}
 function bindLookup(){
   const nidEl = $("#lk-nid");
   const go = () => {
@@ -5962,6 +6046,7 @@ function shell(content, fresh){
     ${item("tickets",icon("ticket"),t("navTickets"))}
     ${item("new",icon("plus"),t("navNew"))}
     ${item("lookup",icon("customer"),t("navLookup"))}
+    ${item("mumsonly",icon("customer"),t("navMumsOnly"))}
     ${item("automation",icon("spark"),t("navAutomation"))}
     ${currentUser && currentUser.master ? item("accounts",icon("shield"),t("navAccounts")) : ""}
     ${item("logs",icon("logs"),t("navLogs"))}
@@ -6205,6 +6290,7 @@ function render(){
   if(view === "tickets") content = vTickets();
   else if(view === "new") content = vNew();
   else if(view === "lookup") content = vLookup();
+  else if(view === "mumsonly") content = vMumsOnly();
   else if(view === "update") content = vUpdate();
   else if(view === "logs") content = vLogs();
   else if(view === "accounts" && currentUser && currentUser.master) content = vAccounts();
@@ -6243,6 +6329,7 @@ function render(){
   if(view === "tickets") bindTickets();
   if(view === "new") bindNew();
   if(view === "lookup") bindLookup();
+  if(view === "mumsonly") bindMumsOnly();
   if(view === "update") bindUpdate();
   if(view === "bulk") bindBulk();
   if(view === "retry") bindRetry();
