@@ -19,7 +19,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "124";
+  var BUILD = "125";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -2615,6 +2615,14 @@ const I21f = {
        dashMumsOnlyLbl:"in MUMS, not in Next",
        dashMumsOnlyCap:"customers to look at",
        dashUnspecified:"Unspecified",
+       dashMumsOnlyErr:"could not be read just now, tap to try again",
+       navDiffs:"Differences",
+       diffsTitle:"Where the two systems actually differ",
+       diffsSub:"A field is listed only when both systems hold a value and the values differ. A field one system does not hold is not a difference, and the MUMS SIM default is not treated as a value.",
+       diffsTotal:"{n} fields differ where both systems hold a value",
+       diffsNone:"No field differs where both systems hold a value",
+       diffsRecord:"Record", diffsNext:"Next", diffsMums:"MUMS",
+       diffsNote:"Counted from the two source tables, not from the comparison job's own tally, so it does not carry that tally's absences."
        mumsCodeFieldName:"MUMS holds a customer name in this field, not a code" },
   ar:{ navMumsOnly:"عملاء في مامز بس",
        mumsOnlyTitle:"عملاء موجودين في مامز ومش موجودين في نكست",
@@ -2628,6 +2636,14 @@ const I21f = {
        dashMumsOnlyLbl:"في مامز ومش في نكست",
        dashMumsOnlyCap:"عميل محتاج مراجعة",
        dashUnspecified:"غير محدد",
+       dashMumsOnlyErr:"مقدرناش نقراها دلوقتي، دوس تجرب تاني",
+       navDiffs:"الاختلافات",
+       diffsTitle:"الاختلافات الحقيقية بين النظامين",
+       diffsSub:"الحقل بيتعرض بس لما النظامين عندهم قيمة ومختلفة. الحقل اللي نظام واحد بس عنده مش اختلاف، وقيمة SIM الافتراضية في مامز مش بتتحسب قيمة.",
+       diffsTotal:"{n} حقل مختلف والنظامين عندهم قيمة",
+       diffsNone:"مفيش حقل مختلف والنظامين عندهم قيمة",
+       diffsRecord:"السجل", diffsNext:"نكست", diffsMums:"مامز",
+       diffsNote:"محسوبة من جدولي المصدر، مش من عدّاد المقارنة نفسه، فمش واخدة غياب الحقول معاها."
        mumsCodeFieldName:"مامز خانتها فيها اسم عميل، مش كود" }
 };
 Object.keys(I21f).forEach(l => Object.assign(I[l], I21f[l]));
@@ -4651,10 +4667,11 @@ function vDashboard(){
      both read from xlabs_mums_only, so the two can never disagree */
   if(MONLY.state === "idle") setTimeout(loadMumsOnly, 40);
   const monlyN = MONLY.state === "done" ? MONLY.rows.length : null;
+  const monlyBad = MONLY.state === "error";
   const mumsOnlyCard = `<button type="button" class="kpi tilt rise d1${monlyN === null ? " na" : ""}" id="dash-mumsonly" style="--c:#b45309;text-align:start;cursor:pointer;font:inherit">
-      <div class="kpi-top"><span class="kpi-ic">${icon("customer")}</span><span class="kpi-tr">${monlyN === null ? '<span class="kdelta na">' + BI("بيقرا","reading") + '</span>' : '<span class="kdelta up">' + BI("مباشر","live") + '</span>'}</span></div>
+      <div class="kpi-top"><span class="kpi-ic">${icon("customer")}</span><span class="kpi-tr">${monlyBad ? '<span class="kdelta na">' + BI("غير متاح","unavailable") + '</span>' : (monlyN === null ? '<span class="kdelta na">' + BI("بيقرا","reading") + '</span>' : '<span class="kdelta up">' + BI("مباشر","live") + '</span>')}</span></div>
       <div class="kpi-v">${monlyN === null ? '<span class="kpi-nav">—</span>' : '<span data-count="' + monlyN + '">0</span>'}<em>${t("dashMumsOnlyLbl")}</em></div>
-      <div class="kpi-k">${t("dashMumsOnlyCap")}</div>
+      <div class="kpi-k">${monlyBad ? t("dashMumsOnlyErr") : t("dashMumsOnlyCap")}</div>
     </button>`;
   return `<div class="greet rise"><h1>${t("greet")}، <span class="grad">${cuName()}</span></h1><p>${t("greetSub")}</p></div>
   <div class="kpis">${KPI_EXTRA.concat(PORTAL_STATS).map((p,i) => `
@@ -4702,7 +4719,10 @@ function countUp(el, target, dur){
 }
 function bindDashboard(){
   const mo = document.getElementById("dash-mumsonly");
-  if(mo) mo.onclick = () => { view = "mumsonly"; location.hash = "mumsonly"; render(); };
+  if(mo) mo.onclick = () => {
+    if(MONLY.state === "error"){ loadMumsOnly(); return; }
+    view = "mumsonly"; location.hash = "mumsonly"; render();
+  };
   if(SNAP){
     document.querySelectorAll("[data-count]").forEach(el => el.textContent = (+el.dataset.count).toLocaleString("en-US"));
     document.querySelectorAll(".bfill").forEach(el => el.style.width = el.dataset.w + "%");
@@ -5450,6 +5470,53 @@ function vMumsOnly(){
     </tr></thead><tbody>${body}</tbody></table>
     <div class="hintline" style="margin-top:12px">&#9432; ${t("mumsOnlyFoot")}</div></div>`;
 }
+/* ---- the differences page: only what both systems hold and disagree about ---- */
+let DIFFS = { state:"idle", rows:[], err:"" };
+const DIFF_LBL = { utility_type:["نوع الخدمة","Utility type"], sim:["SIM","SIM"], modem:["المودم","Modem"],
+  unit:["الوحدة/العقار","Unit / property"], erp_code:["كود ERP","ERP code"], name:["الاسم","Name"],
+  email:["الإيميل","Email"], national_id:["الرقم القومي","National ID"], serial:["السيريال","Serial"] };
+const diffLbl = f => { const x = DIFF_LBL[f]; return x ? (lang === "ar" ? x[0] : x[1]) : f; };
+async function loadDiffs(){
+  DIFFS = { state:"loading", rows:[], err:"" }; render();
+  try{
+    const rows = await sbGet("field_diffs?select=kind,field,key,rec_nid,next_v,mums_v&order=field.asc,key.asc&limit=5000");
+    DIFFS = { state:"done", rows: Array.isArray(rows) ? rows : [], err:"" };
+  }catch(e){ DIFFS = { state:"error", rows:[], err:(e && e.message) || "read failed" }; }
+  render();
+}
+function vDiffs(){
+  if(DIFFS.state === "idle") setTimeout(loadDiffs, 30);
+  const c = DIFFS;
+  const head = `<div class="pg-head"><div><h1>${t("diffsTitle")}</h1><p>${t("diffsSub")}</p></div></div>`;
+  if(c.state === "loading" || c.state === "idle"){
+    return `<div class="card">${head}<div class="lk-skel"><i style="width:40%"></i><i style="width:66%"></i><i style="width:52%"></i></div></div>`;
+  }
+  if(c.state === "error") return `<div class="card">${head}<div class="publine bad"><b>${esc(c.err)}</b></div></div>`;
+  if(!c.rows.length) return `<div class="card">${head}<div class="publine ok"><b>${t("diffsNone")}</b></div></div>`;
+  const by = {};
+  c.rows.forEach(r => { (by[r.field] = by[r.field] || []).push(r); });
+  const fields = Object.keys(by).sort((a,b) => by[b].length - by[a].length);
+  const CAP = 200;
+  const blocks = fields.map(f => {
+    const list = by[f], shown = list.slice(0, CAP);
+    return `<div class="keylab" style="margin:18px 0 6px">${esc(diffLbl(f))} · ${list.length}</div>
+      <table class="tbl"><thead><tr>
+        <th>${t("diffsRecord")}</th><th>${t("diffsNext")}</th><th>${t("diffsMums")}</th><th></th>
+      </tr></thead><tbody>
+      ${shown.map(r => `<tr>
+        <td class="mono" style="direction:ltr">${esc(r.key || "")}</td>
+        <td>${esc(r.next_v || "")}</td>
+        <td>${esc(r.mums_v || "")}</td>
+        <td>${r.rec_nid ? `<button type="button" class="btn ghost" data-open-nid="${esc(String(r.rec_nid).trim())}">${t("mumsOnlyOpen")}</button>` : ""}</td>
+      </tr>`).join("")}
+      </tbody></table>${list.length > shown.length ? `<div class="hintline">${shown.length} / ${list.length}</div>` : ""}`;
+  }).join("");
+  return `<div class="card">${head}
+    <div class="publine warn"><b>${T("diffsTotal", {n: c.rows.length})}</b></div>
+    <div class="hintline" style="margin:0 0 10px">${t("diffsNote")}</div>
+    ${blocks}
+  </div>`;
+}
 function bindMumsOnly(){
   document.querySelectorAll("[data-open-nid]").forEach(b => {
     b.onclick = () => {
@@ -6066,6 +6133,7 @@ function shell(content, fresh){
     ${item("new",icon("plus"),t("navNew"))}
     ${item("lookup",icon("customer"),t("navLookup"))}
     ${item("mumsonly",icon("customer"),t("navMumsOnly"))}
+    ${item("diffs",icon("shield"),t("navDiffs"))}
     ${item("automation",icon("spark"),t("navAutomation"))}
     ${currentUser && currentUser.master ? item("accounts",icon("shield"),t("navAccounts")) : ""}
     ${item("logs",icon("logs"),t("navLogs"))}
@@ -6310,6 +6378,7 @@ function render(){
   else if(view === "new") content = vNew();
   else if(view === "lookup") content = vLookup();
   else if(view === "mumsonly") content = vMumsOnly();
+  else if(view === "diffs") content = vDiffs();
   else if(view === "update") content = vUpdate();
   else if(view === "logs") content = vLogs();
   else if(view === "accounts" && currentUser && currentUser.master) content = vAccounts();
@@ -6349,6 +6418,7 @@ function render(){
   if(view === "new") bindNew();
   if(view === "lookup") bindLookup();
   if(view === "mumsonly") bindMumsOnly();
+  if(view === "diffs") bindMumsOnly();
   if(view === "update") bindUpdate();
   if(view === "bulk") bindBulk();
   if(view === "retry") bindRetry();
