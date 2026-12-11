@@ -19,7 +19,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "129";
+  var BUILD = "130";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -2616,6 +2616,16 @@ const I21f = {
        dashMumsOnlyCap:"customers to look at",
        dashUnspecified:"Unspecified",
        dashMumsOnlyErr:"could not be read just now, tap to try again",
+       navNextOnly:"Next-only customers",
+       nextOnlyTitle:"Customers in Next with no MUMS record",
+       nextOnlySub:"Every customer the Next export holds that the MUMS sweep does not, from the same two tables the MUMS-only list reads.",
+       nextOnlyCount:"{n} customers are in Next and not in MUMS",
+       nextOnlyNone:"No customer is in Next without a MUMS record",
+       nextOnlyNote:"The other half of the MUMS-only list: together they are every customer one system holds and the other does not.",
+       nextOnlyFoot:"Read-only. A row with no national ID cannot be opened, because the lookup needs one.",
+       nextCustomer:"Next customer", lastChange:"Last change",
+       dashNextOnlyLbl:"in Next, not in MUMS",
+       dashNextOnlyCap:"customers to look at",
        dashDiffsLbl:"real differences",
        dashDiffsCap:"both systems hold a value, and they differ",
        dashDiffsErr:"could not be read just now, tap to try again",
@@ -2640,6 +2650,16 @@ const I21f = {
        dashMumsOnlyCap:"عميل محتاج مراجعة",
        dashUnspecified:"غير محدد",
        dashMumsOnlyErr:"مقدرناش نقراها دلوقتي، دوس تجرب تاني",
+       navNextOnly:"عملاء في نكست بس",
+       nextOnlyTitle:"عملاء موجودين في نكست ومش موجودين في مامز",
+       nextOnlySub:"كل عميل في تصدير نكست ومش موجود في سحب مامز، من نفس الجدولين اللي بيقرا منهم جدول عملاء مامز.",
+       nextOnlyCount:"{n} عميل في نكست ومش في مامز",
+       nextOnlyNone:"مفيش عميل في نكست من غير سجل في مامز",
+       nextOnlyNote:"النص التاني لنفس السؤال: الاتنين مع بعض هما كل عميل عند نظام ومش عند التاني.",
+       nextOnlyFoot:"قراءة بس. السطر اللي مفيش فيه رقم قومي مش بيتفتح، لأن البحث محتاج رقم.",
+       nextCustomer:"عميل نكست", lastChange:"آخر تغيير",
+       dashNextOnlyLbl:"في نكست ومش في مامز",
+       dashNextOnlyCap:"عميل محتاج مراجعة",
        dashDiffsLbl:"اختلاف حقيقي",
        dashDiffsCap:"النظامين عندهم قيمة ومختلفة",
        dashDiffsErr:"مقدرناش نقراها دلوقتي، دوس تجرب تاني",
@@ -4671,6 +4691,14 @@ function vDashboard(){
      both read from xlabs_mums_only, so the two can never disagree */
   if(MONLY.state === "idle") setTimeout(loadMumsOnly, 40);
   if(DIFFS.state === "idle") setTimeout(loadDiffs, 60);
+  if(NEXTONLY.state === "idle") setTimeout(loadNextOnly, 50);
+  const nextN = NEXTONLY.state === "done" ? NEXTONLY.rows.length : null;
+  const nextBad = NEXTONLY.state === "error";
+  const nextOnlyCard = `<button type="button" class="kpi tilt rise d1${nextN === null ? " na" : ""}" id="dash-nextonly" style="--c:#0d9488;text-align:start;cursor:pointer;font:inherit">
+      <div class="kpi-top"><span class="kpi-ic">${icon("customer")}</span><span class="kpi-tr">${nextBad ? '<span class="kdelta na">' + BI("غير متاح","unavailable") + '</span>' : (nextN === null ? '<span class="kdelta na">' + BI("بيقرا","reading") + '</span>' : '<span class="kdelta up">' + BI("مباشر","live") + '</span>')}</span></div>
+      <div class="kpi-v">${nextN === null ? '<span class="kpi-nav">—</span>' : '<span data-count="' + nextN + '">0</span>'}<em>${t("dashNextOnlyLbl")}</em></div>
+      <div class="kpi-k">${nextBad ? t("dashDiffsErr") : t("dashNextOnlyCap")}</div>
+    </button>`;
   const diffN = DIFFS.state === "done" ? DIFFS.counts.reduce((a,x) => a + (x.n || 0), 0) : null;
   const diffBad = DIFFS.state === "error";
   const diffsCard = `<button type="button" class="kpi tilt rise d1${diffN === null ? " na" : ""}" id="dash-diffs" style="--c:#d97706;text-align:start;cursor:pointer;font:inherit">
@@ -4691,7 +4719,7 @@ function vDashboard(){
       <div class="kpi-top"><span class="kpi-ic">${icon(p.ic)}</span><span class="kpi-tr">${p.v === null ? '<span class="kdelta na">' + BI("غير متاح","unavailable") + '</span>' : '<span class="kdelta up">' + BI("مباشر","live") + '</span>'}</span></div>
       <div class="kpi-v">${p.v === null ? '<span class="kpi-nav">—</span>' : '<span data-count="' + p.v + '">0</span>'}<em>${lblOf(p.lbl)}</em></div>
       <div class="kpi-k">${p.v === null ? (p.reason ? p.reason : BI("تعذر قراءة الرقم دلوقتي","could not be read just now")) : lblOf(p.cap)}</div>
-    </div>`).join("")}${diffsCard}${mumsOnlyCard}
+    </div>`).join("")}${diffsCard}${mumsOnlyCard}${nextOnlyCard}
   </div>
   <div class="tstrip rise d2">${strip.map(x => `<div class="tchip${x.v === "—" ? " na" : ""}" style="--c:${x.c}"><span class="d"></span><b>${x.v}</b>${t(x.k)}</div>`).join("")}</div>
   <div class="card rise d2">
@@ -4734,6 +4762,11 @@ function bindDashboard(){
   if(dc) dc.onclick = () => {
     if(DIFFS.state === "error"){ loadDiffs(); return; }
     view = "diffs"; location.hash = "diffs"; render();
+  };
+  const no = document.getElementById("dash-nextonly");
+  if(no) no.onclick = () => {
+    if(NEXTONLY.state === "error"){ loadNextOnly(); return; }
+    view = "nextonly"; location.hash = "nextonly"; render();
   };
   const mo = document.getElementById("dash-mumsonly");
   if(mo) mo.onclick = () => {
@@ -5542,6 +5575,45 @@ function vDiffs(){
     ${blocks}
   </div>`;
 }
+/* ---- Next-only customers: the other half of the same question ---- */
+let NEXTONLY = { state:"idle", rows:[], err:"" };
+async function loadNextOnly(){
+  NEXTONLY = { state:"loading", rows:[], err:"" }; render();
+  try{
+    const rows = await sbSend("POST", "rpc/xlabs_next_only", {});
+    NEXTONLY = { state:"done", rows: Array.isArray(rows) ? rows : [], err:"" };
+  }catch(e){ NEXTONLY = { state:"error", rows:[], err:(e && e.message) || "read failed" }; }
+  render();
+}
+function vNextOnly(){
+  if(NEXTONLY.state === "idle") setTimeout(loadNextOnly, 30);
+  const c = NEXTONLY;
+  const head = `<div class="pg-head"><div><h1>${t("nextOnlyTitle")}</h1><p>${t("nextOnlySub")}</p></div></div>`;
+  if(c.state === "loading" || c.state === "idle"){
+    return `<div class="card">${head}<div class="lk-skel"><i style="width:40%"></i><i style="width:66%"></i><i style="width:52%"></i></div></div>`;
+  }
+  if(c.state === "error") return `<div class="card">${head}<div class="publine bad"><b>${esc(c.err)}</b></div></div>`;
+  const n = c.rows.length;
+  if(!n) return `<div class="card">${head}<div class="publine ok"><b>${t("nextOnlyNone")}</b></div></div>`;
+  const body = c.rows.map(r => {
+    const nid = String(r.nid || "").trim();
+    return `<tr>
+      <td class="mono">${esc(String(r.next_customer_id || ""))}</td>
+      <td class="mono" style="direction:ltr">${nid ? esc(nid) : `<i class="nc">${t("notHeld")}</i>`}</td>
+      <td>${esc(r.name || "")}</td>
+      <td class="mono">${r.erp_code ? esc(r.erp_code) : `<i class="nc">${t("notHeld")}</i>`}</td>
+      <td class="mono">${r.updated_at ? esc(fmtWhen(r.updated_at)) : `<i class="nc">${t("notHeld")}</i>`}</td>
+      <td>${nid ? `<button type="button" class="btn ghost" data-open-nid="${esc(nid)}">${t("mumsOnlyOpen")}</button>` : ""}</td>
+    </tr>`;
+  }).join("");
+  return `<div class="card">${head}
+    <div class="publine warn"><b>${T("nextOnlyCount", {n: n})}</b></div>
+    <div class="hintline" style="margin:0 0 10px">${t("nextOnlyNote")}</div>
+    <table class="tbl"><thead><tr>
+      <th>${t("nextCustomer")}</th><th>${t("kNid")}</th><th>${t("kName")}</th><th>${t("erpCode")}</th><th>${t("lastChange")}</th><th></th>
+    </tr></thead><tbody>${body}</tbody></table>
+    <div class="hintline" style="margin-top:12px">&#9432; ${t("nextOnlyFoot")}</div></div>`;
+}
 function bindMumsOnly(){
   document.querySelectorAll("[data-open-nid]").forEach(b => {
     b.onclick = () => {
@@ -6158,6 +6230,7 @@ function shell(content, fresh){
     ${item("new",icon("plus"),t("navNew"))}
     ${item("lookup",icon("customer"),t("navLookup"))}
     ${item("mumsonly",icon("customer"),t("navMumsOnly"))}
+    ${item("nextonly",icon("customer"),t("navNextOnly"))}
     ${item("diffs",icon("shield"),t("navDiffs"))}
     ${item("automation",icon("spark"),t("navAutomation"))}
     ${currentUser && currentUser.master ? item("accounts",icon("shield"),t("navAccounts")) : ""}
@@ -6403,6 +6476,7 @@ function render(){
   else if(view === "new") content = vNew();
   else if(view === "lookup") content = vLookup();
   else if(view === "mumsonly") content = vMumsOnly();
+  else if(view === "nextonly") content = vNextOnly();
   else if(view === "diffs") content = vDiffs();
   else if(view === "update") content = vUpdate();
   else if(view === "logs") content = vLogs();
@@ -6443,6 +6517,7 @@ function render(){
   if(view === "new") bindNew();
   if(view === "lookup") bindLookup();
   if(view === "mumsonly") bindMumsOnly();
+  if(view === "nextonly") bindMumsOnly();
   if(view === "diffs") bindMumsOnly();
   if(view === "update") bindUpdate();
   if(view === "bulk") bindBulk();
