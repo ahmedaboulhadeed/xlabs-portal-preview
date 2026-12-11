@@ -19,7 +19,7 @@ html[data-stale="1"] #root{visibility:hidden}.side-up,#toUp,#toUpM{display:none!
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "120";
+  var BUILD = "121";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -2489,6 +2489,7 @@ const isNameNotCode = v => {
   if(/\s/.test(x)) return true;                          /* a space: a name */
   if(!/^[A-Za-z0-9][A-Za-z0-9._\-\/]*$/.test(x)) return true; /* outside a code alphabet */
   if(x.length > 24) return true;                        /* too long to be a code */
+  if(!/[0-9]/.test(x)) return true;                     /* no digit: a word, not a code */
   return false;
 };
 const emailProvenance = rec => {
@@ -2608,14 +2609,24 @@ const I21f = {
        mumsOnlyCount:"{n} customers are in MUMS and not in Next",
        mumsOnlyNone:"No customer is in MUMS without a Next record",
        mumsOnlyOpen:"Open",
-       mumsOnlyFoot:"Read-only. The count and the rows are read from one place, so they cannot disagree." },
+       mumsOnlyFoot:"Read-only. The count and the rows are read from one place, so they cannot disagree.",
+       mumsOnlyErpNote:"MUMS holds a customer name in its ERP code field for almost every customer, so that field is not an ERP code source and is not shown here as one.",
+       mumsCodeField:"MUMS code field",
+       dashMumsOnlyLbl:"in MUMS, not in Next",
+       dashMumsOnlyCap:"customers to look at",
+       mumsCodeFieldName:"MUMS holds a customer name in this field, not a code" },
   ar:{ navMumsOnly:"عملاء في مامز بس",
        mumsOnlyTitle:"عملاء موجودين في مامز ومش موجودين في نكست",
        mumsOnlySub:"كل عميل سحبه مامز في الليل ومش موجود في تصدير نكست، من نفس الجدول اللي السحب بيكتب فيه. افتح أي واحد تشوف سجله.",
        mumsOnlyCount:"{n} عميل في مامز ومش في نكست",
        mumsOnlyNone:"مفيش عميل في مامز من غير سجل في نكست",
        mumsOnlyOpen:"افتح",
-       mumsOnlyFoot:"قراءة بس. العدد والسطور بيتقروا من مكان واحد، فمش ممكن يختلفوا." }
+       mumsOnlyFoot:"قراءة بس. العدد والسطور بيتقروا من مكان واحد، فمش ممكن يختلفوا.",
+       mumsOnlyErpNote:"مامز خانة كود ERP فيها اسم عميل لتقريباً كل العملاء، فالخانة دي مش مصدر كود ERP ومش بتتعرض هنا كإنها كود.",
+       mumsCodeField:"خانة الكود في مامز",
+       dashMumsOnlyLbl:"في مامز ومش في نكست",
+       dashMumsOnlyCap:"عميل محتاج مراجعة",
+       mumsCodeFieldName:"مامز خانتها فيها اسم عميل، مش كود" }
 };
 Object.keys(I21f).forEach(l => Object.assign(I[l], I21f[l]));
 
@@ -4633,13 +4644,22 @@ function vDashboard(){
   const strip = [
     {k:"stNoEmail", v:((DASH && DASH.no_email_real != null) ? DASH.no_email_real : "—"), c:"#7c3aed"}
   ];
+  /* one card, one source: the count on this card and the rows on the MUMS-only page are
+     both read from xlabs_mums_only, so the two can never disagree */
+  if(MONLY.state === "idle") setTimeout(loadMumsOnly, 40);
+  const monlyN = MONLY.state === "done" ? MONLY.rows.length : null;
+  const mumsOnlyCard = `<button type="button" class="kpi tilt rise d1${monlyN === null ? " na" : ""}" id="dash-mumsonly" style="--c:#b45309;text-align:start;cursor:pointer;font:inherit">
+      <div class="kpi-top"><span class="kpi-ic">${icon("customer")}</span><span class="kpi-tr">${monlyN === null ? '<span class="kdelta na">' + BI("بيقرا","reading") + '</span>' : '<span class="kdelta up">' + BI("مباشر","live") + '</span>'}</span></div>
+      <div class="kpi-v">${monlyN === null ? '<span class="kpi-nav">—</span>' : '<span data-count="' + monlyN + '">0</span>'}<em>${t("dashMumsOnlyLbl")}</em></div>
+      <div class="kpi-k">${t("dashMumsOnlyCap")}</div>
+    </button>`;
   return `<div class="greet rise"><h1>${t("greet")}، <span class="grad">${cuName()}</span></h1><p>${t("greetSub")}</p></div>
   <div class="kpis">${KPI_EXTRA.concat(PORTAL_STATS).map((p,i) => `
     <div class="kpi tilt rise d${i+1}${p.v === null ? " na" : ""}" style="--c:${p.c}">
       <div class="kpi-top"><span class="kpi-ic">${icon(p.ic)}</span><span class="kpi-tr">${p.v === null ? '<span class="kdelta na">' + BI("غير متاح","unavailable") + '</span>' : '<span class="kdelta up">' + BI("مباشر","live") + '</span>'}</span></div>
       <div class="kpi-v">${p.v === null ? '<span class="kpi-nav">—</span>' : '<span data-count="' + p.v + '">0</span>'}<em>${lblOf(p.lbl)}</em></div>
       <div class="kpi-k">${p.v === null ? (p.reason ? p.reason : BI("تعذر قراءة الرقم دلوقتي","could not be read just now")) : lblOf(p.cap)}</div>
-    </div>`).join("")}
+    </div>`).join("")}${mumsOnlyCard}
   </div>
   <div class="tstrip rise d2">${strip.map(x => `<div class="tchip${x.v === "—" ? " na" : ""}" style="--c:${x.c}"><span class="d"></span><b>${x.v}</b>${t(x.k)}</div>`).join("")}</div>
   <div class="card rise d2">
@@ -4678,6 +4698,8 @@ function countUp(el, target, dur){
   requestAnimationFrame(step);
 }
 function bindDashboard(){
+  const mo = document.getElementById("dash-mumsonly");
+  if(mo) mo.onclick = () => { view = "mumsonly"; location.hash = "mumsonly"; render(); };
   if(SNAP){
     document.querySelectorAll("[data-count]").forEach(el => el.textContent = (+el.dataset.count).toLocaleString("en-US"));
     document.querySelectorAll(".bfill").forEach(el => el.style.width = el.dataset.w + "%");
@@ -5268,13 +5290,13 @@ function mumsCard(m){
       <div class="lk-cell"><span>${t("mumsCustomer")}</span><b class="mono">${u(m.mums_customer_id)}</b></div>
       <div class="lk-cell"><span>${t("kNid")}</span><b class="mono">${u(m.nid)}</b></div>
       <div class="lk-cell"><span>${t("mumsContact")}</span><b class="mono">${u(m.contact)}</b></div>
-      <div class="lk-cell"><span>${t("erpCode")}</span><b>${isNameNotCode(m.erp_code) ? `<i class="nc">${t("noErpCode")}</i>` : u(m.erp_code)}</b></div>
+      <div class="lk-cell"><span>${t("mumsCodeField")}</span><b>${u(m.erp_code)}</b></div>
       <div class="lk-cell"><span>${t("mumsActive")}</span><b>${m.active_on_portal === true ? "&#10003;" : (m.active_on_portal === false ? "&#8212;" : `<i class="nc">${t("notHeld")}</i>`)}</b></div>
       <div class="lk-cell"><span>${t("lookupEmail")}</span><b>${emailCell()}</b></div>
       <div class="lk-cell"><span>${t("mumsFetched")}</span><b class="mono">${m.fetched_at ? esc(fmtWhen(m.fetched_at)) : `<i class="nc">${t("notHeld")}</i>`}</b></div>
       <div class="lk-cell"><span>${t("mumsMeters")}</span><b>${m.meter_count === null || m.meter_count === undefined ? `<i class="nc">${t("notHeld")}</i>` : esc(String(m.meter_count))}</b></div>
     </div>
-    ${isNameNotCode(m.erp_code) ? `<div class="hintline" style="padding:2px 14px 8px"><i class="nc">${t("erpIsName")}: ${esc(String(m.erp_code).trim())}</i></div>` : ""}
+    ${isNameNotCode(m.erp_code) ? `<div class="hintline" style="padding:2px 14px 8px"><i class="nc">${t("mumsCodeFieldName")}</i></div>` : ""}
     ${shown.length ? `<div class="mumsdet"><table class="mumstbl"><thead><tr>
       <th>${t("kSerial")}</th><th>${t("mReadingAsOf")}</th><th>${t("mType")}</th><th>${t("mStatus")}</th><th>${t("erpCode")}</th><th>${t("mUnit")}</th><th>${t("mWh")}</th><th>${t("mAssigned")}</th></tr></thead><tbody>
       ${shown.map(x => `<tr><td class="mono">${esc(x.serial || "")}</td><td>${readCell(x.captured_at)}</td><td>${u(x.type)}</td><td>${u(x.status)}</td><td class="mono">${u(x.erp_code)}</td><td>${u(x.property_name)}</td><td>${u(x.warehouse)}</td><td>${x.assigned === true ? "&#10003;" : (x.assigned === false ? "&#8212;" : `<i class="nc">${t("notHeld")}</i>`)}</td></tr>`).join("")}
@@ -5406,15 +5428,12 @@ function vMumsOnly(){
   const n = c.rows.length;
   if(!n) return `<div class="card">${head}<div class="publine ok"><b>${t("mumsOnlyNone")}</b></div></div>`;
   const body = c.rows.map(r => {
-    const erp = String(r.erp_code || "").trim();
-    const erpCell = !erp ? `<i class="nc">${t("notHeld")}</i>`
-      : (isNameNotCode(erp) ? `<i class="nc">${t("erpIsName")}</i>` : `<span class="mono">${esc(erp)}</span>`);
     const mc = (r.meter_count === null || r.meter_count === undefined) ? `<i class="nc">${t("notHeld")}</i>` : esc(String(r.meter_count));
     return `<tr>
       <td class="mono">${esc(String(r.mums_customer_id || ""))}</td>
       <td class="mono" style="direction:ltr">${esc(r.nid || "")}</td>
       <td>${esc(r.name || "")}</td>
-      <td>${erpCell}</td>
+      <td><span class="dash">&mdash;</span></td>
       <td class="mono">${mc}</td>
       <td class="mono">${r.fetched_at ? esc(fmtWhen(r.fetched_at)) : `<i class="nc">${t("notHeld")}</i>`}</td>
       <td><button type="button" class="btn ghost" data-open-nid="${esc(r.nid || "")}">${t("mumsOnlyOpen")}</button></td>
@@ -5422,6 +5441,7 @@ function vMumsOnly(){
   }).join("");
   return `<div class="card">${head}
     <div class="publine warn"><b>${T("mumsOnlyCount", {n: n})}</b></div>
+    <div class="hintline" style="margin:0 0 10px">${t("mumsOnlyErpNote")}</div>
     <table class="tbl"><thead><tr>
       <th>${t("mumsCustomer")}</th><th>${t("kNid")}</th><th>${t("kName")}</th><th>${t("erpCode")}</th><th>${t("mumsMeters")}</th><th>${t("mumsFetched")}</th><th></th>
     </tr></thead><tbody>${body}</tbody></table>
@@ -5825,20 +5845,16 @@ async function reconcileCustomer(){
     if(pk === "code") add(left, t("reconErpKeptCode"), pv);
   } else if(pk === "code"){
     add(left, t("reconErpKeptCode"), pv);
-    if((mk === "code" && mv !== pv) || (nk === "code" && nv !== pv)) add(left, t("reconErpBothCodes"), "");
-  } else if(mk === "code" && nk === "code" && mv !== nv){
-    /* the two sources hold different codes: a person has to choose, so nothing is written */
-    add(blockers, t("reconErpDisagree").replace("{a}", mv).replace("{b}", nv), "");
-  } else if(mk === "code" || nk === "code"){
-    const code = mk === "code" ? mv : nv;
-    const src = mk === "code" ? "MUMS" : t("srcErpnext");
-    patch.erp = code;
-    add(changed, t("reconErpCopied").replace("{s}", src) + (pk === "name" ? ", " + t("reconErpReplacedName") : ""), code);
-  } else if(mk === "name" || nk === "name"){
-    /* reported as what the sources hold, not as a failure to fix */
-    add(left, t("reconErpName"), (mk === "name" ? mv : nv));
+    if(nk === "code" && nv !== pv) add(left, t("reconErpBothCodes"), "");
+  } else if(nk === "code"){
+    /* the ERP code comes from the Next export only. MUMS holds a customer name in its
+       code field for 43,200 of 43,433 customers, so a MUMS value is never an ERP code
+       and is never copied into one. */
+    patch.erp = nv;
+    add(changed, t("reconErpCopied").replace("{s}", t("srcErpnext")) + (pk === "name" ? ", " + t("reconErpReplacedName") : ""), nv);
   } else {
-    add(left, t("reconErpName"), "");
+    /* reported as what the sources hold, not as a failure to fix */
+    add(left, t("reconErpName"), (mk === "name" ? mv : (nk === "name" ? nv : "")));
   }
   if(!(c.meters || []).length) add(blockers, t("reconNoMeter"), "");
 
