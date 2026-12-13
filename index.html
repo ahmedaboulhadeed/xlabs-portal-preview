@@ -19,7 +19,7 @@
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "144";
+  var BUILD = "143";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -7322,8 +7322,7 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
       st.landE = 0;
     }
     if (!st.moving){
-      /* the landing branch does not use dev: read the deviation that was just stored */
-      if (st.maxDev < 0.5 && !st.settled){
+      if (dev < 0.5 && !st.settled){
         st.settled = true;
         st.settleFrame = Math.round((clock - st.t0) / (1000 / 30));
       }
