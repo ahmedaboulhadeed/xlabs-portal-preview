@@ -19,7 +19,7 @@
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "135";
+  var BUILD = "136";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -2642,7 +2642,7 @@ const I21f = {
        diffsNote:"Counted from the two source tables, not from the comparison job's own tally, so it does not carry that tally's absences.",
        diffsMore:"first {n} of {m} rows; the rest follow the same pattern",
        diffsFilterAll:"All fields", diffsReason:"Why flagged",
-       diffsReasonName:"different name", diffsReasonScript:"different script",
+       diffsReasonName:"different name", diffsReasonScript:"different script",diffsVNext:"matches the rest of the record in Next",diffsVMums:"matches the rest of the record in MUMS",diffsVScript:"same name in two scripts",diffsVPerson:"the record does not pick a side",diffsVNoId:"no national ID to match on",diffsWit:"{a} witnesses on the Next side, {b} on the MUMS side",diffsDup:"the national ID is also on {n} customer records",diffsVResolved:"{n} settled by the record",diffsVScriptN:"{n} same name in two scripts",diffsVDecide:"{n} need a decision",diffsVNoIdN:"{n} cannot be resolved: no national ID",diffsDecideHead:"{n} rows a person has to settle",diffsDecideNote:"each row carries both names and the witnesses behind them",diffsResolvedHead:"{n} rows the record settles on its own",diffsNoIdHead:"{n} rows with no national ID, so the data cannot speak",diffsNoIdNote:"kept out of the decision list on purpose: there is nothing to match these rows on",
        diffsNameSame:"{n} similar names, identity unverified",
        diffsNameRule:"Rule used here: two names are put together when one contains the other, or the first name matches and the similarity score is at least 0.35, or the score is at least 0.6. Similarity is not identity - co-owners, guardians, estates and relatives can share a name or a spelling. Nothing on this page is merged, copied or published.",
        diffsNameFlag:"{n} share nothing that can be matched",
@@ -2684,7 +2684,7 @@ const I21f = {
        diffsNote:"محسوبة من جدولي المصدر، مش من عدّاد المقارنة نفسه، فمش واخدة غياب الحقول معاها.",
        diffsMore:"أول {n} من {m} صف، والباقي على نفس الشكل",
        diffsFilterAll:"كل الحقول", diffsReason:"السبب",
-       diffsReasonName:"اسم مختلف", diffsReasonScript:"حروف مختلفة",
+       diffsReasonName:"اسم مختلف", diffsReasonScript:"حروف مختلفة",diffsVNext:"مطابق لبقية سجلاته في نكست",diffsVMums:"مطابق لبقية سجلاته في مامز",diffsVScript:"الاسم نفسه بحرفين مختلفين",diffsVPerson:"السجلات مش بتحسم ناحية",diffsVNoId:"مفيش رقم قومي نطابق عليه",diffsWit:"{a} شاهد في نكست، {b} شاهد في مامز",diffsDup:"الرقم القومي موجود على {n} سجلات عملاء",diffsVResolved:"{n} محسومة من السجلات",diffsVScriptN:"{n} اسم واحد بحرفين",diffsVDecide:"{n} محتاجة قرار",diffsVNoIdN:"{n} مش قابلة للحسم: مفيش رقم قومي",diffsDecideHead:"{n} صفوف محتاجة قرار من شخص",diffsDecideNote:"كل صف فيه الاسمين والشهود اللي وراهم",diffsResolvedHead:"{n} صفوف السجلات بتحسمها لوحدها",diffsNoIdHead:"{n} صفوف مفيش لها رقم قومي، فالبيانات مش قادرة تقول حاجة",diffsNoIdNote:"متشالة بره قائمة القرار بقصد: مفيش حاجة نطابقها بيها",
        diffsNameSame:"{n} أسماء متشابهة، الهوية غير مؤكدة",
        diffsNameRule:"القاعدة المستخدمة: الاسمين بيتحطوا مع بعض لما واحد يحتوي التاني، أو الاسم الأول متطابق والتشابه 0.35 أو أكتر، أو التشابه 0.6 أو أكتر. التشابه مش هوية: ممكن يكونوا شركاء في العقار أو وصاية أو ورثه أو قرايب. مفيش أي دمج أو نسخ أو نشر من الصفحة دي.",
        diffsNameFlag:"{n} مفيش بينهم أي تطابق",
@@ -5562,6 +5562,14 @@ async function loadDiffs(){
       sbGet("field_diffs?select=kind,field,key,rec_nid,next_v,mums_v,grp&field=eq." + encodeURIComponent(x.field) + "&order=key.asc&limit=" + PER)
     ));
     const rows = pages.reduce((a, p) => a.concat(Array.isArray(p) ? p : []), []);
+    /* the verdict view decides, per row, whether the record itself settles the name:
+       it is read-only and recomputed on every read, nothing is written anywhere */
+    try{
+      const vr = await sbGet("field_diffs_name_verdict?select=field,key,verdict,n_cust,n_wit_next,n_wit_mums,cross_next,cross_mums&limit=2000");
+      const vmap = {};
+      (Array.isArray(vr) ? vr : []).forEach(v => { vmap[v.field + "|" + v.key] = v; });
+      rows.forEach(r => { const v = vmap[r.field + "|" + r.key]; if (v) r.v = v; });
+    }catch(e){ /* the split simply does not show if the view cannot be read */ }
     DIFFS = { state:"done", rows: rows, counts: list, err:"" };
   }catch(e){ DIFFS = { state:"error", rows:[], counts:[], err:(e && e.message) || "read failed" }; }
   render();
@@ -5585,14 +5593,16 @@ function vDiffs(){
   /* the flagged rows are the ones a person has to settle; they are counted here so the
      page can say how many there are before anyone scrolls */
   const flagged = c.rows.filter(r => r.grp && r.grp !== "same");
-  const rowTbl = (list, withReason) => `<table class="tbl"><thead><tr>
+  const noIdRow = r => !r.rec_nid || String(r.rec_nid).trim() === "" || String(r.rec_nid).trim() === "00000000000000";
+   const vLbl = v => v.verdict === "next" ? t("diffsVNext") : v.verdict === "mums" ? t("diffsVMums") : v.verdict === "script" ? t("diffsVScript") : (noIdRow(v) ? t("diffsVNoId") : t("diffsVPerson"));
+   const rowTbl = (list, withReason) => `<table class="tbl"><thead><tr>
         <th>${t("diffsRecord")}</th><th>${t("diffsNext")}</th><th>${t("diffsMums")}</th>${withReason ? `<th>${t("diffsReason")}</th>` : ""}<th></th>
       </tr></thead><tbody>
       ${list.map(r => `<tr>
         <td class="mono" style="direction:ltr">${esc(r.key || "")}</td>
         <td>${esc(r.next_v || "")}</td>
         <td>${esc(r.mums_v || "")}</td>
-        ${withReason ? `<td>${esc(r.grp === "diff_script" ? t("diffsReasonScript") : t("diffsReasonName"))}</td>` : ""}
+        ${withReason ? `<td>${r.v ? `<b>${esc(vLbl(r.v))}</b><div class="hintline">${esc(T("diffsWit", {a: r.v.n_wit_next, b: r.v.n_wit_mums}))}</div>${(r.v.n_cust || 0) > 1 ? `<div class="hintline" style="color:#b45309">${esc(T("diffsDup", {n: r.v.n_cust}))}</div>` : ""}` : esc(r.grp === "diff_script" ? t("diffsReasonScript") : t("diffsReasonName"))}</td>` : ""}
         <td>${r.rec_nid ? `<button type="button" class="btn ghost" data-open-nid="${esc(String(r.rec_nid).trim())}">${t("mumsOnlyOpen")}</button>` : ""}</td>
       </tr>`).join("")}
       </tbody></table>`;
@@ -5608,21 +5618,37 @@ function vDiffs(){
     if(NAME_FIELDS.indexOf(f) >= 0){
       const same = cap.filter(r => !r.grp || r.grp === "same");
       const flag = cap.filter(r => r.grp && r.grp !== "same");
+      const settled = flag.filter(r => r.v && (r.v.verdict === "next" || r.v.verdict === "mums" || r.v.verdict === "script"));
+      const noIdent = flag.filter(r => settled.indexOf(r) < 0 && noIdRow(r));
+      const decide = flag.filter(r => settled.indexOf(r) < 0 && !noIdRow(r));
       return `<div class="keylab" style="margin:18px 0 6px">${esc(diffLbl(f))} · ${nAll}</div>
         <div class="hintline" style="margin:0 0 4px">${T("diffsNameSame", {n: same.length})}</div>
         <div class="hintline" style="margin:0 0 6px">${t("diffsNameRule")}</div>
         ${rowTbl(same, false)}
         ${flag.length ? `<div class="publine bad" style="margin-top:14px"><b>${T("diffsNameFlag", {n: flag.length})}</b></div>
-        <div class="hintline" style="margin:0 0 6px">${t("diffsNameFlagNote")}</div>
-        ${rowTbl(flag, true)}` : ""}
+        <div class="hintline" style="margin:0 0 6px">${t("diffsNameFlagNote")}</div>` : ""}
+        ${decide.length ? `<div class="keylab" style="margin:12px 0 4px">${T("diffsDecideHead", {n: decide.length})}</div>
+        <div class="hintline" style="margin:0 0 6px">${t("diffsDecideNote")}</div>
+        ${rowTbl(decide, true)}` : ""}
+        ${settled.length ? `<div class="keylab" style="margin:12px 0 4px">${T("diffsResolvedHead", {n: settled.length})}</div>
+        ${rowTbl(settled, true)}` : ""}
+        ${noIdent.length ? `<div class="publine warn" style="margin:12px 0 4px"><b>${T("diffsNoIdHead", {n: noIdent.length})}</b></div>
+        <div class="hintline" style="margin:0 0 6px">${t("diffsNoIdNote")}</div>
+        ${rowTbl(noIdent, true)}` : ""}
         ${more}`;
     }
     return `<div class="keylab" style="margin:18px 0 6px">${esc(diffLbl(f))} · ${nAll}</div>${rowTbl(cap, false)}${more}`;
   }).join("");
+  const vAll = c.rows.filter(r => r.v);
+  const vRes = vAll.filter(r => r.v.verdict === "next" || r.v.verdict === "mums").length;
+  const vScr = vAll.filter(r => r.v.verdict === "script").length;
+  const vDec = vAll.filter(r => r.v.verdict === "person" && !noIdRow(r)).length;
+  const vNoId = vAll.filter(r => r.v.verdict === "person" && noIdRow(r)).length;
   return `<div class="card">${head}
     <div class="publine warn"><b>${T("diffsTotal", {n: total})}</b></div>
     <div class="hintline" style="margin:0 0 10px">${t("diffsNote")}</div>
     ${flagged.length ? `<div class="publine bad"><b>${T("diffsFlagTop", {n: flagged.length})}</b></div>` : ""}
+    ${vAll.length ? `<div class="publine ok"><b>${T("diffsVResolved", {n: vRes})} · ${T("diffsVScriptN", {n: vScr})} · ${T("diffsVDecide", {n: vDec})} · ${T("diffsVNoIdN", {n: vNoId})}</b></div>` : ""}
     ${chips}
     ${blocks}
   </div>`;
