@@ -6,7 +6,7 @@
 <meta http-equiv="cache-control" content="no-store, no-cache, must-revalidate">
 <meta http-equiv="pragma" content="no-cache">
 <style>/* a cached copy must not paint old numbers: it shows the gate until the build matches */
-#toUp,#toUpM{display:none!important}.side-up{display:none!important}.auth.active .side-up{display:block!important}
+.side-up{display:none!important}.auth.active .side-up{display:block!important}
 .mumsdet{margin:12px 0 4px;overflow-x:auto}
 .mumstbl{width:100%;border-collapse:collapse;font-size:11.5px}
 .mumstbl th{text-align:start;font-size:10px;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line)}
@@ -19,7 +19,7 @@
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "141";
+  var BUILD = "142";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
