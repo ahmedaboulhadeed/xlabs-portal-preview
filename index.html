@@ -19,7 +19,7 @@
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "136";
+  var BUILD = "137";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -2647,7 +2647,7 @@ const I21f = {
        diffsNameRule:"Rule used here: two names are put together when one contains the other, or the first name matches and the similarity score is at least 0.35, or the score is at least 0.6. Similarity is not identity - co-owners, guardians, estates and relatives can share a name or a spelling. Nothing on this page is merged, copied or published.",
        diffsNameFlag:"{n} share nothing that can be matched",
        diffsNameFlagNote:"A person has to decide which record is right. Nothing on this page is merged, copied or published.",
-       diffsFlagTop:"{n} name rows need a decision",
+       diffsFlagTop:"{n} name rows the rule flagged, split below by what the record can settle",
        mumsCodeFieldName:"MUMS holds a customer name in this field, not a code" },
   ar:{ navMumsOnly:"عملاء في مامز بس",
        mumsOnlyTitle:"عملاء موجودين في مامز ومش موجودين في نكست",
@@ -2689,7 +2689,7 @@ const I21f = {
        diffsNameRule:"القاعدة المستخدمة: الاسمين بيتحطوا مع بعض لما واحد يحتوي التاني، أو الاسم الأول متطابق والتشابه 0.35 أو أكتر، أو التشابه 0.6 أو أكتر. التشابه مش هوية: ممكن يكونوا شركاء في العقار أو وصاية أو ورثه أو قرايب. مفيش أي دمج أو نسخ أو نشر من الصفحة دي.",
        diffsNameFlag:"{n} مفيش بينهم أي تطابق",
        diffsNameFlagNote:"محتاجة حد يقرر السجل الصح. مفيش أي دمج أو نسخ أو نشر من الصفحة دي.",
-       diffsFlagTop:"{n} صف اسم محتاج قرار",
+       diffsFlagTop:"{n} صف أسماء علّمت عليهم القاعدة، ومقسومين تحت حسب اللي السجلات تقدر تحسمه",
        mumsCodeFieldName:"مامز خانتها فيها اسم عميل، مش كود" }
 };
 Object.keys(I21f).forEach(l => Object.assign(I[l], I21f[l]));
