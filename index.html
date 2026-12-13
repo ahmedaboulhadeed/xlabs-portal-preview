@@ -19,7 +19,7 @@
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "142";
+  var BUILD = "143";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -7015,19 +7015,29 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
 @media (prefers-reduced-motion: reduce){.lq-panel{display:none}}
 </style>
 <script id="lq-motion">
-/* Liquid panel for the sign-in card - fifth attempt.
-   The boundary is NOT a drawn curve. It is a one-dimensional chain of nodes down the
-   card's height, each a damped spring, stepped at a fixed 120Hz:
+/* Liquid panel for the sign-in card - seventh attempt (build 143).
+   Same motion as the sixth: a one-dimensional chain of nodes down the card's height,
+   each a damped spring, stepped at a fixed 120Hz:
 
      laplacian = left + right - 2 * node.x
      force     = forcing - 70 * node.x + 210 * laplacian
      node.v   += (force - 10.5 * node.v) * dt
      node.x   += node.v * dt
 
-   Two chains: the leading edge and the trailing edge of the blue mass. The mass is
-   everything between them, clipped to the card's corner radius, with a bright rim.
-   At rest both chains are flat on the card's own blue panel edge and the canvas draws
-   the panel's exact rectangle, so the resting card is the live card. */
+   Two chains: the leading edge and the trailing edge of the blue mass.
+
+   What changed in this build is only how it is painted and how often:
+   - geometry, corner radius, device pixel ratio, element references and the panel
+     gradient are read ONCE when a crossing starts, never inside the frame loop, so
+     the loop does no style reads and forces no layout;
+   - the canvas is painted once per animation frame, after however many 120Hz physics
+     steps that frame needs, instead of once per physics step;
+   - the canvas is sized for the real device pixel ratio (up to 3), so a HiDPI screen
+     gets a full resolution surface instead of one drawn at half and scaled;
+   - corners are true circular arcs at the card's own radius and at the app's own
+     170px inner radius, and the mass carries the panel's own gradient angle and its
+     1px top highlight, so the painted surface and the real panel are the same thing;
+   - the rim is stroked in four alpha/width buckets instead of one stroke per segment. */
 (function(){
   if (window.__lqLogin) return; window.__lqLogin = true;
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -7036,19 +7046,36 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
   var DUR = 2600;             /* one crossing, ms */
   var HZ = 120, DT = 1 / HZ, DTMS = 1000 / HZ;
   var STIFF = 70, COUPLE = 210, DAMP = 10.5;
+  var RIN = 170;              /* the app's own inner-corner radius on the panel clip */
+  var LAND = 0.34;            /* the last third of the crossing carries no ripple at all */
+  var LIGHT = [[0,'#1b4bd8'],[0.42,'#1d4ed8'],[1,'#123a9e']];
+  var DARK  = [[0,'#1e50e0'],[0.46,'#1b46c8'],[1,'#0f2f8c']];
 
   var cv, ctx, card, st = null, raf = 0, lastStep = 0, clock = 0;
 
-  function grad(g, w, h){
-    var dark = document.documentElement.dataset.theme === 'dark';
-    var gr = g.createLinearGradient(w * 0.62, 0, w * 0.28, h);
-    if (dark){ gr.addColorStop(0,'#1e50e0'); gr.addColorStop(.46,'#1b46c8'); gr.addColorStop(1,'#0f2f8c'); }
-    else { gr.addColorStop(0,'#1b4bd8'); gr.addColorStop(.42,'#1d4ed8'); gr.addColorStop(1,'#123a9e'); }
-    return gr;
-  }
+  /* everything read from the DOM, read once per crossing */
+  var G = { w:0, h:0, rad:24, dpr:1, dark:false, grad:null, gradKey:'',
+            ov:null, sideIn:null, sideUp:null, outLabel:null, inLabel:null, pinned:false };
+
   function rtl(){ return document.documentElement.dir === 'rtl'; }
   function ease(t){ return t < 0.5 ? 8*t*t*t*t : 1 - 8*Math.pow(1 - t, 4); }
   function clamp(v,a,b){ return v < a ? a : v > b ? b : v; }
+
+  /* the app's panel gradient, at the app's own angle and stops: 158deg in the light
+     theme, 158deg with the dark stops in the dark theme */
+  function panelGrad(w, h){
+    var key = Math.round(w) + 'x' + Math.round(h) + (G.dark ? 'd' : 'l');
+    if (G.grad && G.gradKey === key) return G.grad;
+    var stops = G.dark ? DARK : LIGHT;
+    var t = 158 * Math.PI / 180;
+    var dx = Math.sin(t), dy = -Math.cos(t);
+    var L = Math.abs(w * dx) + Math.abs(h * dy);
+    var cx = w / 2, cy = h / 2;
+    var gr = ctx.createLinearGradient(cx - dx*L/2, cy - dy*L/2, cx + dx*L/2, cy + dy*L/2);
+    for (var i = 0; i < stops.length; i++) gr.addColorStop(stops[i][0], stops[i][1]);
+    G.grad = gr; G.gradKey = key;
+    return gr;
+  }
 
   /* resting edges of the blue panel, in card-width fractions, per state */
   function restEdges(active){
@@ -7066,30 +7093,33 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
   }
 
   /* The canvas does not exist while the card is at rest. It is created when a
-     transition starts and destroyed when the surface settles, so at rest there is
-     nothing of ours on the card to paint it wrong. */
+     transition starts and destroyed when the surface settles. */
   function ensureCanvas(){
     if (!card) return false;
     if (!cv || cv.parentNode !== card){
       cv = document.createElement('canvas');
       cv.className = 'lq-panel';
       card.appendChild(cv);
-      ctx = cv.getContext('2d');
+      ctx = cv.getContext('2d', { alpha: true, desynchronized: true });
       window.__lqBuilds = (window.__lqBuilds || 0) + 1;
     }
     return true;
   }
   function destroyCanvas(){
     if (cv && cv.parentNode) cv.parentNode.removeChild(cv);
-    cv = null; ctx = null;
+    cv = null; ctx = null; G.grad = null; G.gradKey = '';
+  }
+  function clearInline(){
+    if (!card) return;
+    var all = card.querySelectorAll('.form-side, .overlay, .ov-panel');
+    for (var j = 0; j < all.length; j++) all[j].removeAttribute('style');
+    G.pinned = false;
+    CACHE.inClip = CACHE.upClip = CACHE.outOp = CACHE.inOp = CACHE.outTx = CACHE.inTx = null;
   }
   function handBack(){
     if (cv) cv.style.opacity = '0';
     if (card) card.classList.remove('lq-live');
-    if (card){
-      var all = card.querySelectorAll('.form-side, .overlay, .ov-panel');
-      for (var j = 0; j < all.length; j++) all[j].removeAttribute('style');
-    }
+    clearInline();
     destroyCanvas();
   }
 
@@ -7100,24 +7130,50 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
     st = {
       p: act ? 1 : 0, from: act ? 1 : 0, to: act ? 1 : 0, t0: 0,
       w: 0, h: 0, moving: false, everMoved: false, settled: true,
-      lead: chain(0), trail: chain(0), speed: 0, settleFrame: null, maxDev: 0,
+      lead: chain(0), trail: chain(0), speed: 0, settleFrame: null, maxDev: 0, landSnap: null,
       steps: 0, settleT: 0
     };
     if (!card.__lqClassMO){
       card.__lqClassMO = new MutationObserver(onClass);
       card.__lqClassMO.observe(card, { attributes: true, attributeFilter: ['class'] });
     }
+    measure();
     fit();
     resetChains();
   }
 
+  /* every DOM read the animation needs, done once, here */
+  function measure(){
+    if (!card || !st) return;
+    var cs = getComputedStyle(card);
+    var bw = parseFloat(cs.borderTopWidth) || 0;
+    var rad = parseFloat(cs.borderTopLeftRadius) || 24;
+    /* the canvas sits in the card's padding box, which is the box the app's own panel
+       fills: draw in the canvas's coordinates, not the card's, or the painted panel is
+       a border-width out of step with the real one on every edge */
+    if (cv){
+      var vr = cv.getBoundingClientRect();
+      st.w = vr.width; st.h = vr.height;
+      G.rad = Math.max(0, rad - bw);
+    } else {
+      var r = card.getBoundingClientRect();
+      st.w = r.width; st.h = r.height;
+      G.rad = rad;
+    }
+    G.dpr = Math.min(window.devicePixelRatio || 1, 3);
+    G.dark = document.documentElement.dataset.theme === 'dark';
+    G.ov = card.querySelector('.overlay');
+    G.sideIn = card.querySelector('.side-in');
+    G.sideUp = card.querySelector('.side-up');
+    G.outLabel = card.querySelector('.ov-right');
+    G.inLabel = card.querySelector('.ov-left');
+    G.grad = null; G.gradKey = '';
+  }
+
   function fit(){
     if (!card || !st) return;
-    var r = card.getBoundingClientRect();
-    st.w = r.width; st.h = r.height;
     if (!cv) return;                       /* no canvas at rest: nothing to size */
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    var w = Math.round(st.w * G.dpr), h = Math.round(st.h * G.dpr);
     if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
   }
 
@@ -7126,8 +7182,6 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
     var act = card && card.classList.contains('active');
     var e = restEdges(act);
     var w = st.w || 1;
-    /* lead is the edge the mass advances from, trail is the edge it leaves behind.
-       At rest they coincide with the panel's two edges. */
     for (var i = 0; i < N; i++){
       st.lead[i].x = e.L * w; st.lead[i].v = 0;
       st.trail[i].x = e.R * w; st.trail[i].v = 0;
@@ -7143,10 +7197,14 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
        start a crossing, which is what kept the canvas painting a card at rest. */
     if (st.moving ? (want === st.to) : (want === st.p && want === st.to)) return;
     if (!ensureCanvas()) return;
+    measure();
     fit();
+    /* a crossing that starts from rest starts with the chains exactly on the panel's
+       own edges at the width we just measured */
+    if (st.settled) resetChains();
     st.from = st.p; st.to = want; st.t0 = clock;
     st.moving = true; st.everMoved = true; st.settled = false;
-    st.settleFrame = null; st.settleT = 0;
+    st.settleFrame = null; st.settleT = 0; st.landSnap = null;
     card.classList.add('lq-live');
     if (cv) cv.style.opacity = '1';
     wake();
@@ -7154,7 +7212,7 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
 
   /* the edges of the mass at progress p, in px, before the physics */
   function targets(p, w){
-    var A = restEdges(false), B = restEdges(true);   /* login rest, signup rest */
+    var A = restEdges(false), B = restEdges(true);
     /* a band that travels across, both edges on the card at all times. It widens as it
        crosses and narrows again, so the most it covers is about 88 per cent. */
     var cA = (A.L + A.R) / 2, cB = (B.L + B.R) / 2;
@@ -7164,10 +7222,26 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
     return { L: (c - h) * w, R: (c + h) * w, c: c * w, h: h * w };
   }
 
-  /* The app's blue panel is not a rectangle: its inner edge is straight in the middle
-     and curves away over 170px at the top and bottom. The chains must land on that
-     shape, or handing the card back at the end is a visible jump. */
-
+  /* The resting panel's two edges, node by node. The outer edge is the card's own
+     edge; the inner edge is the app's 170px rounded corner, not a straight line. The
+     chains have to land on that exact outline, or the hand back from our surface to
+     the real panel is a jump and a double edge. */
+  function restProfile(active, w, h){
+    var e = restEdges(active);
+    var innerIsL = (e.L > 0);          /* the mass sits against the edge that is not 0/1 */
+    var R = Math.min(RIN, h / 2);
+    var L = [], Rr = [], i;
+    for (i = 0; i < N; i++){
+      var y = (i / (N - 1)) * h;
+      var cut = 0;
+      if (y < R) cut = R - Math.sqrt(Math.max(0, R*R - (R - y)*(R - y)));
+      else if (y > h - R) cut = R - Math.sqrt(Math.max(0, R*R - (y - (h - R))*(y - (h - R))));
+      var xl = e.L * w, xr = e.R * w;
+      if (innerIsL) xl = xl + cut; else xr = xr - cut;
+      L.push(xl); Rr.push(xr);
+    }
+    return { L: L, R: Rr };
+  }
 
   function ripple(phase, amp, i, k1, k2, mix){
     var u = i / (N - 1);
@@ -7191,6 +7265,7 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
     }
   }
 
+  /* physics only: no painting here, so a slow frame cannot multiply the paint cost */
   function step(dtms){
     clock += dtms; st.steps = (st.steps || 0) + 1;
     if (st.moving){
@@ -7202,42 +7277,88 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
     } else st.speed = 0;
     var t = targets(st.p, st.w);
     var dec = st.settleT ? Math.max(0, 1 - (clock - st.settleT) / 480) : 1;
-    var amp = (4 + 15 * Math.min(1, st.speed * 2.2)) * dec;
-    var ph = clock / 150;
-    var tL = [], tR = [], j;
-    for (j = 0; j < N; j++){ tL.push(t.L); tR.push(t.R); }
-    relax(st.lead, tL, amp, ph, 2.2, 5.3, 0.45);
-    /* the trailing edge carries a longer, deeper wave: that is the curl */
-    relax(st.trail, tR, amp * 1.15, ph + 1.9, 1.3, 3.2, 0.55);
-    /* live deviation from the target line, drives the rim and the settle test */
-    var dev = 0;
-    for (j = 0; j < N; j++){
-      dev = Math.max(dev, Math.abs(st.lead[j].x - tL[j]), Math.abs(st.trail[j].x - tR[j]));
+    /* the last stretch of the crossing converges on the panel's real outline: the
+       ripple is switched off there, and the chains are mixed straight onto that
+       outline by a monotone ease, so nothing can ring at the end */
+    var land = st.moving ? clamp(((clock - st.t0) / DUR - (1 - LAND)) / LAND, 0, 1) : 1;
+    var prof = restProfile(st.to === 1, st.w, st.h);
+    var j;
+    if (land > 0){
+      /* THE ARRIVAL. One plain eased interpolation from the shape the surface had when
+         the landing began onto the panel's exact outline. No spring runs here, so it
+         cannot overshoot, cannot ring, and cannot shrink twice: the approach is
+         monotone by construction and the last frame is the panel itself. */
+      if (!st.landSnap){
+        st.landSnap = { L: [], R: [] };
+        for (j = 0; j < N; j++){ st.landSnap.L.push(st.lead[j].x); st.landSnap.R.push(st.trail[j].x); }
+      }
+      var e = land * land * (3 - 2 * land);
+      for (j = 0; j < N; j++){
+        st.lead[j].x  = st.landSnap.L[j] * (1 - e) + prof.L[j] * e;
+        st.lead[j].v  = 0;
+        st.trail[j].x = st.landSnap.R[j] * (1 - e) + prof.R[j] * e;
+        st.trail[j].v = 0;
+      }
+      var dev2 = 0;
+      for (j = 0; j < N; j++){
+        dev2 = Math.max(dev2, Math.abs(st.lead[j].x - prof.L[j]), Math.abs(st.trail[j].x - prof.R[j]));
+      }
+      st.maxDev = dev2;
+      st.landE = e;
+    } else {
+      var amp = (4 + 15 * Math.min(1, st.speed * 2.2)) * dec;
+      var ph = clock / 150;
+      var tL = [], tR = [];
+      for (j = 0; j < N; j++){ tL.push(t.L); tR.push(t.R); }
+      relax(st.lead, tL, amp, ph, 1.15, 2.4, 0.30);
+      /* the trailing edge carries a longer, deeper wave: that is the curl */
+      relax(st.trail, tR, amp * 1.15, ph + 1.9, 0.90, 1.85, 0.40);
+      /* live deviation from the target line, drives the rim and the settle test */
+      var dev = 0;
+      for (j = 0; j < N; j++){
+        dev = Math.max(dev, Math.abs(st.lead[j].x - tL[j]), Math.abs(st.trail[j].x - tR[j]));
+      }
+      st.maxDev = dev;
+      st.landE = 0;
     }
-    st.maxDev = dev;
-    /* settled? */
     if (!st.moving){
-      var md = dev;
-      if (md < 0.5 && !st.settled){
+      if (dev < 0.5 && !st.settled){
         st.settled = true;
         st.settleFrame = Math.round((clock - st.t0) / (1000 / 30));
       }
     }
-    draw();
   }
 
+  /* the card's own outline, as true circular arcs at the radius CSS actually uses */
+  function cardPath(w, h, r){
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(r, 0);
+    ctx.lineTo(w - r, 0);
+    ctx.arcTo(w, 0, w, r, r);
+    ctx.lineTo(w, h - r);
+    ctx.arcTo(w, h, w - r, h, r);
+    ctx.lineTo(r, h);
+    ctx.arcTo(0, h, 0, h - r, r);
+    ctx.lineTo(0, r);
+    ctx.arcTo(0, 0, r, 0, r);
+    ctx.closePath();
+  }
+
+  /* the app's panel: straight in the middle, a 170px arc top and bottom, exactly the
+     shape its own clip-path draws */
   function panelPath(w, h, side, active){
     var f = rtl() ? -1 : 1;
     var inner = side;
     var outerX = (f > 0 ? (active ? 0 : 1) : (active ? 1 : 0)) * w;
     var dir = Math.sign(outerX / w - inner) || 1;
-    var R = Math.max(16, Math.min(170, h * 0.42, Math.abs(outerX - inner * w) * 0.46));
+    var R = Math.max(16, Math.min(RIN, h / 2));
     var x = inner * w;
     ctx.beginPath();
     ctx.moveTo(x + dir * R, 0);
-    ctx.quadraticCurveTo(x, 0, x, R);
+    ctx.arcTo(x, 0, x, R, R);
     ctx.lineTo(x, h - R);
-    ctx.quadraticCurveTo(x, h, x + dir * R, h);
+    ctx.arcTo(x, h, x + dir * R, h, R);
     ctx.lineTo(outerX, h);
     ctx.lineTo(outerX, 0);
     ctx.closePath();
@@ -7258,45 +7379,32 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
     ctx.closePath();
   }
 
-  function strokeCurve(pts){
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-    ctx.stroke();
-  }
-
   function draw(){
     if (!st || !st.w || !cv || !ctx) return;
-    var w = st.w, h = st.h, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var w = st.w, h = st.h;
+    ctx.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     var active = card.classList.contains('active');
-    var g = grad(ctx, w, h);
-    var t = targets(st.p, st.w);
 
     /* at rest the canvas does not exist: hand the card back and stop */
     if (!st.moving && st.settled){
-      ctx.clearRect(0, 0, w, h);
       handBack();
       return;
     }
+    var g = panelGrad(w, h);
+
     /* landed but still settling: paint the app's panel exactly, so the hand back
        from our surface to the real one is invisible */
     if (!st.moving && (st.p === 0 || st.p === 1)){
-      var rad0 = parseFloat(getComputedStyle(card).borderTopLeftRadius) || 24;
       ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(rad0, 0);
-      ctx.lineTo(w - rad0, 0); ctx.quadraticCurveTo(w, 0, w, rad0);
-      ctx.lineTo(w, h - rad0); ctx.quadraticCurveTo(w, h, w - rad0, h);
-      ctx.lineTo(rad0, h); ctx.quadraticCurveTo(0, h, 0, h - rad0);
-      ctx.lineTo(0, rad0); ctx.quadraticCurveTo(0, 0, rad0, 0);
-      ctx.closePath();
+      cardPath(w, h, G.rad);
       ctx.clip();
       panelPath(w, h, 0.5, st.p === 1);
       ctx.clip();
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(255,255,255,.22)';
+      ctx.fillRect(0, 0, w, 1);
       ctx.restore();
       gateContent(active, st.p);
       return;
@@ -7306,30 +7414,30 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
 
     var Lp = curve(st.lead, w, h), Rp = curve(st.trail, w, h);
     ctx.save();
-    /* clip to the card's corner radius so the mass is a window, not a rectangle */
-    var rad = parseFloat(getComputedStyle(card).borderTopLeftRadius) || 24;
-    ctx.beginPath();
-    ctx.moveTo(rad, 0);
-    ctx.lineTo(w - rad, 0); ctx.quadraticCurveTo(w, 0, w, rad);
-    ctx.lineTo(w, h - rad); ctx.quadraticCurveTo(w, h, w - rad, h);
-    ctx.lineTo(rad, h); ctx.quadraticCurveTo(0, h, 0, h - rad);
-    ctx.lineTo(0, rad); ctx.quadraticCurveTo(0, 0, rad, 0);
-    ctx.closePath();
+    cardPath(w, h, G.rad);
     ctx.clip();
 
     ctx.fillStyle = g;
     pathMass(Lp, Rp, h);
     ctx.fill();
+
     /* internal depth: a soft pool of light where the mass is thickest, and a darker
        falloff along the trailing edge, so the fill is not flat */
     var mlead = Lp[Math.floor(N / 2)][0], mtrail = Rp[Math.floor(N / 2)][0];
-    var pool = ctx.createRadialGradient((mlead + mtrail) / 2, h * 0.46, 10, (mlead + mtrail) / 2, h * 0.5, Math.max(120, Math.abs(mtrail - mlead) * 0.85));
-    pool.addColorStop(0, 'rgba(255,255,255,0.10)');
-    pool.addColorStop(0.55, 'rgba(255,255,255,0.03)');
-    pool.addColorStop(1, 'rgba(6,20,70,0.16)');
-    ctx.fillStyle = pool;
-    pathMass(Lp, Rp, h);
-    ctx.fill();
+    var fade = 1 - (st.landE || 0);
+    if (fade > 0.01){
+      var pool = ctx.createRadialGradient((mlead + mtrail) / 2, h * 0.46, 10, (mlead + mtrail) / 2, h * 0.5, Math.max(120, Math.abs(mtrail - mlead) * 0.85));
+      pool.addColorStop(0, 'rgba(255,255,255,' + (0.10 * fade).toFixed(3) + ')');
+      pool.addColorStop(0.55, 'rgba(255,255,255,' + (0.03 * fade).toFixed(3) + ')');
+      pool.addColorStop(1, 'rgba(6,20,70,' + (0.16 * fade).toFixed(3) + ')');
+      ctx.fillStyle = pool;
+      pathMass(Lp, Rp, h);
+      ctx.fill();
+    }
+
+    /* the panel's own 1px top highlight, carried with the mass */
+    ctx.fillStyle = 'rgba(255,255,255,.22)';
+    ctx.fillRect(Math.min(Lp[0][0], Rp[0][0]), 0, Math.abs(Rp[0][0] - Lp[0][0]), 1);
 
     /* beads detaching in the gap behind the trailing edge, only while it travels */
     if (st.speed > 0.05){
@@ -7361,22 +7469,33 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
       ctx.fill();
       ctx.globalAlpha = 1;
     }
-    /* bright rim along the boundary, only while the surface is alive */
+    /* bright rim along the boundary, only while the surface is alive. Four buckets of
+       alpha and width instead of a stroke per segment: the same edge, a quarter of the
+       draw calls. */
     var rim = Math.min(1, (st.maxDev || 0) / 3);
     if (rim > 0.04){
       ctx.save();
       ctx.lineCap = 'round';
       var rimSeg = function(pts){
-        var maxS = 1;
-        for (var q = 1; q < pts.length; q++) maxS = Math.max(maxS, Math.abs(pts[q][0] - pts[q - 1][0]));
-        for (var q2 = 1; q2 < pts.length; q2++){
-          var stretch = Math.abs(pts[q2][0] - pts[q2 - 1][0]) / maxS;
-          var a = (0.20 + 0.72 * stretch) * rim;
-          ctx.lineWidth = 1.0 + 1.5 * stretch;
-          ctx.strokeStyle = 'rgba(255,255,255,' + a.toFixed(3) + ')';
+        var maxS = 1, q;
+        for (q = 1; q < pts.length; q++) maxS = Math.max(maxS, Math.abs(pts[q][0] - pts[q - 1][0]));
+        var buckets = [[], [], [], []];
+        for (q = 1; q < pts.length; q++){
+          var stretch = Math.abs(pts[q][0] - pts[q - 1][0]) / maxS;
+          var bi2 = Math.min(3, Math.floor(stretch * 4));
+          buckets[bi2].push(q);
+        }
+        for (var b = 0; b < 4; b++){
+          if (!buckets[b].length) continue;
+          var sMid = (b + 0.5) / 4;
+          ctx.lineWidth = 1.0 + 1.5 * sMid;
+          ctx.strokeStyle = 'rgba(255,255,255,' + ((0.20 + 0.72 * sMid) * rim).toFixed(3) + ')';
           ctx.beginPath();
-          ctx.moveTo(pts[q2 - 1][0], pts[q2 - 1][1]);
-          ctx.lineTo(pts[q2][0], pts[q2][1]);
+          for (var k = 0; k < buckets[b].length; k++){
+            var q2 = buckets[b][k];
+            ctx.moveTo(pts[q2 - 1][0], pts[q2 - 1][1]);
+            ctx.lineTo(pts[q2][0], pts[q2][1]);
+          }
           ctx.stroke();
         }
       };
@@ -7393,48 +7512,61 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
      outgoing card is visible only in the part the mass has not reached yet; the
      white form of the incoming card only in the part the mass has already left
      behind. Nothing changes under a region the liquid has not touched. */
-  function pin(el, leftFrac){
-    if (!el) return;
-    el.style.position = 'absolute';
-    el.style.top = '0';
-    el.style.height = '100%';
-    el.style.width = '50%';
-    el.style.left = (leftFrac * 100) + '%';
-    el.style.right = 'auto';
-    el.style.insetInlineStart = 'auto';
-    el.style.transition = 'none';
-    el.style.transform = 'none';
-    el.style.opacity = '1';
-    el.style.display = 'block';
+  function pinAll(r, w){
+    var half = w / 2;
+    var pin = function(el, leftFrac){
+      if (!el) return;
+      el.style.position = 'absolute';
+      el.style.top = '0';
+      el.style.height = '100%';
+      el.style.width = '50%';
+      el.style.left = (leftFrac * 100) + '%';
+      el.style.right = 'auto';
+      el.style.insetInlineStart = 'auto';
+      el.style.transition = 'none';
+      el.style.transform = 'none';
+      el.style.opacity = '1';
+      el.style.display = 'block';
+    };
+    pin(G.sideIn, r ? 0.5 : 0);
+    pin(G.sideUp, r ? 0 : 0.5);
+    if (G.ov){
+      G.ov.style.transition = 'none';
+      G.ov.style.transform = 'none';
+      G.ov.style.width = '100%';
+      G.ov.style.position = 'absolute';
+      G.ov.style.inset = '0';
+    }
+    if (G.outLabel){ G.outLabel.style.transition = 'none'; }
+    if (G.inLabel){ G.inLabel.style.transition = 'none'; }
+    G.pinned = true;
+    return half;
   }
-  function clipTo(el, a, b){
-    if (!el) return;
-    var cr = card.getBoundingClientRect(), r = el.getBoundingClientRect();
-    var x0 = r.left - cr.left, x1 = r.right - cr.left, w = x1 - x0;
-    if (w < 1){ el.style.clipPath = 'inset(0 0 0 100%)'; return; }
+
+  /* clip a pinned half-card element to [a,b] in card coordinates, from geometry we
+     already hold: no rect reads, so nothing forces layout inside the frame */
+  var CACHE = { inClip:null, upClip:null, outOp:null, inOp:null, outTx:null, inTx:null };
+  function clipStr(a, b, x0, x1){
+    var w = x1 - x0;
+    if (w < 1) return 'inset(0 0 0 100%)';
     var li = Math.max(0, a - x0), ri = Math.max(0, x1 - b);
-    if (li + ri >= w - 0.5){ el.style.clipPath = 'inset(0 0 0 100%)'; return; }
-    el.style.clipPath = 'inset(0px ' + ri.toFixed(1) + 'px 0px ' + li.toFixed(1) + 'px)';
+    if (li + ri >= w - 0.5) return 'inset(0 0 0 100%)';
+    return 'inset(0px ' + ri.toFixed(1) + 'px 0px ' + li.toFixed(1) + 'px)';
+  }
+  /* a style write per frame costs a style recalculation even when the value is the
+     same, so only write what actually moved */
+  function write(el, prop, val, key){
+    if (!el || CACHE[key] === val) return;
+    CACHE[key] = val;
+    el.style[prop] = val;
   }
 
   function gateContent(active, p){
-    var rest = st && !st.moving && st.settled;
-    if (rest){
-      var all = card.querySelectorAll('.form-side, .overlay, .ov-panel');
-      for (var j = 0; j < all.length; j++) all[j].removeAttribute('style');
-      return;
-    }
-    var r = rtl(), w = st.w;
-    var ov = card.querySelector('.overlay');
-    if (ov){
-      ov.style.transition = 'none'; ov.style.transform = 'none';
-      ov.style.width = '100%'; ov.style.position = 'absolute'; ov.style.inset = '0';
-    }
-    /* the two white halves, pinned to where each card keeps them */
-    var loginForm = card.querySelector('.side-in');
-    var signForm  = card.querySelector('.side-up');
-    pin(loginForm, r ? 0.5 : 0);      /* the login card's white half */
-    pin(signForm,  r ? 0 : 0.5);      /* the sign-up card's white half */
+    if (!st) return;
+    if (!st.moving && st.settled){ clearInline(); return; }
+    var r = rtl(), w = st.w, half = w / 2;
+    if (!G.pinned) pinAll(r, w);
+    var loginForm = G.sideIn, signForm = G.sideUp;
 
     var mid = Math.floor(N / 2);
     var Lx = st.lead[mid].x, Rx = st.trail[mid].x;
@@ -7442,32 +7574,30 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
     var leadX  = dir < 0 ? Lx : Rx;   /* the edge that advances into new card */
     var trailX = dir < 0 ? Rx : Lx;   /* the edge that leaves card behind */
 
+    var inX0 = r ? half : 0, upX0 = r ? 0 : half;
     /* outgoing form: only the part the mass has not reached */
-    clipTo(loginForm, dir < 0 ? 0 : leadX, dir < 0 ? leadX : w);
+    write(loginForm, 'clipPath', clipStr(dir < 0 ? inX0 : leadX, dir < 0 ? leadX : inX0 + half, inX0, inX0 + half), 'inClip');
     /* incoming form: only the part the mass has already left */
-    clipTo(signForm,  dir < 0 ? trailX : 0, dir < 0 ? w : trailX);
+    write(signForm, 'clipPath', clipStr(dir < 0 ? trailX : upX0, dir < 0 ? upX0 + half : trailX, upX0, upX0 + half), 'upClip');
 
     /* labels sit on the blue; each one is decided by where the surface is over it */
     var A = restEdges(false), B = restEdges(true);
     var cOut = ((A.L + A.R) / 2) * w, cIn = ((B.L + B.R) / 2) * w;
     var outOn = dir < 0 ? (trailX > cOut) : (trailX < cOut);
     var inOn  = dir < 0 ? (leadX < cIn) : (leadX > cIn);
-    var outLabel = card.querySelector('.ov-right');   /* hello - on the outgoing card */
-    var inLabel  = card.querySelector('.ov-left');    /* welcome back - on the incoming card */
-    if (outLabel){ outLabel.style.transition = 'none'; outLabel.style.opacity = outOn ? '1' : '0'; }
-    if (inLabel){ inLabel.style.transition = 'none'; inLabel.style.opacity = (!outOn && inOn) ? '1' : '0'; }
+    write(G.outLabel, 'opacity', outOn ? '1' : '0', 'outOp');
+    write(G.inLabel,  'opacity', (!outOn && inOn) ? '1' : '0', 'inOp');
 
     /* the label rides with the band */
     var bandC = (Lx + Rx) / 2;
-    var shift = function(el, restCentre){
+    var shift = function(el, restCentre, key){
       if (!el) return;
       var rc = restCentre * w;
       var dx = Math.max(-0.34 * w, Math.min(0.34 * w, (bandC - rc) * 0.55));
-      el.style.transition = 'none';
-      el.style.transform = 'translateX(' + dx.toFixed(1) + 'px)';
+      write(el, 'transform', 'translateX(' + dx.toFixed(1) + 'px)', key);
     };
-    shift(outLabel, (A.L + A.R) / 2);
-    shift(inLabel, (B.L + B.R) / 2);
+    shift(G.outLabel, (A.L + A.R) / 2, 'outTx');
+    shift(G.inLabel, (B.L + B.R) / 2, 'inTx');
   }
 
   function tick(now){
@@ -7476,6 +7606,7 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
     var dt = Math.min(48, now - lastStep); lastStep = now;
     var n = Math.max(1, Math.round(dt / DTMS));
     for (var i = 0; i < n; i++) step(DTMS);
+    draw();                       /* one paint per frame, however many physics steps */
     if (st.moving || !st.settled) raf = requestAnimationFrame(tick);
   }
   function wake(){ if (!raf){ lastStep = performance.now(); raf = requestAnimationFrame(tick); } }
@@ -7483,7 +7614,7 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
   window.__lqLoginSeek = function(ms){
     if (!st) build();
     if (!st) return null;
-    if (!cv) ensureCanvas();
+    if (!cv){ ensureCanvas(); measure(); fit(); }
     if (ms < lastStep){ lastStep = ms; clock = ms; }
     while (lastStep + DTMS <= ms){ lastStep += DTMS; step(DTMS); }
     if (ms > lastStep){ step(ms - lastStep); lastStep = ms; }
@@ -7501,14 +7632,14 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
     var mid = Math.floor(N / 2);
     return { p: st.p, from: st.from, to: st.to, clock: clock, t0: st.t0, steps: st.steps || 0, moving: st.moving,
       settled: st.settled, maxDev: st.maxDev, settleFrame: st.settleFrame,
-      leadMid: st.lead[mid].x, trailMid: st.trail[mid].x, w: st.w, h: st.h };
+      leadMid: st.lead[mid].x, trailMid: st.trail[mid].x, w: st.w, h: st.h, dpr: G.dpr };
   };
-  window.__lqRepaint = function(){ if (!st) build(); if (!st || !cv) return 0; fit(); draw(); return 1; };
+  window.__lqRepaint = function(){ if (!st) build(); if (!st || !cv) return 0; measure(); fit(); draw(); return 1; };
 
   var mo = new MutationObserver(function(){
     var c2 = document.getElementById('authCard');
     if (!c2) return;
-    if (st && cv && cv.parentNode === c2){ fit(); draw(); return; }
+    if (st && cv && cv.parentNode === c2){ measure(); fit(); draw(); return; }
     build();
   });
   mo.observe(document.body, { childList: true, subtree: true });
