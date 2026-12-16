@@ -19,7 +19,7 @@
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "182";
+  var BUILD = "183";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -8225,7 +8225,7 @@ window.seedDemoData = seedDemoData;
       });
     }
     var bar = document.querySelector(".topbar") || document.querySelector(".nav") || document.querySelector(".sidebar");
-    if(bar && !bar.querySelector(".demo-chip.in-app") && !document.getElementById("authCard")){
+    if(bar && !bar.querySelector(".demo-chip.in-app") && !document.getElementById("authCard") && window.__demoSession){
       var c = document.createElement("span");
       c.className = "demo-chip in-app";
       c.textContent = ar() ? "نسخة تجريبية" : "Demo build";
