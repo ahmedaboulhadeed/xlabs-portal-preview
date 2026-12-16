@@ -19,7 +19,7 @@
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "179";
+  var BUILD = "180";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -2089,7 +2089,7 @@ const I = {
     hRetry:"إعادة شحن تلقائية: {x}/{y} شحنة نجحت", hSync:"فحص مزامنة: اتفتحت تيكت جديدة", hAssign:"توزيع تلقائي: {x} تيكت اتوزعت على الفريق", tNothing:"مفيش حاجة محتاجة تشغيل دلوقتي",
     resetDemo:"استعادة حسابات العرض الافتراضية", resetDone:"تمت الاستعادة ✓",
     navSettings:"الإعدادات", setTitle:"الإعدادات", setSub:"غيّر كلمة المرور بتاعت حسابك من هنا.", setCur:"كلمة المرور الحالية", setNew:"كلمة المرور الجديدة", setConfirm:"تأكيد كلمة المرور الجديدة", setBtn:"حفظ كلمة المرور", setSaved:"اتغيّرت كلمة المرور. استخدمها في الدخول الجاي.", setErrCur:"كلمة المرور الحالية غلط", setErrMatch:"التأكيد مش مطابق للجديدة", setErrShort:"الجديدة لازم 4 حروف على الأقل", setNoAcc:"تغيير كلمة المرور متاح لحسابات العرض المسجلة فقط.",
-    needSignIn:"سجّل الدخول لعرض هذه البيانات.", navMenu:"القائمة", navProfile:"الملف الشخصي", pfTitle:"الملف الشخصي", pfSub:"بيانات حسابك وصورتك في مكان واحد.", pfPhoto:"صورة الحساب", pfUp:"ارفع صورة", pfRm:"شيل الصورة", pfPhotoHint:"صورة مربعة أفضل حاجة. بتتحفظ على الجهاز بس.", pfPhotoBig:"الصورة كبيرة أوي، جرّب صورة أصغر.", pfInfo:"بيانات الحساب", pfName:"الاسم", pfUser:"اسم المستخدم", pfEmail:"البريد الإلكتروني", pfPhone:"رقم الموبايل", pfRole:"الدور", pfPass:"كلمة المرور", pfPassHint:"تقدر تغيّرها في أي وقت من هنا.", pfEdit:"تعديل", pfSave:"حفظ", pfCancel:"إلغاء", pfSaved:"اتحفظ", pfErrEmail:"اكتب إيميل صح، مثال: \u2066name@xlabs.com.eg\u2069", pfErrPhone:"اكتب رقم موبايل صح، مثال: \u2066+20 100 123 4567\u2069", pfEditHint:"تقدر تعدّل الإيميل والموبايل في أي وقت.", setAllTitle:"كل بيانات الحساب", setAllSub:"بياناتك كلها مع كلمة المرور في صفحة واحدة.",
+    loginBadCreds:"البريد أو كلمة المرور غير صحيحة.", needSignIn:"سجّل الدخول لعرض هذه البيانات.", navMenu:"القائمة", navProfile:"الملف الشخصي", pfTitle:"الملف الشخصي", pfSub:"بيانات حسابك وصورتك في مكان واحد.", pfPhoto:"صورة الحساب", pfUp:"ارفع صورة", pfRm:"شيل الصورة", pfPhotoHint:"صورة مربعة أفضل حاجة. بتتحفظ على الجهاز بس.", pfPhotoBig:"الصورة كبيرة أوي، جرّب صورة أصغر.", pfInfo:"بيانات الحساب", pfName:"الاسم", pfUser:"اسم المستخدم", pfEmail:"البريد الإلكتروني", pfPhone:"رقم الموبايل", pfRole:"الدور", pfPass:"كلمة المرور", pfPassHint:"تقدر تغيّرها في أي وقت من هنا.", pfEdit:"تعديل", pfSave:"حفظ", pfCancel:"إلغاء", pfSaved:"اتحفظ", pfErrEmail:"اكتب إيميل صح، مثال: \u2066name@xlabs.com.eg\u2069", pfErrPhone:"اكتب رقم موبايل صح، مثال: \u2066+20 100 123 4567\u2069", pfEditHint:"تقدر تعدّل الإيميل والموبايل في أي وقت.", setAllTitle:"كل بيانات الحساب", setAllSub:"بياناتك كلها مع كلمة المرور في صفحة واحدة.",
     navAccounts:"إدارة الحسابات", accTitle:"إدارة الحسابات", accSub:"الماستر أدمن فقط يقدر يشوف ويعدّل حسابات العرض.",
     splashTag:"بوابة الدعم الفني", errUserReq:"اكتب اسم المستخدم", errPassReq:"اكتب كلمة المرور", vfyOk:"تم التحقق", vfyBad:"لم يتم التحقق", f1:"العدادات والقراءات", f2:"العملاء", f3:"المشاريع", f4:"التذاكر والدعم", f5:"الحسابات والمحاسبة", errReqField:"الحقل ده مطلوب", errReqType:"اختر نوع المشكلة", errReqSearch:"اكتب رقم العداد أو رقم العميل الأول", ssoBtn:"الدخول الموحد (SSO)", ssoNote:"الدخول الموحد لسه مش متوصل. استخدم اسم المستخدم وكلمة المرور بتوع البورتال دلوقتي.",helpT:"محتاج مساعدة؟",helpD:"تواصل مع دعم إكس لابس",helpCall:"اتصل بينا",helpMail:"ابعت إيميل", orLbl:"أو", obKick:"أهلاً بيك في X LABS", obSkip:"تخطي", obNext:"التالي", obStart:"يلا نبدأ", obT1:"كل العدادات في مكان واحد", obD1:"ابحث بأي عداد بالرقم أو باسم العميل وشوف تاريخه كامل في مكان واحد.", obT2:"تذاكر ماشية مع الشغل", obD2:"افتح تذكرة، اربط المشكلة والعداد، وتابعها لحد ما تتقفل.", obT3:"محاسبات بتوصل فعلاً", obD3:"ابعت المحاسبة للعداد وتابعها وهي بتتحول من معلقة لمؤكدة في السجل.",
     err404T:"واضح إنك تايه في الفضاء!", err404D:"الصفحة دي مش موجودة، أو الموقع بيتحدّث دلوقتي. ارجع للوحة التحكم وحاول تاني.", errHome:"العودة للوحة التحكم",
@@ -2167,7 +2167,7 @@ const I = {
     hRetry:"Auto-retry: {x}/{y} charges succeeded", hSync:"Sync check: new ticket created", hAssign:"Auto-assign: {x} tickets assigned to the team", tNothing:"Nothing needs running right now",
     resetDemo:"Reset demo accounts", resetDone:"Reset done ✓",
     navSettings:"Settings", setTitle:"Settings", setSub:"Change your account password here.", setCur:"Current password", setNew:"New password", setConfirm:"Confirm new password", setBtn:"Save password", setSaved:"Password changed. Use it on your next sign-in.", setErrCur:"Current password is wrong", setErrMatch:"Confirmation does not match", setErrShort:"New password must be at least 4 characters", setNoAcc:"Password change is available for the registered demo accounts only.",
-    needSignIn:"Sign in to see this data.", navMenu:"Menu", navProfile:"Profile", pfTitle:"Profile", pfSub:"Your account details and photo in one place.", pfPhoto:"Account photo", pfUp:"Upload photo", pfRm:"Remove photo", pfPhotoHint:"A square photo works best. It is saved on this device only.", pfPhotoBig:"That image is too large. Try a smaller one.", pfInfo:"Account details", pfName:"Name", pfUser:"Username", pfEmail:"Email", pfPhone:"Mobile number", pfRole:"Role", pfPass:"Password", pfPassHint:"You can change it any time from here.", pfEdit:"Edit", pfSave:"Save", pfCancel:"Cancel", pfSaved:"Saved", pfErrEmail:"Enter a valid email, e.g. name@xlabs.com.eg", pfErrPhone:"Enter a valid mobile number, e.g. +20 100 123 4567", pfEditHint:"You can change your email and mobile any time.", setAllTitle:"Whole account", setAllSub:"All of your account details plus the password, in one page.",
+    loginBadCreds:"Wrong email or password.", needSignIn:"Sign in to see this data.", navMenu:"Menu", navProfile:"Profile", pfTitle:"Profile", pfSub:"Your account details and photo in one place.", pfPhoto:"Account photo", pfUp:"Upload photo", pfRm:"Remove photo", pfPhotoHint:"A square photo works best. It is saved on this device only.", pfPhotoBig:"That image is too large. Try a smaller one.", pfInfo:"Account details", pfName:"Name", pfUser:"Username", pfEmail:"Email", pfPhone:"Mobile number", pfRole:"Role", pfPass:"Password", pfPassHint:"You can change it any time from here.", pfEdit:"Edit", pfSave:"Save", pfCancel:"Cancel", pfSaved:"Saved", pfErrEmail:"Enter a valid email, e.g. name@xlabs.com.eg", pfErrPhone:"Enter a valid mobile number, e.g. +20 100 123 4567", pfEditHint:"You can change your email and mobile any time.", setAllTitle:"Whole account", setAllSub:"All of your account details plus the password, in one page.",
     navAccounts:"Accounts", accTitle:"Accounts", accSub:"Only the master admin can view and edit the demo accounts.",
     splashTag:"Support Portal", errUserReq:"Enter your username", errPassReq:"Enter your password", errReqField:"This field is required", errReqType:"Pick an issue type", errReqSearch:"Type a meter serial or customer ID first", ssoBtn:"Single Sign-On (SSO)", ssoNote:"SSO is not connected yet. Use your portal username and password for now.",helpT:"Need help?",helpD:"Contact xLabs support",helpCall:"Call us",helpMail:"Email us", orLbl:"or", f1:"Meters & readings", f2:"Customers", f3:"Projects", f4:"Tickets & support", f5:"Accounts & billing", vfyOk:"VERIFIED", vfyBad:"NOT VERIFIED", obKick:"WELCOME TO X LABS", obSkip:"Skip", obNext:"Next", obStart:"Start working", obT1:"Every meter in one view", obD1:"Search any meter by serial, meter ID or customer and see its full history in one place.", obT2:"Tickets that follow the work", obD2:"Open a ticket, attach the issue and the meter, then track it until it is closed.", obT3:"Charges that land", obD3:"Push a charge to the meter and watch it move from pending to confirmed in the log.",
     err404T:"Looks like you are lost in space!", err404D:"This page does not exist, or the site is being updated right now. Head back to the dashboard and try again.", errHome:"Back to dashboard",
@@ -4128,10 +4128,12 @@ function bindLogin(){
         vfx.className = "vfx"; $("#authCard").classList.remove("vfying");
         btn.classList.remove("loading"); btn.disabled = false;
         setFerr("lg-u", ""); setFerr("lg-p", "");
+        /* one message for both cases: on a public page a stranger must not learn whether an
+           account exists. The specific reason stays in the console for us. */
         const known = ACCOUNTS.some(a => a.u === u || (a.email || "").toLowerCase() === u);
-        const target = known ? "lg-p" : "lg-u";
-        setFerr(target, known ? t("loginWrongPass") : t("loginNoUser"));
-        const f = $("#" + target).closest(".field");
+        console.warn("sign-in failed:", known ? "known handle, wrong password" : "no such handle");
+        setFerr("lg-p", t("loginBadCreds"));
+        const f = $("#lg-p").closest(".field");
         f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake");
       });
     };
@@ -4796,6 +4798,7 @@ function vDashboard(){
       <button class="btn ghost sm" id="dash-ops" type="button">${t("openOps")} ←</button>
     </div>
     <p class="sec-sub">${window.__demoData ? BI("أرقام تجريبية للعرض","Sample figures for this demo") : BI("أرقام محدَّثة من قاعدة البيانات","Counts updated from the database")}</p>
+      ${!window.__demoData && DASH && DASH.customers === null ? `<button class="btn ghost" type="button" onclick="loadDash()" style="margin-top:8px">↻ ${t("retryBtn")}</button>` : ""}
     <div class="charges">
       <div class="panel tilt"><h3>${icon("meter","pn")} ${BI("حسب نوع الخدمة","By utility type")}</h3><div class="sub">${BI("عدادات حسب نوع الخدمة","Meters by utility type")}</div>${barRows(TYPE_BARS)}</div>
       <div class="panel tilt"><h3>${icon("project","pn")} ${BI("حسب المشروع","By project")}</h3><div class="sub">${BI("عدادات حسب المشروع","Meters by project")}</div>${barRows(PROJ_BARS)}</div>
@@ -4899,7 +4902,8 @@ function vCodes(){
     return `<div class="card">${head}<div class="lk-skel"><i style="width:40%"></i><i style="width:66%"></i><i style="width:52%"></i></div></div>`;
   }
   if(c.state === "error"){
-    return `<div class="card">${head}<div class="publine bad"><b>${esc(c.err)}</b></div></div>`;
+    return `<div class="card">${head}<div class="publine bad"><b>${esc(c.err)}</b></div>
+      <div style="margin-top:12px"><button class="btn" type="button" onclick="loadCodes()">↻ ${t("retryBtn")}</button></div></div>`;
   }
   if(!n) return `<div class="card">${head}<div class="publine ok"><b>${t("codesNone")}</b></div></div>`;
   /* split by what each row actually is, never flattened into one "difference" */
@@ -5570,7 +5574,8 @@ function vMumsOnly(){
     return `<div class="card">${head}<div class="lk-skel"><i style="width:40%"></i><i style="width:66%"></i><i style="width:52%"></i></div></div>`;
   }
   if(c.state === "error"){
-    return `<div class="card">${head}<div class="publine bad"><b>${esc(c.err)}</b></div></div>`;
+    return `<div class="card">${head}<div class="publine bad"><b>${esc(c.err)}</b></div>
+      <div style="margin-top:12px"><button class="btn" type="button" onclick="loadMumsOnly()">↻ ${t("retryBtn")}</button></div></div>`;
   }
   const n = c.rows.length;
   if(!n) return `<div class="card">${head}<div class="publine ok"><b>${t("mumsOnlyNone")}</b></div></div>`;
@@ -5636,7 +5641,8 @@ function vDiffs(){
   if(c.state === "loading" || c.state === "idle"){
     return `<div class="card">${head}<div class="lk-skel"><i style="width:40%"></i><i style="width:66%"></i><i style="width:52%"></i></div></div>`;
   }
-  if(c.state === "error") return `<div class="card">${head}<div class="publine bad"><b>${esc(c.err)}</b></div></div>`;
+  if(c.state === "error") return `<div class="card">${head}<div class="publine bad"><b>${esc(c.err)}</b></div>
+    <div style="margin-top:12px"><button class="btn" type="button" onclick="loadDiffs()">↻ ${t("retryBtn")}</button></div></div>`;
   if(!c.rows.length) return `<div class="card">${head}<div class="publine ok"><b>${t("diffsNone")}</b></div></div>`;
   const by = {};
   c.rows.forEach(r => { (by[r.field] = by[r.field] || []).push(r); });
@@ -5726,7 +5732,8 @@ function vNextOnly(){
   if(c.state === "loading" || c.state === "idle"){
     return `<div class="card">${head}<div class="lk-skel"><i style="width:40%"></i><i style="width:66%"></i><i style="width:52%"></i></div></div>`;
   }
-  if(c.state === "error") return `<div class="card">${head}<div class="publine bad"><b>${esc(c.err)}</b></div></div>`;
+  if(c.state === "error") return `<div class="card">${head}<div class="publine bad"><b>${esc(c.err)}</b></div>
+    <div style="margin-top:12px"><button class="btn" type="button" onclick="loadNextOnly()">↻ ${t("retryBtn")}</button></div></div>`;
   const n = c.rows.length;
   if(!n) return `<div class="card">${head}<div class="publine ok"><b>${t("nextOnlyNone")}</b></div></div>`;
   const body = c.rows.map(r => {
