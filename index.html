@@ -19,7 +19,7 @@
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "185";
+  var BUILD = "186";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -3467,10 +3467,15 @@ async function loadDashBars(){
 }
 async function loadFreshness(){
   if(!sbTok()) return;
-  try{
-    const rows = await sbGet("meters?select=last_seen&last_seen=not.is.null&order=last_seen.desc&limit=1");
-    if(Array.isArray(rows) && rows.length) DATA_AT = rows[0].last_seen || null;
-  }catch(e){ console.warn("freshness read failed", e && e.message); }
+  /* one transient failure used to leave every tile without a date: try again before
+     deciding there is nothing to say */
+  for(let i = 0; i < 3 && !DATA_AT; i++){
+    try{
+      const rows = await sbGet("meters?select=last_seen&last_seen=not.is.null&order=last_seen.desc&limit=1");
+      if(Array.isArray(rows) && rows.length) DATA_AT = rows[0].last_seen || null;
+    }catch(e){ console.warn("freshness read failed", e && e.message); }
+    if(!DATA_AT) await new Promise(r => setTimeout(r, 900 + i * 900));
+  }
   try{
     const k = await sbGet("meters?select=nid&kiosk=not.is.null&limit=1");
     KIOSK_REPORTED = Array.isArray(k) && k.length > 0;
