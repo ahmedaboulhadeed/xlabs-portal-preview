@@ -19,7 +19,7 @@
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "183";
+  var BUILD = "184";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -3389,6 +3389,10 @@ const DASH_PROJECTS_ALL = ["Gardenia Station FM - 40020","Gardenia Water Network
    distinct values, and the SQL endpoint we hold is read-only so no aggregate function
    can be created; this figure is the source aggregate over the same export. */
 let PROPERTIES_DISTINCT = null;
+/* when the source last wrote the rows these tiles summarise, and whether the export
+   carries a kiosk value at all. Both are read, never assumed. */
+let DATA_AT = null, KIOSK_REPORTED = null;
+const STALE_H = 24;
 let SITE = { kiosk: null, prop: null, proj: null, projMeters: null, perProj: {}, started: false };
 /* the project and kiosk counts are the slow ones; keep the last answer for twenty
    minutes so a reload paints real numbers instead of waiting on a dozen queries */
@@ -3460,6 +3464,18 @@ async function loadDashBars(){
   }
   if(DASH) DASH.bars = true;
   try { render(); } catch(e) { console.warn("chart refresh", e && e.message); }
+}
+async function loadFreshness(){
+  if(!sbTok()) return;
+  try{
+    const rows = await sbGet("meters?select=last_seen&last_seen=not.is.null&order=last_seen.desc&limit=1");
+    if(Array.isArray(rows) && rows.length) DATA_AT = rows[0].last_seen || null;
+  }catch(e){ console.warn("freshness read failed", e && e.message); }
+  try{
+    const k = await sbGet("meters?select=nid&kiosk=not.is.null&limit=1");
+    KIOSK_REPORTED = Array.isArray(k) && k.length > 0;
+  }catch(e){ KIOSK_REPORTED = null; }
+  try{ render(); }catch(e){}
 }
 async function loadDash(){
   /* the live aggregates take longer than the API statement timeout (the twelve project
@@ -3590,6 +3606,7 @@ async function bootFromDb(){
     ]);
     CUSTOMERS = {};
     loadDash().catch(e => console.warn("dashboard counts unavailable", e && e.message));
+    loadFreshness();
     ACCOUNTS = u.map(mapUser);
     /* the session is keyed by username, so a reload keeps the same person signed in */
     if(loggedIn && currentUser && currentUser.u){
@@ -4462,10 +4479,13 @@ const PORTAL_STATS = [
 const lblOf = x => Array.isArray(x) ? (lang === "ar" ? x[0] : x[1]) : t(x);
 /* the three figures he circled, as tiles in the same row as the headline counts */
 const KPI_EXTRA = [
-  {ic:"grid",     get v(){ return SITE.kiosk; },  lbl:["كشك","Kiosks"],
-   /* no kiosk count is pulled from MUMS by anything, so the card carries the export's
-      count only rather than a hand-entered MUMS figure under a live badge */
-   get cap(){ return ["تصدير Next","Next export"]; }, c:"#7c3aed"},
+  {ic:"grid",     get v(){ return KIOSK_REPORTED === false ? null : SITE.kiosk; },  lbl:["كشك","Kiosks"],
+   /* the Next export does not carry a kiosk field at all, so this is a dash with the reason
+      rather than a zero that reads like a real count */
+   get cap(){ return ["تصدير Next","Next export"]; },
+   get reason(){ return KIOSK_REPORTED === false
+     ? BI("تصدير Next ما بيرسلش عدد الكشك، فالخانة دي مالهاش رقم","The Next export carries no kiosk value, so there is no figure here")
+     : null; }, c:"#7c3aed"},
   {ic:"property", get v(){ return PROPERTIES_DISTINCT; }, lbl:["عقار/وحدة","Units / properties"], cap:["أسماء وحدات مختلفة · تصدير Next","distinct unit names · Next export"], c:"#0891b2"},
   {ic:"project",  get v(){ return SITE.proj; },   lbl:["مشروع","Projects"],        cap:["مشاريع مختلفة · تصدير Next","distinct projects · Next export"], c:"#d97706",
    get reason(){ return SITE.projMissing ? (lang === "ar" ? SITE.projMissing + " من 12 قراءة مشروع فشلت" : SITE.projMissing + " of 12 project reads failed") : null; }}
@@ -4817,11 +4837,24 @@ function vDashboard(){
   const nextBad = NEXTONLY.state === "error";
   /* one badge, and only when it says something true: a demo tile says it is demo data,
      a tile nobody could read shows no badge at all instead of shouting "unavailable" */
+  /* no badge may imply the figures are current: it carries the time the source last wrote
+     them, and says plainly when that is old enough to matter */
+  const freshBadge = () => {
+    if(!DATA_AT) return '';
+    const ms = Date.now() - Date.parse(DATA_AT);
+    if(!isFinite(ms) || ms < 0) return '';
+    const h = ms / 3600000;
+    const ago = h < 1 ? BI("منذ أقل من ساعة","under an hour ago")
+      : h < 48 ? BI("منذ " + Math.round(h) + " ساعة", Math.round(h) + " hours ago")
+      : BI("منذ " + Math.round(h / 24) + " يوم", Math.round(h / 24) + " days ago");
+    const stale = h > STALE_H;
+    return '<span class="kdelta ' + (stale ? "na" : "up") + '">' + (stale ? BI("قديم · ", "stale · ") : "") + ago + '</span>';
+  };
   const kpiTag = (v, bad) => window.__demoData
     ? '<span class="kdelta na">' + BI("بيانات تجريبية","demo data") + '</span>'
     : bad ? '<span class="kdelta na">' + BI("غير متاح","unavailable") + '</span>'
     : v === null ? ''
-    : '<span class="kdelta up">' + BI("مباشر","live") + '</span>';
+    : freshBadge();
   const nextOnlyCard = `<button type="button" class="kpi tilt rise d1${nextN === null ? " na" : ""}" id="dash-nextonly" style="--c:#0d9488;text-align:start;cursor:pointer;font:inherit">
       <div class="kpi-top"><span class="kpi-ic">${icon("customer")}</span><span class="kpi-tr">${kpiTag(nextN, nextBad)}</span></div>
       <div class="kpi-v">${nextN === null ? '<span class="kpi-nav">—</span>' : '<span data-count="' + nextN + '">0</span>'}<em>${t("dashNextOnlyLbl")}</em></div>
@@ -4855,7 +4888,7 @@ function vDashboard(){
       <div class="sec-title"><span class="sec-dot" style="--c:#2563eb"></span><h2>${BI("العدادات المسجلة","Registered meters")}</h2></div>
       <button class="btn ghost sm" id="dash-ops" type="button">${t("openOps")} ←</button>
     </div>
-    <p class="sec-sub">${window.__demoData ? BI("أرقام تجريبية للعرض","Sample figures for this demo") : BI("أرقام محدَّثة من قاعدة البيانات","Counts updated from the database")}</p>
+    <p class="sec-sub">${window.__demoData ? BI("أرقام تجريبية للعرض","Sample figures for this demo") : BI("أرقام من قاعدة البيانات","Figures from the database")}</p>
       ${!window.__demoData && DASH && DASH.customers === null ? `<button class="btn ghost" type="button" onclick="loadDash()" style="margin-top:8px">↻ ${t("retryBtn")}</button>` : ""}
     <div class="charges">
       <div class="panel tilt"><h3>${icon("meter","pn")} ${BI("حسب نوع الخدمة","By utility type")}</h3><div class="sub">${BI("عدادات حسب نوع الخدمة","Meters by utility type")}</div>${barRows(TYPE_BARS)}</div>
