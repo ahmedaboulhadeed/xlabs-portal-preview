@@ -19,7 +19,7 @@
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "170";
+  var BUILD = "171";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -50,8 +50,11 @@
       var v = "";
       try{ v = (x.status === 200) ? (JSON.parse(x.responseText).v || "") : ""; }catch(e){ return; }
       if(!v || v === BUILD) return;
-      if(!q.r) location.replace(location.pathname + "?b=" + encodeURIComponent(v) + "&r=" + Date.now());
-      else outOfDate();
+      /* No automatic reload. A cached copy of the page with a newer version.json on the
+         server used to send the tab through location.replace again and again, which is the
+         "it refreshes by itself" and the restarted counters on first open. A new build is
+         picked up on the next visit; the page never reloads itself. */
+      try{ window.__buildBehind = v; }catch(e){}
     };
     x.send(null);
   }catch(e){}
@@ -2071,13 +2074,13 @@ const I = {
     successes:"ناجحة", meterTypes:"أنواع العدادات", projectsLbl:"المشاريع", topType:"أعلى نوع عداد", openOps:"فتح العمليات",
     thDur:"مدة الإنشاء", ticketsSnap:"ملخص التيكتات",
     soonT:"شاشة توضيحية", soonD:"دي شاشة توضيحية في النسخة الأولى ببيانات وهمية، وهتتبني كاملة في النسخة الجاية.",
-    loginUser:"اسم المستخدم", loginPass:"كلمة المرور", loginUserPh:"أدخل اسم المستخدم", loginPassPh:"أدخل كلمة المرور",
-    loginBtn:"تسجيل الدخول", suClosed:"التسجيل مقفول. الحسابات بتتعمل من الأدمن.", loginHint:"سجّل دخولك بحساب البورتال.",
-    siTitle:"تسجيل الدخول", siWelcome:"أهلاً بعودتك", siWelcomeSub:"سجّل دخولك للمتابعة إلى دعم XLabs", rememberMe:"افتكرني", suTitle:"إنشاء حساب", forgot:"نسيت كلمة المرور؟",
+    loginUser:"البريد الإلكتروني أو اسم المستخدم", loginPass:"كلمة المرور", loginUserPh:"أدخل اسم المستخدم", loginPassPh:"أدخل كلمة المرور",
+    loginBtn:"تسجيل الدخول", suClosed:"التسجيل مغلق. تُنشأ الحسابات من قِبل مسؤول النظام.", loginHint:"سجّل الدخول بحساب البورتال.",
+    siTitle:"تسجيل الدخول", siWelcome:"أهلاً بعودتك", siWelcomeSub:"سجّل الدخول للمتابعة إلى بوابة دعم XLabs", rememberMe:"افتكرني", suTitle:"إنشاء حساب", forgot:"نسيت كلمة المرور؟",
     suName:"الاسم الكامل", suNamePh:"أدخل اسمك الكامل", suEmail:"البريد الإلكتروني", suEmailPh:"أدخل بريدك الإلكتروني", suBtn:"إنشاء الحساب",
     ovHelloT:"أهلاً بك!", ovHelloSub:"ليس لديك حساب بعد؟ أنشئ حسابك وابدأ الآن.", ovHelloBtn:"إنشاء حساب",
-    ovBackT:"مرحباً بعودتك!", ovBackSub:"لديك حساب بالفعل؟ سجّل الدخول للمتابعة.", ovBackBtn:"تسجيل الدخول",
-    loginErr:"اسم المستخدم أو كلمة المرور غير صحيحة.", loginNoUser:"مفيش حساب بالاسم أو الإيميل ده.", loginDisabled:"الحساب ده موقوف. راجع الماستر أدمن.", loginWrongPass:"كلمة المرور غلط للحساب ده. الإيميل صح.", loginServer:"خدمة الدخول مش بترد حاليًا. المشكلة مش في حسابك، جرّب تاني بعد شوية.", loginNet:"مش قادر أوصل لخدمة الدخول. اتأكد من الاتصال وجرّب تاني.", loginTooMany:"محاولات كتير في وقت قصير. استنى دقيقة وجرّب تاني.", loginNotConfirmed:"الحساب ده لسه مش متأكد. كلّم الماستر أدمن.",
+    ovBackT:"أهلاً بعودتك!", ovBackSub:"لديك حساب بالفعل؟ سجّل الدخول للمتابعة.", ovBackBtn:"تسجيل الدخول",
+    loginErr:"اسم المستخدم أو كلمة المرور غير صحيحة.", loginNoUser:"لا يوجد حساب بهذا البريد أو اسم المستخدم.", loginDisabled:"هذا الحساب موقوف. راجع مسؤول النظام.", loginWrongPass:"كلمة المرور غير صحيحة لهذا الحساب. البريد الإلكتروني صحيح.", loginServer:"خدمة الدخول لا تستجيب الآن. المشكلة ليست في حسابك، حاول مرة أخرى بعد قليل.", loginNet:"تعذّر الوصول إلى خدمة الدخول. تحقّق من الاتصال ثم حاول مرة أخرى.", loginTooMany:"محاولات كثيرة في وقت قصير. انتظر دقيقة ثم حاول مرة أخرى.", loginNotConfirmed:"الحساب ده لسه مش متأكد. كلّم الماستر أدمن.",
     navAutomation:"الأتمتة", autoTitle:"الأتمتة", autoSub:"مهام بتشتغل لوحدها في الخلفية. شغّل أي واحدة يدويًا للعرض.",
     aRetryT:"إعادة الشحنات الفاشلة", aRetryD:"تفحص عمليات ADD_CHARGE الفاشلة وتعيد إرسالها تلقائيًا.", aRetryS:"كل 15 دقيقة", aRetryStat:"إجمالي اللي اتصلح",
     aSyncT:"فحص مزامنة العملاء", aSyncD:"تقارن بيانات ERPNext مع MUMS وتفتح تيكت تلقائيًا عند اختلاف الاسم أو غياب الإيميل.", aSyncS:"كل ساعة", aSyncStat:"تيكت اتفتحت",
@@ -2149,13 +2152,13 @@ const I = {
     successes:"SUCCESSES", meterTypes:"METER TYPES", projectsLbl:"PROJECTS", topType:"TOP METER TYPE", openOps:"Open operations",
     thDur:"Creation Duration", ticketsSnap:"Tickets snapshot",
     soonT:"Demo screen", soonD:"This is a placeholder in the first version with fake data. It will be fully built in the next iteration.",
-    loginUser:"Username", loginPass:"Password", loginUserPh:"Enter your username", loginPassPh:"Enter your password",
-    loginBtn:"Login", suClosed:"Sign-up is closed. Accounts are created by an administrator.", loginHint:"Sign in with your portal account.",
-    siTitle:"Sign In", siWelcome:"Welcome back", siWelcomeSub:"Sign in to continue to XLabs Support", rememberMe:"Remember me", suTitle:"Create Account", forgot:"Forgot your password?",
+    loginUser:"Email or username", loginPass:"Password", loginUserPh:"Enter your username", loginPassPh:"Enter your password",
+    loginBtn:"Login", suClosed:"Registration is closed. Accounts are created by the system administrator.", loginHint:"Sign in with your portal account.",
+    siTitle:"Sign In", siWelcome:"Welcome back", siWelcomeSub:"Sign in to continue to the XLabs support portal", rememberMe:"Remember me", suTitle:"Create Account", forgot:"Forgot your password?",
     suName:"Full Name", suNamePh:"Enter your full name", suEmail:"Email", suEmailPh:"Enter your email", suBtn:"Sign Up",
     ovHelloT:"Hello, Friend!", ovHelloSub:"No account yet? Create one and get started.", ovHelloBtn:"Sign Up",
-    ovBackT:"Welcome Back!", ovBackSub:"Already have an account? Sign in to continue.", ovBackBtn:"Sign In",
-    loginErr:"Invalid username or password.", loginNoUser:"No account with that username or email.", loginDisabled:"This account is disabled. Contact the master admin.", loginWrongPass:"Wrong password for this account. The email is right.", loginServer:"The sign-in service is not answering right now. Your account is not the problem. Try again in a few minutes.", loginNet:"Could not reach the sign-in service. Check your connection and try again.", loginTooMany:"Too many attempts in a short time. Wait a minute and try again.", loginNotConfirmed:"This account is not confirmed yet. Contact the master admin.",
+    ovBackT:"Welcome back!", ovBackSub:"Already have an account? Sign in to continue.", ovBackBtn:"Sign In",
+    loginErr:"Invalid username or password.", loginNoUser:"No account matches that email or username.", loginDisabled:"This account is suspended. Ask the system administrator.", loginWrongPass:"Wrong password for this account. The email is correct.", loginServer:"The sign-in service is not responding. This is not your account; try again in a moment.", loginNet:"Could not reach the sign-in service. Check your connection and try again.", loginTooMany:"Too many attempts in a short time. Wait a minute and try again.", loginNotConfirmed:"This account is not confirmed yet. Contact the master admin.",
     navAutomation:"Automation", autoTitle:"Automation", autoSub:"Background jobs that run on their own. Trigger any of them manually for the demo.",
     aRetryT:"Failed charge retry", aRetryD:"Scans failed ADD_CHARGE operations and resends them automatically.", aRetryS:"Every 15 min", aRetryStat:"Total fixed",
     aSyncT:"Customer sync check", aSyncD:"Compares ERPNext with MUMS and auto-opens a ticket on name mismatch or missing email.", aSyncS:"Hourly", aSyncStat:"Tickets created",
@@ -2742,6 +2745,7 @@ const SYNC_POOL = [
 const SESS_KEY = "xp-session";
 function saveSession(){
   try{
+    if(window.__demoSession) return;
     if(loggedIn && currentUser){
       localStorage.setItem(SESS_KEY, JSON.stringify({u: currentUser.u || "", name: currentUser.name, roleAr: currentUser.roleAr || "", roleEn: currentUser.roleEn || ""}));
     } else if(!loggedIn) localStorage.removeItem(SESS_KEY);
@@ -4050,6 +4054,18 @@ function bindLogin(){
     const btn = $("#lg-go");
     btn.classList.add("loading"); btn.disabled = true;
     const go = async () => {
+      /* DEMO SIGN-IN. This copy of the portal is a public demo: any email and password gets
+         in. No account is created, nothing is written to the project database, no session is
+         stored, and the dashboard keeps its read-only demo data. The card and the app both
+         say so, so nobody mistakes it for the real thing. */
+      if(window.DEMO_LOGIN !== false){
+        const handle = (u || "demo").split("@")[0].replace(/[._-]+/g, " ").trim();
+        const nice = handle.replace(/\b\w/g, c => c.toUpperCase()) || "Demo";
+        window.__demoSession = true;
+        currentUser = { u: u || "demo", name: nice, roleAr: "عرض تجريبي", roleEn: "Demo view", email: u || "", demo: true };
+        runVerify(true).then(() => { enterApp(); });
+        return;
+      }
       let acc = null, authErr = null;
       try{
         const email = u.indexOf("@") >= 0 ? u : u + "@xlabs.com.eg";
@@ -4088,7 +4104,7 @@ function bindLogin(){
            empty and the page then reported the sources as "not connected" without ever
            asking: run the whole boot again now that there is a session */
         try{ bootFromDb().then(() => render()).catch(() => {}); }catch(e){}
-        setInterval(() => { sbRefreshSession(); }, 25 * 60 * 1000); }); return; }
+        if(!window.__sbRefreshTimer) window.__sbRefreshTimer = setInterval(() => { sbRefreshSession(); }, 25 * 60 * 1000); }); return; }
       if(authErr === "server" || authErr === "net" || authErr === "many" || authErr === "confirm"){
         /* the service failed, not the person: no wrong-credentials animation, no field blamed */
         if(vfx) vfx.className = "vfx";
@@ -4769,6 +4785,10 @@ function vDashboard(){
 }
 
 function countUp(el, target, dur){
+    /* the number settles once. A later render of the same tile shows the final value
+       straight away instead of counting from zero again. */
+    if(el.__counted){ el.textContent = Math.round(target).toLocaleString("en-US"); return; }
+    el.__counted = 1;
   dur = dur || 1000; const t0 = performance.now();
   function step(now){
     const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
@@ -6811,29 +6831,43 @@ if(loggedIn && params.get("run")) runAuto(params.get("run"));
   }
   function perim(w,h,R){return 2*(w-2*R)+2*(h-2*R)+2*Math.PI*R}
   var live=[];
-  function tick(){
-    var t=now()/1000;
-    for(var k=live.length-1;k>=0;k--){var L=live[k]; if(!L.fx.isConnected){live.splice(k,1);continue;}
-      var w=L.fx.offsetWidth,h=L.fx.offsetHeight; if(!w) continue;
-      ORB.forEach(function(o){var d=o[2], W=w+2*d, H=h+2*d, R=26+d, P=perim(W,H,R);
-        var prog=(o[4]+o[5]*t/o[3]); var p=ptOn(W,H,R,prog*P);
-        var x=p[0]-d,y=p[1]-d;
-        var tw=0.55+0.45*Math.sin(t*1.3+o[4]*20);
-        o.el.style.transform="translate3d("+x.toFixed(1)+"px,"+y.toFixed(1)+"px,0)"+(o[0]==="dia"?" rotate(45deg)":"")+(o[0]==="spark"?" rotate("+(t*40%360).toFixed(0)+"deg)":"");
-        var lf=1; if(y<-4){var cx=(x-w/2)/w; lf=Math.abs(cx)<0.3?0:(Math.abs(cx)<0.4?(Math.abs(cx)-0.3)/0.1:1);} o.el.style.opacity=(tw*lf).toFixed(2);});
-    }
-    if(!RM && !window.__fxT) requestAnimationFrame(tick);
+  /* The orbit used to be a requestAnimationFrame loop that read offsetWidth/offsetHeight for
+     every frame and then wrote a transform and an opacity on each of eight elements: a forced
+     layout and sixteen style writes per frame, which is what kept the page at about nineteen
+     frames a second. The same motion now runs as one compositor animation per element, built
+     once from the same path function, so nothing is measured or written while the page is idle. */
+  function orbAnims(fx){
+    var w=fx.offsetWidth, h=fx.offsetHeight; if(!w||!h) return;
+    if(fx.__anims) fx.__anims.forEach(function(a){ try{ a.cancel(); }catch(e){} });
+    fx.__anims=[];
+    if(RM) return;
+    ORB.forEach(function(o){
+      var d=o[2], W=w+2*d, H=h+2*d, R=26+d, P=perim(W,H,R);
+      /* a whole number of twinkle cycles per lap, so the loop has no seam */
+      var kk=Math.max(1,Math.round(o[3]*1.3/(2*Math.PI)));
+      var frames=[], N=96;
+      for(var i=0;i<=N;i++){
+        var s=i/N;
+        var p=ptOn(W,H,R,(o[4]+o[5]*s)*P);
+        var x=p[0]-d, y=p[1]-d;
+        var tw=0.55+0.45*Math.sin(2*Math.PI*kk*s+o[4]*20);
+        var lf=1; if(y<-4){ var cx=(x-w/2)/w; lf=Math.abs(cx)<0.3?0:(Math.abs(cx)<0.4?(Math.abs(cx)-0.3)/0.1:1); }
+        var tr="translate3d("+x.toFixed(1)+"px,"+y.toFixed(1)+"px,0)"+(o[0]==="dia"?" rotate(45deg)":"")+(o[0]==="spark"?" rotate("+((s*o[3]*40)%360).toFixed(0)+"deg)":"");
+        frames.push({ transform:tr, opacity:Math.max(0,Math.min(1,tw*lf)).toFixed(2) });
+      }
+      try{ fx.__anims.push(o.el.animate(frames,{duration:o[3]*1000,iterations:Infinity,easing:"linear"})); }catch(e){}
+    });
   }
-  window.__fxTick=tick;
+  window.__fxTick=function(){ live.forEach(function(L){ orbAnims(L.fx); }); };
   var started=false;
   function attach(){
     var a=document.querySelector(".login-wrap.landing .auth"); if(!a||a.dataset.fx) return; a.dataset.fx="1";
     var host=a.parentElement; var fx=document.createElement("div"); fx.className="cfx cfx-"+V; fx.setAttribute("aria-hidden","true");
     fx.innerHTML=(V==="comet"||V==="rainbow"||V==="pulse")?'<b class="rim"></b><b class="glow"></b><b class="head"></b>':(V==="breathe"?'<b class="halo"></b><b class="aur"></b><b class="rim"></b>':'<b class="rim"></b>');
     host.insertBefore(fx,a);
-    function sync(){fx.style.left=a.offsetLeft+"px";fx.style.top=a.offsetTop+"px";fx.style.width=a.offsetWidth+"px";fx.style.height=a.offsetHeight+"px"}
+    function sync(){fx.style.left=a.offsetLeft+"px";fx.style.top=a.offsetTop+"px";fx.style.width=a.offsetWidth+"px";fx.style.height=a.offsetHeight+"px"; if(V==="orbit"&&fx.firstChild) orbAnims(fx); }
     sync(); if(window.ResizeObserver) new ResizeObserver(sync).observe(a); window.addEventListener("resize",sync);
-    if(V==="orbit"){ orbitBuild(fx); live.push({fx:fx}); tick(); if(RM) tick(); }
+    if(V==="orbit"){ orbitBuild(fx); live.push({fx:fx}); orbAnims(fx); }
   }
   function boot(){ attach(); var r=document.getElementById("root")||document.body; new MutationObserver(attach).observe(r,{childList:true,subtree:true}); }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot); else boot();
@@ -7011,6 +7045,10 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
 .login-wrap.landing .lq-live .overlay-clip{clip-path:none!important;transition:none!important}
 .login-wrap.landing .lq-live .overlay{background:transparent!important;transition:none!important}
 .ov-panel,.form-side{transition:none!important}
+.demo-chip{position:absolute;inset-inline:0;bottom:10px;margin:0 auto;width:max-content;max-width:88%;padding:6px 12px;border-radius:999px;font:700 11px/1.4 system-ui,-apple-system,sans-serif;letter-spacing:.01em;color:#0b1a3a;background:rgba(255,255,255,.86);border:1px solid rgba(11,26,58,.12);box-shadow:0 6px 18px rgba(11,26,58,.12);z-index:120;pointer-events:none;text-align:center}
+.demo-chip.in-app{position:static;inset:auto;margin-inline-start:10px;background:rgba(11,26,58,.06);border-color:rgba(11,26,58,.14);box-shadow:none}
+[data-theme="dark"] .demo-chip{color:#e8eefb;background:rgba(18,28,52,.86);border-color:rgba(255,255,255,.14)}
+[data-theme="dark"] .demo-chip.in-app{background:rgba(255,255,255,.08)}
 .lq-panel{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:99}
 @media (prefers-reduced-motion: reduce){.lq-panel{display:none}}
 </style>
@@ -7897,6 +7935,34 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
 
   if (window.__REF){ roundEdges(window.__REF.fwd); roundEdges(window.__REF.rev); }
   build();
+})();
+</script>
+<script>
+/* the demo label: on the sign-in card before anyone is in, and in the app after */
+(function(){
+  function ar(){ return (document.documentElement.lang || "ar") === "ar"; }
+  function badge(){
+    var card = document.getElementById("authCard");
+    if(card && !card.querySelector(".demo-chip")){
+      var b = document.createElement("div");
+      b.className = "demo-chip";
+      b.textContent = ar() ? "نسخة تجريبية · أي بريد وكلمة مرور تدخل" : "Demo build · any email and password gets in";
+      card.appendChild(b);
+    }
+    var bar = document.querySelector(".topbar") || document.querySelector(".nav") || document.querySelector(".sidebar");
+    if(bar && !bar.querySelector(".demo-chip.in-app") && !document.getElementById("authCard")){
+      var c = document.createElement("span");
+      c.className = "demo-chip in-app";
+      c.textContent = ar() ? "نسخة تجريبية" : "Demo build";
+      bar.appendChild(c);
+    }
+  }
+  function boot(){
+    badge();
+    try{ new MutationObserver(badge).observe(document.body, { childList: true, subtree: true }); }catch(e){}
+    addEventListener("hashchange", function(){ setTimeout(badge, 60); });
+  }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
 </script>
 </body>
