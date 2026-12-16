@@ -19,7 +19,7 @@
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "169";
+  var BUILD = "170";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -7064,6 +7064,17 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
   function ease(t){ return t * t * (3 - 2 * t); }
   function clamp(v,a,b){ return v < a ? a : v > b ? b : v; }
 
+  /* the reflection: a narrow specular highlight that travels along the leading edge of the
+     mass. It is zero at both rests and zero again from 86 per cent of the crossing, so it is
+     completely gone well before the panel comes to rest. */
+  function shineAlpha(p){
+    if (!(p > 0.06 && p < 0.86)) return 0;
+    var a = Math.pow(Math.sin(Math.PI * p), 1.15);
+    var inR = Math.min(1, (p - 0.06) / 0.10);
+    var outR = Math.min(1, (0.86 - p) / 0.10);
+    return 0.62 * a * inR * outR;
+  }
+
   /* the app's panel gradient, at the app's own angle and stops: 158deg in the light
      theme, 158deg with the dark stops in the dark theme */
   function panelGrad(w, h){
@@ -7566,6 +7577,60 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
       ctx.fill();
     }
 
+    /* one narrow reflection riding the edge that advances into new card. It is drawn a few
+       pixels inside that edge and clipped to the mass, so it cannot move the silhouette.
+       Its weight is the travelling window damped where the edge turns sharply, so the
+       reflection never traces a corner, and it is zero long before the panel rests. */
+    var sh = shineAlpha(st.p);
+    window.__shineA = Math.round(sh * 1000) / 1000;
+    if (sh > 0.004){
+      var msh = Math.floor(N / 2);
+      var destE = restEdges(st.to === 1);
+      var destC = ((destE.L + destE.R) / 2) * w;
+      var bandC = (Lp[msh][0] + Rp[msh][0]) / 2;
+      var leadPts = (destC >= bandC) ? Lp : Rp;
+      var inside = (leadPts === Lp) ? -1 : 1;
+      var cu = 0.18 + 0.64 * st.p;
+      var j2, k2, wts = [];
+      for (j2 = 0; j2 < leadPts.length - 1; j2++){
+        var u = (j2 + 0.5) / (leadPts.length - 1);
+        var wdw = 1 - Math.pow((u - cu) / 0.30, 2);
+        if (wdw < 0) wdw = 0;
+        var ax = leadPts[j2 + 1][0] - leadPts[j2][0], ay = leadPts[j2 + 1][1] - leadPts[j2][1];
+        var nx = (j2 + 2 < leadPts.length ? leadPts[j2 + 2][0] : leadPts[j2 + 1][0]) - leadPts[j2 + 1][0];
+        var ny = (j2 + 2 < leadPts.length ? leadPts[j2 + 2][1] : leadPts[j2 + 1][1]) - leadPts[j2 + 1][1];
+        var turn = Math.abs(Math.atan2(ax * ny - ay * nx, ax * nx + ay * ny));
+        wts.push(wdw / (1 + Math.pow(turn / 0.30, 2)));
+      }
+      for (k2 = 0; k2 < 2; k2++){
+        var sm = [];
+        for (j2 = 0; j2 < wts.length; j2++){
+          var w0 = wts[Math.max(0, j2 - 1)], w1 = wts[j2], w2 = wts[Math.min(wts.length - 1, j2 + 1)];
+          sm.push((w0 + 2 * w1 + w2) / 4);
+        }
+        wts = sm;
+      }
+      ctx.save();
+      pathMass(Lp, Rp, h);
+      ctx.clip();
+      ctx.lineCap = 'butt';
+      for (j2 = 0; j2 < wts.length; j2++){
+        var aa = sh * wts[j2];
+        if (aa < 0.004) continue;
+        var hx0 = leadPts[j2][0] + inside * 3.6, hx1 = leadPts[j2 + 1][0] + inside * 3.6;
+        ctx.beginPath();
+        ctx.moveTo(hx0, leadPts[j2][1]);
+        ctx.lineTo(hx1, leadPts[j2 + 1][1]);
+        ctx.strokeStyle = 'rgba(255,255,255,' + (aa * 0.12).toFixed(3) + ')';
+        ctx.lineWidth = 7.0;
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,' + (aa * 0.80).toFixed(3) + ')';
+        ctx.lineWidth = 3.0;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     /* the panel's own 1px top highlight, carried with the mass */
     ctx.fillStyle = 'rgba(255,255,255,.22)';
     ctx.fillRect(Math.min(Lp[0][0], Rp[0][0]), 0, Math.abs(Rp[0][0] - Lp[0][0]), 1);
@@ -7657,7 +7722,11 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
       el.style.transition = 'none';
       el.style.transform = 'none';
       el.style.opacity = '1';
-      el.style.display = 'block';
+      /* the app hides the outgoing form with display:none!important; an inline display
+         without !important loses to it, which blanked that side for the first frame of a
+         crossing. Pin it with !important, and only for the length of the crossing: the pin
+         lives in the inline style that clearInline() removes at hand-back. */
+      el.style.setProperty('display', 'block', 'important');
     };
     pin(G.sideIn, r ? 0.5 : 0);
     pin(G.sideUp, r ? 0 : 0.5);
@@ -7777,6 +7846,56 @@ input:-webkit-autofill:focus,textarea:-webkit-autofill:focus,select:-webkit-auto
     build();
   });
   mo.observe(document.body, { childList: true, subtree: true });
+
+  /* ROUND THE POINTED CORNERS OF THE BAKED CONTOUR. Each crossing's leading edge carries one
+     sharp tooth in the reference table: a second difference of 0.021 of the card width against
+     0.0045 for the rest of the contour, which reads as a spike on screen. Where the contour bends
+     harder than a smooth curve can, relax it toward its neighbours until it does not; every part
+     of the table that is already smooth is left alone. The weight comes from the local bend,
+     is smoothed across frames so the change cannot pop in time, and is re-measured every other
+     pass so the relaxation stops as soon as the bend is gone. */
+  function roundEdges(tbl){
+    if (!tbl || !tbl.length) return tbl;
+    var LO = 0.003, HI = 0.006, PASS = 10;
+    var R = tbl[0].L.length, n = tbl.length;
+    var ss = function(x){ x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
+    var chains = ['L', 'R'], ci, i, j, p, mask = null;
+    for (ci = 0; ci < 2; ci++){
+      var ch = chains[ci];
+      for (p = 0; p < PASS; p++){
+        if (p % 2 === 0){
+          mask = [];
+          for (i = 0; i < n; i++){
+            var row = [];
+            for (j = 0; j < R; j++){
+              row.push((j > 0 && j < R - 1) ? ss((Math.abs(tbl[i][ch][j - 1] - 2 * tbl[i][ch][j] + tbl[i][ch][j + 1]) - LO) / (HI - LO)) : 0);
+            }
+            mask.push(row);
+          }
+          for (j = 0; j < R; j++){
+            var col = [];
+            for (i = 0; i < n; i++) col.push(mask[i][j]);
+            for (i = 0; i < n; i++){
+              var a0 = col[i > 0 ? i - 1 : 0], a1 = col[i], a2 = col[i < n - 1 ? i + 1 : n - 1];
+              mask[i][j] = ss((a0 + 2 * a1 + a2) / 4);
+            }
+          }
+        }
+        var snap = [];
+        for (i = 0; i < n; i++) snap.push(tbl[i][ch].slice());
+        for (i = 0; i < n; i++){
+          for (j = 1; j < R - 1; j++){
+            var m = mask[i][j];
+            if (m <= 0.01) continue;
+            tbl[i][ch][j] = snap[i][j] + m * ((snap[i][j - 1] + snap[i][j + 1] - 2 * snap[i][j]) / 4);
+          }
+        }
+      }
+    }
+    return tbl;
+  }
+
+  if (window.__REF){ roundEdges(window.__REF.fwd); roundEdges(window.__REF.rev); }
   build();
 })();
 </script>
