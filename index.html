@@ -19,7 +19,7 @@
    retry carries a cache-busting nonce so it cannot be served the same bad copy;
    if the retry is still not current it says so, instead of looping on a blank page. */
 (function(){
-  var BUILD = "184";
+  var BUILD = "185";
   var q = {};
   String(location.search || "").replace(/^\?/, "").split("&").forEach(function(kv){
     if(!kv) return;
@@ -6912,14 +6912,19 @@ function gateBoot(){
   if(loggedIn && !SNAP){ try{ await sbValidateSession(); }catch(e){} }
   render(); gateBoot();
 })();
-/* pull the real data once, then paint again */
-bootFromDb().then(ok => {
-  if(!ok) return;
-  if(currentUser){ const me = ACCOUNTS.find(a => a.u === currentUser.u); if(me) currentUser = me; }
-  if(form.nid && CUSTOMERS[form.nid]) form.cust = CUSTOMERS[form.nid];
-  if(upd.nid && CUSTOMERS[upd.nid]) upd.cust = CUSTOMERS[upd.nid];
-  render();
-});
+/* pull the real data, then paint again. The first attempt can lose a race with a stored
+   session being validated or refreshed, and when it lost nothing retried: the tiles sat on
+   their dashes until someone reloaded the page. Three attempts, spaced, no loop. */
+(function firstBoot(attempt){
+  const again = () => { if(attempt < 2) setTimeout(() => firstBoot(attempt + 1), 1200 + attempt * 1500); };
+  bootFromDb().then(ok => {
+    if(!ok){ again(); return; }
+    if(currentUser){ const me = ACCOUNTS.find(a => a.u === currentUser.u); if(me) currentUser = me; }
+    if(form.nid && CUSTOMERS[form.nid]) form.cust = CUSTOMERS[form.nid];
+    if(upd.nid && CUSTOMERS[upd.nid]) upd.cust = CUSTOMERS[upd.nid];
+    render();
+  }).catch(again);
+})(0);
 if(params.get("state")) showState(params.get("state"));
 window.addEventListener("offline", () => showState("offline"));
 window.addEventListener("online", () => { const e = document.getElementById("state-screen"); if(e && e.dataset.kind === "offline") hideState(); });
